@@ -1,6 +1,5 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — Deluxe Complete Edition
-   Themes + Micro-SFX + Echo-Studio + 5-Min-Mix + 30-Day Heatmap
+   MEIN WÖRTERBUCH (A1–B1) — Core App + Preload Audio + State
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -13,6 +12,23 @@ const THEME_META_COLORS = {
   sakura: "#9c3856",
   night: "#182229",
 };
+
+function defaultGardenState() {
+  return {
+    hearts: 0,
+    food: 0,
+    seeds: 3,
+    water: 3,
+    ticks: 0,
+    dayOffset: 0,
+    dailyGameRewards: {}, // { "YYYY-MM-DD": { cloze: true, gender: true, listen: true, sentence: true } }
+    plots: {},            // "col,row": { type, isPlant, stage, wordId, plantedAt }
+    unlockedCats: [],     // ["mimi", "nacht", ...]
+    activeCats: [],       // max 5 roaming in the garden!
+    catStates: {},        // { id: { lastFedDate, feedsToday, feedsDate, leftGarden } }
+    messes: [],           // [{ id, x, y, kind: "poop"|"pee" }]
+  };
+}
 
 const state = {
   vocab: [],
@@ -29,10 +45,10 @@ const state = {
   autoPlay: false,
   slowMode: false,
 
-  theme: "forest", // forest | cafe | sakura | night
+  theme: "forest",
   lastLightTheme: "forest",
-  size: "md",      // sm | md | lg
-  font: "sans",    // sans | serif | round
+  size: "md",
+  font: "sans",
   sfx: true,
 
   shadowRunning: false,
@@ -43,13 +59,14 @@ const state = {
     again: {},
     known: {},
     daily: { date: "", count: 0, streak: 0, lastDoneDate: "" },
-    history: {}, // { "YYYY-MM-DD": count }
-    garden: { seeds: 3, water: 3, ticks: 0, plots: {} },
+    history: {},
+    garden: defaultGardenState(),
   },
 };
 
 const audioPlayer = new Audio();
 const echoPlayer = new Audio();
+const preloadCache = new Map(); // Keeps up to 16 preloaded MP3s warm in browser cache!
 let activeAudioBtn = null;
 
 // Echo-Studio Recording State
@@ -173,6 +190,13 @@ function playSfx(type) {
     } else if (type === "plant") {
       tone(440, null, t, 0.09, "triangle", 0.065);
       tone(554.37, null, t + 0.07, 0.13, "triangle", 0.065);
+    } else if (type === "meow") {
+      // Cute gentle cat chirp!
+      tone(620, 920, t, 0.08, "sine", 0.065);
+      tone(920, 560, t + 0.08, 0.13, "sine", 0.055);
+    } else if (type === "sweep") {
+      tone(420, 240, t, 0.07, "triangle", 0.05);
+      tone(500, 760, t + 0.07, 0.09, "sine", 0.055);
     } else if (type === "fanfare") {
       tone(523.25, null, t, 0.12, "triangle", 0.08);
       tone(659.25, null, t + 0.09, 0.12, "triangle", 0.08);
@@ -183,11 +207,23 @@ function playSfx(type) {
 }
 
 /* =========================================================
-   2. STORAGE, DATES, THEMES & DAILY REWARDS
+   2. SIMULATED TIME, STORAGE, THEMES & DAILY REWARDS
    ========================================================= */
+function nowMs() {
+  const offsetDays = (state.progress.garden && state.progress.garden.dayOffset) || 0;
+  return Date.now() + offsetDays * 86400000;
+}
+
 function dateKeyOffset(daysBack = 0) {
-  const d = new Date(Date.now() - daysBack * 86400000);
+  const d = new Date(nowMs() - daysBack * 86400000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function diffDays(dateStrA, dateStrB) {
+  if (!dateStrA || !dateStrB) return 0;
+  const a = new Date(`${dateStrA}T12:00:00Z`).getTime();
+  const b = new Date(`${dateStrB}T12:00:00Z`).getTime();
+  return Math.round((a - b) / 86400000);
 }
 
 function loadProgress() {
@@ -201,11 +237,16 @@ function loadProgress() {
     if (p.daily) state.progress.daily = { ...state.progress.daily, ...p.daily };
     if (p.history) state.progress.history = p.history;
     if (p.garden) {
+      const def = defaultGardenState();
       state.progress.garden = {
-        seeds: typeof p.garden.seeds === "number" ? p.garden.seeds : 3,
-        water: typeof p.garden.water === "number" ? p.garden.water : 3,
-        ticks: typeof p.garden.ticks === "number" ? p.garden.ticks : 0,
+        ...def,
+        ...p.garden,
+        dailyGameRewards: p.garden.dailyGameRewards || {},
         plots: p.garden.plots || {},
+        unlockedCats: Array.isArray(p.garden.unlockedCats) ? p.garden.unlockedCats : [],
+        activeCats: Array.isArray(p.garden.activeCats) ? p.garden.activeCats : [],
+        catStates: p.garden.catStates || {},
+        messes: Array.isArray(p.garden.messes) ? p.garden.messes : [],
       };
     }
     if (p.theme) state.theme = p.theme;
@@ -269,11 +310,35 @@ function applyAppearance() {
   });
 }
 
-function addGardenReward(seeds = 0, water = 0) {
-  state.progress.garden.seeds += seeds;
-  state.progress.garden.water += water;
+function addGardenReward(seeds = 0, water = 0, hearts = 0, food = 0) {
+  const g = state.progress.garden;
+  g.seeds += seeds;
+  g.water += water;
+  g.hearts += hearts;
+  g.food += food;
   saveProgress();
   if (window.refreshGardenHud) window.refreshGardenHud();
+}
+
+function hasClaimedDailyGame(gameKey) {
+  const today = dateKeyOffset(0);
+  const map = state.progress.garden.dailyGameRewards || {};
+  return Boolean(map[today] && map[today][gameKey]);
+}
+
+function claimDailyGameReward(gameKey) {
+  const today = dateKeyOffset(0);
+  const g = state.progress.garden;
+  if (!g.dailyGameRewards) g.dailyGameRewards = {};
+  if (!g.dailyGameRewards[today]) g.dailyGameRewards[today] = {};
+  if (g.dailyGameRewards[today][gameKey]) return false;
+
+  g.dailyGameRewards[today][gameKey] = true;
+  g.hearts += 1;
+  g.food += 1;
+  saveProgress();
+  if (window.refreshGardenHud) window.refreshGardenHud();
+  return true;
 }
 
 function recordDailyPractice() {
@@ -336,7 +401,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2400);
+  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2500);
 }
 
 function escapeHtml(str) {
@@ -442,8 +507,23 @@ function highlightInExample(item) {
 }
 
 /* =========================================================
-   4. MOBILE AUDIO ENGINE + 🎤 ECHO-STUDIO (KATJA -> DU)
+   4. SILENT AUDIO PRELOADER + MOBILE PLAYER + 🎤 ECHO-STUDIO
    ========================================================= */
+function preloadAudio(relPath) {
+  if (!relPath || preloadCache.has(relPath)) return;
+  try {
+    const a = new Audio();
+    a.preload = "auto";
+    a.src = `./${relPath}`;
+    a.load();
+    preloadCache.set(relPath, a);
+    if (preloadCache.size > 16) {
+      const oldestKey = preloadCache.keys().next().value;
+      preloadCache.delete(oldestKey);
+    }
+  } catch (_) {}
+}
+
 function clearPlayingBtn() {
   if (activeAudioBtn) {
     activeAudioBtn.classList.remove("playing");
@@ -619,6 +699,7 @@ async function toggleEchoRecording() {
 function pickSpotlightWord() {
   if (state.vocab.length === 0) { spotlightCardEl.classList.add("hidden"); return; }
   state.spotlightItem = state.vocab[Math.floor(Math.random() * state.vocab.length)];
+  preloadAudio(state.spotlightItem.aw);
   renderSpotlight();
 }
 
@@ -808,6 +889,12 @@ function renderPracticeCard(triggerAutoPlay = false) {
   const item = state.deck[state.cardIdx];
   cardPlayExBtn.disabled = !item.ex;
 
+  // Preload current word + example + next card word silently for zero lag!
+  preloadAudio(item.aw);
+  if (item.aex) preloadAudio(item.aex);
+  const nextItem = state.deck[(state.cardIdx + 1) % state.deck.length];
+  if (nextItem) preloadAudio(nextItem.aw);
+
   deckCounterEl.textContent = `Karte ${state.cardIdx + 1} / ${state.deck.length}`;
   studyCardEl.className = `study-card g-${item.g}`;
   cardLevelEl.textContent = item.lvl;
@@ -969,7 +1056,6 @@ function renderHeatmap() {
   const hist = state.progress.history || {};
   const today = dateKeyOffset(0);
 
-  // Show last 30 days oldest -> today
   for (let i = 29; i >= 0; i--) {
     const key = dateKeyOffset(i);
     const count = hist[key] || 0;
@@ -992,6 +1078,7 @@ function renderStats() {
   const starCount = Object.keys(state.progress.stars).length;
   const againCount = Object.keys(state.progress.again).length;
   const knownTotal = Object.keys(state.progress.known).length;
+  const g = state.progress.garden;
 
   statStreakEl.textContent = String(state.progress.daily.streak);
   statTodayEl.textContent = `${state.progress.daily.count}/${DAILY_GOAL}`;
@@ -1015,12 +1102,14 @@ function renderStats() {
     `;
   }
 
-  const plantedCount = Object.keys(state.progress.garden.plots || {}).length;
+  const plantedCount = Object.keys(g.plots || {}).length;
+  const catCount = (g.unlockedCats || []).length;
   html += `
-    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:0.86rem;font-weight:700;color:var(--muted);">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:0.84rem;font-weight:700;color:var(--muted);">
       <span>⭐ Merkliste: ${starCount}</span>
       <span>🔁 Noch mal: ${againCount}</span>
-      <span>🌻 Garten-Objekte: ${plantedCount}</span>
+      <span>🌻 Garten: ${plantedCount}</span>
+      <span>🐾 Katzen: ${catCount}/10</span>
     </div>
   `;
   statsBarsEl.innerHTML = html;
@@ -1032,10 +1121,15 @@ function renderStats() {
 window.WB = {
   state,
   isNight: () => state.theme === "night",
+  nowMs,
+  todayKey: () => dateKeyOffset(0),
+  diffDays,
   playSfx,
   haptic,
   saveProgress,
   addGardenReward,
+  hasClaimedDailyGame,
+  claimDailyGameReward,
   recordDailyPractice,
   showToast,
   launchConfetti,
@@ -1045,8 +1139,10 @@ window.WB = {
   renderAnatomyHtml,
   renderGermanWordHtml,
   highlightInExample,
+  preloadAudio,
   playAudioFile,
   stopAudio,
+  renderStats,
 };
 
 /* =========================================================
@@ -1093,7 +1189,6 @@ themeToggleBtn.addEventListener("click", () => {
   saveProgress();
 });
 
-// Appearance Controls in Stand Tab
 document.querySelectorAll("#themeSeg .theme-swatch").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap");
@@ -1131,7 +1226,6 @@ document.querySelectorAll("#sfxSeg .seg-btn").forEach((btn) => {
   });
 });
 
-// Spotlight & Dictionary
 spotNextBtn.addEventListener("click", () => { playSfx("tap"); pickSpotlightWord(); });
 spotPlayWordBtn.addEventListener("click", (e) => {
   if (state.spotlightItem) playAudioFile(state.spotlightItem.aw, state.spotlightItem.w, e.currentTarget);
@@ -1170,7 +1264,6 @@ loadMoreBtn.addEventListener("click", () => {
   renderDictionary();
 });
 
-// Practice & Echo-Studio
 quickMixBtn.addEventListener("click", startQuickMix);
 
 document.querySelectorAll("#practiceFilterRow .chip").forEach((chip) => {
@@ -1243,7 +1336,6 @@ document.getElementById("nextCardBtn").addEventListener("click", () => { playSfx
 document.getElementById("markAgainBtn").addEventListener("click", () => markCard("again"));
 document.getElementById("markKnownBtn").addEventListener("click", () => markCard("known"));
 
-// Backup
 document.getElementById("exportProgressBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(JSON.stringify(state.progress));
@@ -1264,7 +1356,7 @@ document.getElementById("importProgressBtn").addEventListener("click", () => {
     state.progress.known = parsed.known || {};
     if (parsed.daily) state.progress.daily = { ...state.progress.daily, ...parsed.daily };
     if (parsed.history) state.progress.history = parsed.history;
-    if (parsed.garden) state.progress.garden = { ...state.progress.garden, ...parsed.garden };
+    if (parsed.garden) state.progress.garden = { ...defaultGardenState(), ...parsed.garden };
     saveProgress();
     updateDailyUI();
     renderStats();
@@ -1284,7 +1376,7 @@ document.getElementById("resetProgressBtn").addEventListener("click", () => {
       known: {},
       daily: { date: dateKeyOffset(0), count: 0, streak: 0, lastDoneDate: "" },
       history: {},
-      garden: { seeds: 3, water: 3, ticks: 0, plots: {} },
+      garden: defaultGardenState(),
     };
     saveProgress();
     updateDailyUI();
@@ -1294,7 +1386,6 @@ document.getElementById("resetProgressBtn").addEventListener("click", () => {
   }
 });
 
-// Ask mobile browsers to keep localStorage persistent
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persist().catch(() => {});
 }
