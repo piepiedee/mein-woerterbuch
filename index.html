@@ -105,7 +105,6 @@
           </div>
         </div>
 
-        <!-- ⚡ One-Tap Smart 5-Minuten-Mix -->
         <button class="quick-mix-btn" id="quickMixBtn">
           <span class="qm-left">
             <strong>⚡ 5-Minuten-Mix starten</strong>
@@ -164,7 +163,6 @@
                 </button>
               </div>
 
-              <!-- 🎤 Echo-Studio: Record & Compare Katja -> You! -->
               <div class="echo-row">
                 <button class="echo-btn" id="cardRecordBtn" title="Sprich laut nach und vergleiche dich mit Katja!">
                   🎤 Nachsprechen (Katja → Du)
@@ -174,7 +172,6 @@
                 </button>
               </div>
               <div class="echo-status hidden" id="echoStatus"></div>
-
               <div class="shadow-status hidden" id="shadowStatus">🎙️ Jetzt laut nachsprechen…</div>
 
               <div class="card-answer hidden" id="cardAnswer">
@@ -197,29 +194,50 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: GARTEN & SPIELE ==================== -->
+      <!-- ==================== TAB 3: HIGH-RES WÖRTER-GARTEN & TIERE ==================== -->
       <section class="tab-view" id="view-garden">
         <div class="garden-card">
           <div class="garden-head">
             <div>
               <h2>🌻 Der Wörter-Garten</h2>
-              <p class="garden-sub">Pflanze Blumen & Kirschbäume 🌸 — jede Blüte trägt ein echtes Wort!</p>
+              <p class="garden-sub">Blumen blühen 2 Tage · Streichle & füttere bis zu 5 Katzen im Garten!</p>
             </div>
             <div class="garden-res">
-              <span class="res-pill seed" id="seedCountPill">🌱 3</span>
-              <span class="res-pill water" id="waterCountPill">💧 3</span>
+              <span class="res-pill heart" id="heartCountPill" title="30 Herzen = 1 neue Katze">❤️ 0</span>
+              <span class="res-pill food" id="foodCountPill" title="Katzenfutter">🐟 0</span>
+              <span class="res-pill seed" id="seedCountPill" title="Blumensamen">🌱 3</span>
+              <span class="res-pill water" id="waterCountPill" title="Gießwasser">💧 3</span>
             </div>
           </div>
 
-          <div class="garden-canvas-wrap">
-            <canvas id="gardenCanvas" width="384" height="240"></canvas>
+          <!-- Daily Cute Warning Banner (shows when a cat is hungry/cranky/left) -->
+          <div class="garden-alert hidden" id="gardenAlertBanner"></div>
+
+          <!-- High-Resolution Pixel Art Scenic Garden (640x420) -->
+          <div class="garden-canvas-wrap hi-res">
+            <canvas id="gardenCanvas" width="640" height="420"></canvas>
           </div>
 
+          <!-- Quick Action Toolbar under Canvas -->
+          <div class="garden-toolbar">
+            <button class="gt-tool-btn primary" id="openCatRosterBtn">
+              🐾 Katzen-Haus (<span id="activeCatsCount">0</span>/5)
+            </button>
+            <button class="gt-tool-btn clean hidden" id="cleanAllMessBtn">
+              🧹 Häufchen wegmachen (<span id="messCountNum">0</span>)
+            </button>
+          </div>
+
+          <!-- Interactive Context Panel (Tap cat / flower / grass / mess) -->
           <div class="garden-panel hidden" id="gardenPanel"></div>
+
+          <!-- 🐾 Katzen-Haus: Adopt (30 ❤️) & Swap Up to 5 Active Cats -->
+          <div class="garden-panel hidden" id="catRosterPanel"></div>
         </div>
 
+        <!-- 4 Mini-Games: Each earns +1 ❤️ & +1 🐟 per day! -->
         <div class="arcade-head">
-          <h3>🎮 Mini-Spiele (Verdiene 🌱 Samen & 💧 Wasser!)</h3>
+          <h3>🎮 Mini-Spiele (Jedes Spiel gibt täglich +1 ❤️ & +1 🐟!)</h3>
           <div class="chip-row" id="gameLevelRow">
             <button class="chip active" data-glvl="ALL">Alle</button>
             <button class="chip" data-glvl="A1">A1</button>
@@ -233,7 +251,10 @@
           <button class="game-tile" id="launchClozeBtn">
             <span class="gt-ico">🧩</span>
             <div class="gt-body">
-              <strong>Lückentext-Quiz</strong>
+              <div class="gt-title-line">
+                <strong>Lückentext-Quiz</strong>
+                <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️ +1 🐟</span>
+              </div>
               <span>Deine Beispielsätze + Audio · +2 🌱 +3 💧</span>
             </div>
             <span class="gt-go">›</span>
@@ -242,7 +263,10 @@
           <button class="game-tile" id="launchGenderBtn">
             <span class="gt-ico">🎨</span>
             <div class="gt-body">
-              <strong>Der / Die / Das Blitz</strong>
+              <div class="gt-title-line">
+                <strong>Der / Die / Das Blitz</strong>
+                <span class="daily-reward-tag" id="badgeGender">🎁 +1 ❤️ +1 🐟</span>
+              </div>
               <span>Artikel-Reflex + Grammatik-Regeln · +2 🌱 +2 💧</span>
             </div>
             <span class="gt-go">›</span>
@@ -251,7 +275,10 @@
           <button class="game-tile" id="launchListenBtn">
             <span class="gt-ico">🎧</span>
             <div class="gt-body">
-              <strong>Hör-Blitz</strong>
+              <div class="gt-title-line">
+                <strong>Hör-Blitz</strong>
+                <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️ +1 🐟</span>
+              </div>
               <span>Reines Hörverstehen ohne Text · +2 🌱 +3 💧</span>
             </div>
             <span class="gt-go">›</span>
@@ -260,7 +287,10 @@
           <button class="game-tile" id="launchSentenceBtn">
             <span class="gt-ico">🫧</span>
             <div class="gt-body">
-              <strong>Satz-Puzzle (Satzbau)</strong>
+              <div class="gt-title-line">
+                <strong>Satz-Puzzle (Satzbau)</strong>
+                <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️ +1 🐟</span>
+              </div>
               <span>Baue echte B1-Sätze aus Wort-Blasen · +3 🌱 +3 💧</span>
             </div>
             <span class="gt-go">›</span>
@@ -285,7 +315,6 @@
           </div>
         </div>
 
-        <!-- 📅 30-Day Activity Heatmap -->
         <div class="stats-card">
           <div class="heatmap-head">
             <h3>📅 Lern-Kalender (30 Tage)</h3>
@@ -308,7 +337,6 @@
           <div id="statsBars" class="stats-bars"></div>
         </div>
 
-        <!-- 🎨 Boutique Themes, Font, Size & Micro-SFX -->
         <div class="stats-card">
           <h3>✨ Design, Schrift & Sound</h3>
 
@@ -376,6 +404,29 @@
             <button class="audio-btn danger" id="resetProgressBtn">🗑️ Zurücksetzen</button>
           </div>
         </div>
+
+        <!-- 🐾 Secret Cheat Door (Hidden gently at the very bottom of Stand) -->
+        <div class="secret-door-wrap">
+          <button class="secret-door-btn" id="secretDoorToggle">🐾 Geheimtür</button>
+
+          <div class="secret-drawer hidden" id="secretCheatDrawer">
+            <div class="sd-head">
+              <strong>🗝️ Geheimtür — Garten-Cheats & Zeitmaschine</strong>
+              <span class="sd-day-badge" id="cheatDayStatus">Tag: Heute</span>
+            </div>
+            <p class="sd-note">
+              Perfekt zum Testen aller 10 Katzen, 2-Tage-Blumen & hungriger Katzen!
+            </p>
+            <div class="cheat-grid">
+              <button class="cheat-btn" id="cheatAddHearts">❤️ +30 Herzen</button>
+              <button class="cheat-btn" id="cheatAddFood">🐟 +10 Futter</button>
+              <button class="cheat-btn" id="cheatAddGarden">🌱 +10 Samen & 💧</button>
+              <button class="cheat-btn accent" id="cheatUnlockAllCats">🐱 Alle 10 Katzen</button>
+              <button class="cheat-btn warn" id="cheatNextDay">⏩ +1 Tag testen</button>
+              <button class="cheat-btn" id="cheatResetDay">🔄 Zeit zurück</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -399,7 +450,7 @@
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <path d="M12 22V10" stroke-linecap="round"></path>
           <path d="M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z"></path>
-          <path d="M12 11c4.5 0 7-2.5 7-7-4.5 0 7 2.5 7 7z"></path>
+          <path d="M12 11c4.5 0 7-2.5 7-7-4.5 0-7 2.5-7 7z"></path>
         </svg>
         <span>Garten</span>
       </button>
