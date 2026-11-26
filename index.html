@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" id="themeColorMeta" content="#1e6248" />
+  <title>Mein Wörterbuch · A1–B1 🇩🇪</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark">DE</span>
+        <div class="brand-text">
+          <span class="brand-title">Mein Wörterbuch</span>
+          <span class="brand-sub" id="totalCount">Laden…</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="pill-toggle" id="speedToggle" title="Tempo umschalten">
+          <span>🐇</span><span id="speedLabel">1.0×</span>
+        </button>
+        <button class="icon-circle-btn" id="themeToggle" title="Nachtmodus an/aus" aria-label="Nachtmodus">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
+      <section class="tab-view active" id="view-dict">
+        <div class="sticky-controls">
+          <div class="search-wrap">
+            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Deutsch, 中文 oder Beispiel suchen…"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
+          </div>
+
+          <div class="chip-row" id="dictFilterRow">
+            <button class="chip active" data-filter="ALL">Alle</button>
+            <button class="chip" data-filter="A1">A1</button>
+            <button class="chip" data-filter="A2">A2</button>
+            <button class="chip" data-filter="B1">B1</button>
+            <button class="chip" data-filter="STAR">⭐ Merkliste</button>
+            <button class="chip" data-filter="AGAIN">🔁 Noch mal</button>
+          </div>
+        </div>
+
+        <!-- Spotlight Card -->
+        <div class="spotlight-card hidden" id="spotlightCard">
+          <div class="spot-top">
+            <span class="spot-kicker">✨ Wort des Moments</span>
+            <div class="spot-top-right">
+              <span class="lvl-pill" id="spotLevel">B1</span>
+              <button class="spot-refresh" id="spotNextBtn" title="Nächstes Zufallswort">🎲 Neu</button>
+            </div>
+          </div>
+          <div class="spot-word" id="spotWord"></div>
+          <div class="spot-anatomy" id="spotAnatomy"></div>
+          <div class="spot-zh" id="spotZh"></div>
+          <div class="spot-ex" id="spotEx"></div>
+          <div class="spot-actions">
+            <button class="audio-btn primary" id="spotPlayWord">
+              <span class="wave-bars"><i></i><i></i><i></i></span>
+              <span>🔊 Wort</span>
+            </button>
+            <button class="audio-btn" id="spotPlayEx">
+              <span class="wave-bars"><i></i><i></i><i></i></span>
+              <span>💬 Satz</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="result-meta" id="resultMeta"></div>
+        <div class="word-list" id="wordList"></div>
+        <button class="load-more-btn hidden" id="loadMoreBtn">Mehr laden…</button>
+      </section>
+
+      <!-- ==================== TAB 2: LAUT LESEN ==================== -->
+      <section class="tab-view" id="view-practice">
+        <div class="daily-strip">
+          <div class="daily-strip-top">
+            <span class="daily-title">🎯 Heute: <strong id="dailyCountText">0 / 15</strong> Wörter</span>
+            <span class="streak-pill" id="streakBadge">🔥 0 Tage</span>
+          </div>
+          <div class="daily-track">
+            <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- ⚡ One-Tap Smart 5-Minuten-Mix -->
+        <button class="quick-mix-btn" id="quickMixBtn">
+          <span class="qm-left">
+            <strong>⚡ 5-Minuten-Mix starten</strong>
+            <span>Smarte 15 Wörter (Noch mal + Merkliste + Neu)</span>
+          </span>
+          <span class="qm-go">Los ›</span>
+        </button>
+
+        <div class="practice-bar">
+          <div class="chip-row" id="practiceFilterRow">
+            <button class="chip active" data-deck="ALL">Alle</button>
+            <button class="chip" data-deck="A1">A1</button>
+            <button class="chip" data-deck="A2">A2</button>
+            <button class="chip" data-deck="B1">B1</button>
+            <button class="chip" data-deck="AGAIN">🔁 Noch mal</button>
+            <button class="chip" data-deck="STAR">⭐ Merkliste</button>
+          </div>
+
+          <div class="practice-tools">
+            <button class="tool-pill" id="autoPlayToggle">⚡ Auto-Ton: AUS</button>
+            <button class="tool-pill" id="blindToggle">🎧 Hör-Modus</button>
+            <button class="tool-pill" id="shuffleBtn">🔀 Mischen</button>
+            <button class="tool-pill shadow-pill" id="autoShadowBtn">▶️ Auto-Lautlesen</button>
+          </div>
+        </div>
+
+        <div class="deck-counter" id="deckCounter">0 / 0</div>
+
+        <div class="card-stage">
+          <article class="study-card" id="studyCard">
+            <div class="swipe-stamp left" id="stampLeft">🔁 NOCH MAL</div>
+            <div class="swipe-stamp right" id="stampRight">✅ KANN ICH!</div>
+
+            <div class="card-top-row">
+              <span class="lvl-pill" id="cardLevel">B1</span>
+              <span class="gender-tag" id="cardGender">das</span>
+              <button class="star-btn" id="cardStarBtn" aria-label="Merken">☆</button>
+            </div>
+
+            <div class="card-main" id="cardRevealArea">
+              <div class="card-word-wrap" id="cardWord"></div>
+              <div id="cardAnatomy"></div>
+              <p class="blind-hint hidden" id="blindHint">
+                🎧 Erst zuhören & laut nachsprechen!<br/>
+                <span>Tippe zum Aufdecken</span>
+              </p>
+
+              <div class="card-audio-row">
+                <button class="audio-btn primary big" id="cardPlayWord">
+                  <span class="wave-bars"><i></i><i></i><i></i></span>
+                  <span>🔊 Wort</span>
+                </button>
+                <button class="audio-btn big" id="cardPlayEx">
+                  <span class="wave-bars"><i></i><i></i><i></i></span>
+                  <span>💬 Satz</span>
+                </button>
+              </div>
+
+              <!-- 🎤 Echo-Studio: Record & Compare Katja -> You! -->
+              <div class="echo-row">
+                <button class="echo-btn" id="cardRecordBtn" title="Sprich laut nach und vergleiche dich mit Katja!">
+                  🎤 Nachsprechen (Katja → Du)
+                </button>
+                <button class="echo-btn replay hidden" id="echoReplayBtn" title="Vergleich nochmal hören">
+                  🔁 Vergleich
+                </button>
+              </div>
+              <div class="echo-status hidden" id="echoStatus"></div>
+
+              <div class="shadow-status hidden" id="shadowStatus">🎙️ Jetzt laut nachsprechen…</div>
+
+              <div class="card-answer hidden" id="cardAnswer">
+                <div class="card-zh" id="cardZh"></div>
+                <div class="card-ex" id="cardEx"></div>
+              </div>
+
+              <button class="reveal-btn" id="revealBtn">👀 Bedeutung & Satz zeigen</button>
+            </div>
+
+            <div class="swipe-hint-foot">← wischen: Noch mal · wischen: Kann ich! →</div>
+          </article>
+        </div>
+
+        <div class="rate-row">
+          <button class="rate-btn nav" id="prevCardBtn" title="Vorherige Karte">‹</button>
+          <button class="rate-btn again" id="markAgainBtn">🔁 Noch mal</button>
+          <button class="rate-btn good" id="markKnownBtn">✅ Kann ich!</button>
+          <button class="rate-btn nav" id="nextCardBtn" title="Nächste Karte">›</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: GARTEN & SPIELE ==================== -->
+      <section class="tab-view" id="view-garden">
+        <div class="garden-card">
+          <div class="garden-head">
+            <div>
+              <h2>🌻 Der Wörter-Garten</h2>
+              <p class="garden-sub">Pflanze Blumen & Kirschbäume 🌸 — jede Blüte trägt ein echtes Wort!</p>
+            </div>
+            <div class="garden-res">
+              <span class="res-pill seed" id="seedCountPill">🌱 3</span>
+              <span class="res-pill water" id="waterCountPill">💧 3</span>
+            </div>
+          </div>
+
+          <div class="garden-canvas-wrap">
+            <canvas id="gardenCanvas" width="384" height="240"></canvas>
+          </div>
+
+          <div class="garden-panel hidden" id="gardenPanel"></div>
+        </div>
+
+        <div class="arcade-head">
+          <h3>🎮 Mini-Spiele (Verdiene 🌱 Samen & 💧 Wasser!)</h3>
+          <div class="chip-row" id="gameLevelRow">
+            <button class="chip active" data-glvl="ALL">Alle</button>
+            <button class="chip" data-glvl="A1">A1</button>
+            <button class="chip" data-glvl="A2">A2</button>
+            <button class="chip" data-glvl="B1">B1</button>
+            <button class="chip" data-glvl="STAR">⭐ Merkliste</button>
+          </div>
+        </div>
+
+        <div class="game-grid">
+          <button class="game-tile" id="launchClozeBtn">
+            <span class="gt-ico">🧩</span>
+            <div class="gt-body">
+              <strong>Lückentext-Quiz</strong>
+              <span>Deine Beispielsätze + Audio · +2 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchGenderBtn">
+            <span class="gt-ico">🎨</span>
+            <div class="gt-body">
+              <strong>Der / Die / Das Blitz</strong>
+              <span>Artikel-Reflex + Grammatik-Regeln · +2 🌱 +2 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchListenBtn">
+            <span class="gt-ico">🎧</span>
+            <div class="gt-body">
+              <strong>Hör-Blitz</strong>
+              <span>Reines Hörverstehen ohne Text · +2 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchSentenceBtn">
+            <span class="gt-ico">🫧</span>
+            <div class="gt-body">
+              <strong>Satz-Puzzle (Satzbau)</strong>
+              <span>Baue echte B1-Sätze aus Wort-Blasen · +3 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: STAND & DESIGN ==================== -->
+      <section class="tab-view" id="view-stats">
+        <div class="stats-hero">
+          <div class="hero-metric">
+            <span class="hero-num" id="statStreak">0</span>
+            <span class="hero-lbl">🔥 Tage Serie</span>
+          </div>
+          <div class="hero-metric">
+            <span class="hero-num" id="statToday">0/15</span>
+            <span class="hero-lbl">🎯 Heute geübt</span>
+          </div>
+          <div class="hero-metric">
+            <span class="hero-num" id="statMastered">0</span>
+            <span class="hero-lbl">✅ Gekonnt</span>
+          </div>
+        </div>
+
+        <!-- 📅 30-Day Activity Heatmap -->
+        <div class="stats-card">
+          <div class="heatmap-head">
+            <h3>📅 Lern-Kalender (30 Tage)</h3>
+            <span class="heatmap-tip" id="heatmapTip">Tippe ein Feld an</span>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+          <div class="heatmap-legend">
+            <span>Weniger</span>
+            <i class="hm-cell l0"></i>
+            <i class="hm-cell l1"></i>
+            <i class="hm-cell l2"></i>
+            <i class="hm-cell l3"></i>
+            <span>Ziel (15+)</span>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <h2>📊 Fortschritt nach Niveau</h2>
+          <p class="stats-sub">Wird automatisch lokal auf deinem Gerät gespeichert.</p>
+          <div id="statsBars" class="stats-bars"></div>
+        </div>
+
+        <!-- 🎨 Boutique Themes, Font, Size & Micro-SFX -->
+        <div class="stats-card">
+          <h3>✨ Design, Schrift & Sound</h3>
+
+          <div class="theme-grid" id="themeSeg">
+            <button class="theme-swatch active" data-theme="forest">
+              <span class="sw-dot" style="background:linear-gradient(135deg,#1e6248,#f6f2ea)"></span>
+              <span>🌿 Wald</span>
+            </button>
+            <button class="theme-swatch" data-theme="cafe">
+              <span class="sw-dot" style="background:linear-gradient(135deg,#9b562b,#f8f1e7)"></span>
+              <span>☕ Café</span>
+            </button>
+            <button class="theme-swatch" data-theme="sakura">
+              <span class="sw-dot" style="background:linear-gradient(135deg,#b84a69,#fdf6f8)"></span>
+              <span>🌸 Sakura</span>
+            </button>
+            <button class="theme-swatch" data-theme="night">
+              <span class="sw-dot" style="background:linear-gradient(135deg,#14171c,#2ea174)"></span>
+              <span>🌙 Nacht</span>
+            </button>
+          </div>
+
+          <div class="display-row">
+            <span class="disp-lbl">Textgröße</span>
+            <div class="seg-group" id="sizeSeg">
+              <button class="seg-btn" data-size="sm">A- Klein</button>
+              <button class="seg-btn active" data-size="md">Normal</button>
+              <button class="seg-btn" data-size="lg">A+ Groß</button>
+            </div>
+          </div>
+
+          <div class="display-row">
+            <span class="disp-lbl">Schriftart</span>
+            <div class="seg-group" id="fontSeg">
+              <button class="seg-btn active" data-font="sans">Modern</button>
+              <button class="seg-btn" data-font="serif">Buch</button>
+              <button class="seg-btn" data-font="round">Klar</button>
+            </div>
+          </div>
+
+          <div class="display-row">
+            <span class="disp-lbl">🎵 Klick- & Spiel-Töne</span>
+            <div class="seg-group" id="sfxSeg">
+              <button class="seg-btn active" data-sfx="on">AN</button>
+              <button class="seg-btn" data-sfx="off">AUS</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <h3>🎨 Artikel-Farbcodes</h3>
+          <div class="legend-row">
+            <span class="gender-tag der">der · maskulin</span>
+            <span class="gender-tag die">die · feminin</span>
+            <span class="gender-tag das">das · neutrum</span>
+            <span class="gender-tag other">Verb / Adj.</span>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <h3>💾 Backup & Optionen</h3>
+          <div class="backup-row">
+            <button class="audio-btn" id="exportProgressBtn">📋 Backup kopieren</button>
+            <button class="audio-btn" id="importProgressBtn">📥 Backup einfügen</button>
+            <button class="audio-btn danger" id="resetProgressBtn">🗑️ Zurücksetzen</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom 4-Tab Mobile Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="dict">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+        </svg>
+        <span>Wörterbuch</span>
+      </button>
+      <button class="nav-btn" data-tab="practice">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"></path>
+        </svg>
+        <span>Laut lesen</span>
+      </button>
+      <button class="nav-btn" data-tab="garden">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M12 22V10" stroke-linecap="round"></path>
+          <path d="M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z"></path>
+          <path d="M12 11c4.5 0 7-2.5 7-7-4.5 0 7 2.5 7 7z"></path>
+        </svg>
+        <span>Garten</span>
+      </button>
+      <button class="nav-btn" data-tab="stats">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"></path>
+        </svg>
+        <span>Stand</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Cozy Mini-Game Overlay -->
+  <div class="game-modal hidden" id="gameModal">
+    <div class="game-sheet">
+      <div class="gs-top">
+        <div class="gs-title-wrap">
+          <strong id="gameModalTitle">🧩 Lückentext</strong>
+          <span class="gs-progress" id="gameModalProg">1 / 8</span>
+        </div>
+        <div class="gs-right">
+          <span class="gs-combo hidden" id="gameModalCombo">🔥 ×3</span>
+          <button class="gs-close" id="closeGameModalBtn" aria-label="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="gs-bar"><div class="gs-bar-fill" id="gameModalBar" style="width:0%"></div></div>
+      <div class="gs-body" id="gameModalBody"></div>
+    </div>
+  </div>
+
+  <div class="confetti-layer" id="confettiLayer"></div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./app.js"></script>
+  <script src="./garden.js"></script>
+</body>
+</html>

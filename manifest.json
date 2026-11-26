@@ -1,0 +1,9 @@
+{
+  "name": "Mein Deutsch-Wörterbuch (A1–B1)",
+  "short_name": "Wörterbuch",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#2f6f4e",
+  "icons": []
+}
