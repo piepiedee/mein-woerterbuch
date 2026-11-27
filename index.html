@@ -12,7 +12,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- Rock-Solid Top Bar (Fixed Shell -> Zero Scroll Jitter!) -->
+    <!-- Global Top Bar: 🎮 Games + 📻 Podcast + 🐇 Speed + 🌗/☀️/🌙 Theme -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">DE</span>
@@ -23,15 +23,23 @@
       </div>
 
       <div class="top-actions">
+        <button class="icon-circle-btn" id="topGamesBtn" aria-label="Mini-Spiele">
+          🎮<i class="notif-dot hidden" id="gamesGiftDot"></i>
+        </button>
         <button class="icon-circle-btn" id="topPodcastBtn" aria-label="Podcast an/aus">📻</button>
         <button class="pill-toggle" id="speedToggle" aria-label="Tempo">
           <span>🐇</span><span id="speedLabel">1.0×</span>
         </button>
-        <button class="icon-circle-btn" id="themeToggle" aria-label="Nachtmodus">🌙</button>
+        <button class="icon-circle-btn" id="themeToggle" aria-label="Tag / Nacht / Auto">🌗</button>
       </div>
     </header>
 
-    <!-- 📻 Ultra-Clean Global Podcast Bar (Play/Pause + Playlist Control Only!) -->
+    <!-- 📢 Sleek Scrolling Header Bulletin Broadcast (Replaces Fixed Alerts & Toasts!) -->
+    <div class="bulletin-bar hidden" id="bulletinBar" title="Tippen zum Ausblenden">
+      <div class="bulletin-track" id="bulletinTrack"></div>
+    </div>
+
+    <!-- 📻 Global Podcast Mini-Bar -->
     <div class="podcast-bar hidden" id="podcastBar">
       <div class="pod-info" id="podInfoTap">
         <span class="pod-badge" id="podCounter">📻 1/15</span>
@@ -44,7 +52,7 @@
       </div>
     </div>
 
-    <!-- Smooth Internal Scroll Viewport (Eliminates iOS Sticky Flicker!) -->
+    <!-- Smooth Internal Scroll Viewport -->
     <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
       <section class="tab-view active" id="view-dict">
@@ -110,22 +118,9 @@
         <button class="load-more-btn hidden" id="loadMoreBtn">Mehr laden…</button>
       </section>
 
-      <!-- ==================== TAB 2: LAUT LESEN ==================== -->
+      <!-- ==================== TAB 2: LAUT LESEN (CONSISTENT TOP FILTERS!) ==================== -->
       <section class="tab-view" id="view-practice">
-        <div class="daily-strip compact">
-          <div class="daily-strip-top">
-            <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
-            <div class="daily-right">
-              <span class="streak-pill" id="streakBadge">🔥 0</span>
-              <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
-            </div>
-          </div>
-          <div class="daily-track">
-            <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <div class="practice-bar">
+        <div class="sticky-controls practice-sticky">
           <div class="chip-row" id="practiceFilterRow">
             <button class="chip active" data-deck="ALL">Alle</button>
             <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
@@ -142,8 +137,18 @@
             <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
             <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
             <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-            <button class="tool-ico-btn" id="practicePodcastBtn" aria-label="Podcast">📻</button>
+            <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
             <span class="deck-counter-inline" id="deckCounter">0/0</span>
+          </div>
+        </div>
+
+        <div class="daily-strip compact">
+          <div class="daily-strip-top">
+            <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
+            <span class="streak-pill" id="streakBadge">🔥 0</span>
+          </div>
+          <div class="daily-track">
+            <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
           </div>
         </div>
 
@@ -214,8 +219,8 @@
         </button>
       </section>
 
-      <!-- ==================== TAB 3: FULL-PAGE LIVING GARTEN ==================== -->
-      <section class="tab-view" id="view-garden">
+      <!-- ==================== TAB 3: TALL FULL-HEIGHT PANORAMIC GARTEN ==================== -->
+      <section class="tab-view garden-tab" id="view-garden">
         <div class="garden-card full-garden" id="gardenCardWrap">
           <div class="garden-top-bar">
             <div class="garden-res compact">
@@ -223,13 +228,10 @@
               <span class="res-pill food" id="foodCountPill">🐟 0</span>
               <span class="res-pill seed" id="seedCountPill">🌱 3</span>
               <span class="res-pill water" id="waterCountPill">💧 3</span>
-              <span class="res-pill harmony" id="harmonyPill" title="Garten-Harmonie">✨ 100%</span>
+              <span class="res-pill harmony" id="harmonyPill">✨ 100%</span>
             </div>
 
             <div class="garden-header-icons">
-              <button class="gh-ico-btn" id="openGamesSheetBtn" aria-label="Mini-Spiele">
-                🎮<i class="notif-dot hidden" id="gamesGiftDot"></i>
-              </button>
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Katzen-Haus">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
               </button>
@@ -243,13 +245,12 @@
             </div>
           </div>
 
-          <div class="garden-alert hidden" id="gardenAlertBanner"></div>
-
+          <!-- Expanded Full-Height Panoramic Canvas Viewport -->
           <div class="garden-viewport" id="gardenViewport">
             <canvas id="gardenCanvas" width="960" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Es ist sonnig</span>
             <span class="pan-hint-pill" id="panHintPill">⇆ ziehen</span>
-            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Schließen">✕</button>
+            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Vollbild schließen">✕</button>
           </div>
 
           <div class="garden-panel hidden" id="gardenPanel"></div>
@@ -296,9 +297,13 @@
         </div>
 
         <div class="stats-card">
-          <h3>✨ Design, Schrift & Sound</h3>
+          <h3>✨ Design, Dichte, Schrift & Sound</h3>
 
-          <div class="theme-grid" id="themeSeg">
+          <div class="theme-grid five-cols" id="themeSeg">
+            <button class="theme-swatch" data-theme="auto">
+              <span class="sw-dot" style="background:linear-gradient(135deg,#ffe066 50%,#1b263b 50%)"></span>
+              <span>🌗 Auto</span>
+            </button>
             <button class="theme-swatch active" data-theme="forest">
               <span class="sw-dot" style="background:linear-gradient(135deg,#1e6248,#f6f2ea)"></span>
               <span>🌿 Wald</span>
@@ -315,6 +320,15 @@
               <span class="sw-dot" style="background:linear-gradient(135deg,#14171c,#2ea174)"></span>
               <span>🌙 Nacht</span>
             </button>
+          </div>
+
+          <div class="display-row">
+            <span class="disp-lbl">Layout-Dichte</span>
+            <div class="seg-group" id="densitySeg">
+              <button class="seg-btn" data-density="tight">Sehr komp.</button>
+              <button class="seg-btn active" data-density="compact">Kompakt</button>
+              <button class="seg-btn" data-density="normal">Normal</button>
+            </div>
           </div>
 
           <div class="display-row">
@@ -389,8 +403,8 @@
       </section>
     </main>
 
-    <!-- Transparent Floating Bottom Navigation with Soft Light Icon Pills -->
-    <nav class="bottom-nav">
+    <!-- Transparent Floating Bottom Navigation (Stays clickable to exit Garden Fullscreen!) -->
+    <nav class="bottom-nav" id="bottomNav">
       <button class="nav-btn active" data-tab="dict" aria-label="Wörterbuch">
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <circle cx="11" cy="11" r="7"></circle>
@@ -420,7 +434,7 @@
 
   <!-- ==================== POP-UP SHEETS ==================== -->
 
-  <!-- 📻 Podcast Playlist & Scope Customization Pop-Up -->
+  <!-- 📻 Podcast Playlist & Scope Pop-Up -->
   <div class="game-modal hidden" id="podcastModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -455,7 +469,7 @@
     </div>
   </div>
 
-  <!-- 🎮 Mini-Games Launcher Pop-Up Sheet -->
+  <!-- 🎮 Mini-Games Pop-Up Sheet -->
   <div class="game-modal hidden" id="gamesSheetModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -575,7 +589,6 @@
   </div>
 
   <div class="confetti-layer" id="confettiLayer"></div>
-  <div class="toast hidden" id="toast"></div>
 
   <script src="./app.js"></script>
   <script src="./garden_art.js"></script>
