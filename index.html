@@ -12,7 +12,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- Sleek Minimalist Top Bar -->
+    <!-- Rock-Solid Top Bar (Fixed Shell -> Zero Scroll Jitter!) -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">DE</span>
@@ -23,7 +23,7 @@
       </div>
 
       <div class="top-actions">
-        <button class="icon-circle-btn" id="topPodcastBtn" aria-label="2-Minuten-Podcast">📻</button>
+        <button class="icon-circle-btn" id="topPodcastBtn" aria-label="Podcast an/aus">📻</button>
         <button class="pill-toggle" id="speedToggle" aria-label="Tempo">
           <span>🐇</span><span id="speedLabel">1.0×</span>
         </button>
@@ -31,23 +31,21 @@
       </div>
     </header>
 
-    <!-- 📻 Floating 2-Minuten-Podcast Player Bar (hidden unless running) -->
+    <!-- 📻 Ultra-Clean Global Podcast Bar (Play/Pause + Playlist Control Only!) -->
     <div class="podcast-bar hidden" id="podcastBar">
-      <div class="pod-info">
-        <span class="pod-badge" id="podCounter">📻 1/10</span>
+      <div class="pod-info" id="podInfoTap">
+        <span class="pod-badge" id="podCounter">📻 1/15</span>
         <strong class="pod-word" id="podWord">—</strong>
         <span class="pod-zh" id="podZh"></span>
       </div>
       <div class="pod-controls">
-        <button class="pod-btn" id="podPrevBtn" aria-label="Zurück">⏮</button>
         <button class="pod-btn play" id="podPlayPauseBtn" aria-label="Pause/Play">⏸</button>
-        <button class="pod-btn" id="podNextBtn" aria-label="Weiter">⏭</button>
-        <button class="pod-btn close" id="podCloseBtn" aria-label="Stopp">✕</button>
+        <button class="pod-btn" id="podOpenListBtn" aria-label="Playlist & Filter">🎛️</button>
       </div>
     </div>
 
-    <!-- Main Content -->
-    <main class="content">
+    <!-- Smooth Internal Scroll Viewport (Eliminates iOS Sticky Flicker!) -->
+    <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
       <section class="tab-view active" id="view-dict">
         <div class="sticky-controls">
@@ -79,11 +77,9 @@
             <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
           </div>
 
-          <!-- Dynamic Einheit Dropdown Strip for Wörterbuch -->
           <div class="unit-strip hidden" id="dictUnitRow"></div>
         </div>
 
-        <!-- Compact Spotlight Card -->
         <div class="spotlight-card hidden" id="spotlightCard">
           <div class="spot-top">
             <div class="spot-badges">
@@ -116,7 +112,6 @@
 
       <!-- ==================== TAB 2: LAUT LESEN ==================== -->
       <section class="tab-view" id="view-practice">
-        <!-- Compact Daily Goal + Minimal Icon Toolbar -->
         <div class="daily-strip compact">
           <div class="daily-strip-top">
             <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
@@ -140,24 +135,20 @@
             <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
           </div>
 
-          <!-- Dynamic Einheit Dropdown Strip for Laut lesen -->
           <div class="unit-strip hidden" id="practiceUnitRow"></div>
 
-          <!-- Clean Icon-Only Practice Controls -->
           <div class="practice-tools icon-bar">
             <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
             <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
             <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
             <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-            <button class="tool-ico-btn" id="practicePodcastBtn" aria-label="2-Minuten-Podcast">📻</button>
+            <button class="tool-ico-btn" id="practicePodcastBtn" aria-label="Podcast">📻</button>
             <span class="deck-counter-inline" id="deckCounter">0/0</span>
           </div>
         </div>
 
-        <!-- Centerpiece Swipeable Card Stage (Full-Card Tilting Overlays!) -->
         <div class="card-stage">
           <article class="study-card" id="studyCard">
-            <!-- Full-Card Translucent Swipe Overlays -->
             <div class="swipe-overlay left" id="stampLeft">
               <span class="so-ico">🔁</span>
               <strong>NOCH MAL</strong>
@@ -180,7 +171,6 @@
               <div id="cardAnatomy"></div>
               <p class="blind-hint hidden" id="blindHint">🎧</p>
 
-              <!-- Sleek Icon-Only Audio + Fixed Echo-Studio Row -->
               <div class="card-audio-row compact-icons">
                 <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Wort hören">
                   <span class="wave-bars"><i></i><i></i><i></i></span>
@@ -190,15 +180,9 @@
                   <span class="wave-bars"><i></i><i></i><i></i></span>
                   <span>💬</span>
                 </button>
-                <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Nachsprechen aufnehmen">
-                  🎤
-                </button>
-                <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Meine Stimme hören">
-                  🗣️
-                </button>
-                <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Katja und ich vergleichen">
-                  🔁
-                </button>
+                <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Nachsprechen">🎤</button>
+                <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Meine Stimme">🗣️</button>
+                <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Vergleich">🔁</button>
               </div>
 
               <div class="echo-status hidden" id="echoStatus"></div>
@@ -214,7 +198,6 @@
           </article>
         </div>
 
-        <!-- Bottom Icon Rate Row -->
         <div class="rate-row">
           <button class="rate-btn nav" id="prevCardBtn" aria-label="Vorherige">‹</button>
           <button class="rate-btn again" id="markAgainBtn" aria-label="Noch mal">🔁</button>
@@ -222,7 +205,6 @@
           <button class="rate-btn nav" id="nextCardBtn" aria-label="Nächste">›</button>
         </div>
 
-        <!-- ⚡ 5-Minuten-Mix cleanly parked at Page Bottom! -->
         <button class="quick-mix-btn bottom-mix" id="quickMixBtn">
           <span class="qm-left">
             <strong>⚡ 5-Min-Mix</strong>
@@ -232,16 +214,16 @@
         </button>
       </section>
 
-      <!-- ==================== TAB 3: FULL-PAGE PANORAMIC GARTEN ==================== -->
+      <!-- ==================== TAB 3: FULL-PAGE LIVING GARTEN ==================== -->
       <section class="tab-view" id="view-garden">
         <div class="garden-card full-garden" id="gardenCardWrap">
-          <!-- Sleek Top Header: Resources Left + Action Icons Right -->
           <div class="garden-top-bar">
             <div class="garden-res compact">
               <span class="res-pill heart" id="heartCountPill">❤️ 0</span>
               <span class="res-pill food" id="foodCountPill">🐟 0</span>
               <span class="res-pill seed" id="seedCountPill">🌱 3</span>
               <span class="res-pill water" id="waterCountPill">💧 3</span>
+              <span class="res-pill harmony" id="harmonyPill" title="Garten-Harmonie">✨ 100%</span>
             </div>
 
             <div class="garden-header-icons">
@@ -252,32 +234,29 @@
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
               </button>
               <button class="gh-ico-btn" id="openAchieveBtn" aria-label="Abzeichen">🏆</button>
-              <button class="gh-ico-btn" id="weatherToggleBtn" aria-label="Wetter & Tageszeit">🌤️</button>
+              <button class="gh-ico-btn" id="weatherToggleBtn" aria-label="Wetter">🌤️</button>
               <button class="gh-ico-btn clean hidden" id="cleanAllMessBtn" aria-label="Sauber machen">
                 🧹<em class="mini-cnt" id="messCountBadge">0</em>
               </button>
               <button class="gh-ico-btn" id="gardenFullscreenBtn" aria-label="Vollbild">⛶</button>
-              <button class="info-dot-btn" data-info="garden" aria-label="Garten Info">ⓘ</button>
+              <button class="info-dot-btn" data-info="garden" aria-label="Info">ⓘ</button>
             </div>
           </div>
 
-          <!-- Cute Hungry/Cranky Cat Daily Alert Banner -->
           <div class="garden-alert hidden" id="gardenAlertBanner"></div>
 
-          <!-- Panoramic Drag-Scrollable High-Res Pixel Canvas (960x520) -->
           <div class="garden-viewport" id="gardenViewport">
             <canvas id="gardenCanvas" width="960" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Es ist sonnig</span>
             <span class="pan-hint-pill" id="panHintPill">⇆ ziehen</span>
-            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Vollbild schließen">✕</button>
+            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Schließen">✕</button>
           </div>
 
-          <!-- Context Panel (only opens when tapping a cat / flower / toy / empty tile) -->
           <div class="garden-panel hidden" id="gardenPanel"></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: STAND (FULL LABELS SETTINGS PAGE) ==================== -->
+      <!-- ==================== TAB 4: STAND (FULL LABELS SETTINGS) ==================== -->
       <section class="tab-view" id="view-stats">
         <div class="stats-hero">
           <div class="hero-metric">
@@ -384,7 +363,6 @@
           </div>
         </div>
 
-        <!-- 🐾 Secret Cheat Door -->
         <div class="secret-door-wrap">
           <button class="secret-door-btn" id="secretDoorToggle">🐾 Geheimtür</button>
 
@@ -394,7 +372,7 @@
               <span class="sd-day-badge" id="cheatDayStatus">Tag: Heute</span>
             </div>
             <p class="sd-note">
-              Zum Testen aller 10 Katzen, Spielzeuge, 2-Tage-Blumen, Wetter, Abzeichen & hungriger Katzen!
+              Zum Testen aller 10 Katzen, Persönlichkeiten, Spielzeuge, Wetter, Abzeichen & hungriger Katzen!
             </p>
             <div class="cheat-grid">
               <button class="cheat-btn" id="cheatAddHearts">❤️ +30 Herzen</button>
@@ -411,7 +389,7 @@
       </section>
     </main>
 
-    <!-- Bottom 4-Tab Icon Navigation -->
+    <!-- Transparent Floating Bottom Navigation with Soft Light Icon Pills -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="dict" aria-label="Wörterbuch">
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
@@ -442,7 +420,42 @@
 
   <!-- ==================== POP-UP SHEETS ==================== -->
 
-  <!-- 🎮 Mini-Games Launcher Pop-Up Sheet (with Einheit Filter!) -->
+  <!-- 📻 Podcast Playlist & Scope Customization Pop-Up -->
+  <div class="game-modal hidden" id="podcastModal">
+    <div class="game-sheet">
+      <div class="gs-top">
+        <strong>📻 Podcast-Playlist</strong>
+        <button class="gs-close" id="closePodcastModalBtn" aria-label="Schließen">✕</button>
+      </div>
+
+      <div class="chip-row" id="podFilterRow" style="margin-bottom:7px;">
+        <button class="chip active" data-pfilter="ALL">Alle</button>
+        <button class="chip has-sub" data-pfilter="A1">A1 <i class="sub-arrow">▾</i></button>
+        <button class="chip has-sub" data-pfilter="A2">A2 <i class="sub-arrow">▾</i></button>
+        <button class="chip has-sub" data-pfilter="B1">B1 <i class="sub-arrow">▾</i></button>
+        <button class="chip icon-chip" data-pfilter="STAR" aria-label="Merkliste">⭐</button>
+        <button class="chip icon-chip" data-pfilter="AGAIN" aria-label="Noch mal">🔁</button>
+      </div>
+      <div class="unit-strip hidden" id="podUnitRow" style="margin-bottom:8px;"></div>
+
+      <div class="pod-opts-row">
+        <div class="seg-group" id="podModeSeg">
+          <button class="seg-btn active" data-pmode="word">Nur Wort</button>
+          <button class="seg-btn" data-pmode="both">+ Satz</button>
+        </div>
+        <div class="seg-group" id="podLenSeg">
+          <button class="seg-btn active" data-plen="15">15</button>
+          <button class="seg-btn" data-plen="30">30</button>
+          <button class="seg-btn" data-plen="0">Alle</button>
+        </div>
+        <button class="tool-ico-btn" id="podShuffleBtn" aria-label="Mischen">🔀</button>
+      </div>
+
+      <div class="pod-queue-list" id="podQueueList"></div>
+    </div>
+  </div>
+
+  <!-- 🎮 Mini-Games Launcher Pop-Up Sheet -->
   <div class="game-modal hidden" id="gamesSheetModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -521,7 +534,7 @@
     </div>
   </div>
 
-  <!-- 🏆 Achievements / Abzeichen Pop-Up Sheet -->
+  <!-- 🏆 Achievements Pop-Up Sheet -->
   <div class="game-modal hidden" id="achieveModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -564,7 +577,6 @@
   <div class="confetti-layer" id="confettiLayer"></div>
   <div class="toast hidden" id="toast"></div>
 
-  <!-- Load Core -> Panoramic Pixel Art Engine -> Garden Logic & Mini-Games -->
   <script src="./app.js"></script>
   <script src="./garden_art.js"></script>
   <script src="./garden.js"></script>
