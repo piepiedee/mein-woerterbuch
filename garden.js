@@ -1,5 +1,5 @@
 /* =========================================================
-   GARDEN.JS — v2.5 Living Utility-AI World Simulation
+   GARDEN.JS — v2.6 Living Utility-AI World + Bulletin + Fullscreen
    Continuous Cat Needs | 10 Personalities | Real Goal Steering
    Physical Rolling Yarn | Cat Friendships & Diary | Shy Wildlife
    ========================================================= */
@@ -10,18 +10,17 @@
   const gCtx = gardenCanvas.getContext("2d");
   gCtx.imageSmoothingEnabled = false;
 
-  // Header Pills & Icons
+  // Header Pills & Action Icons
   const heartCountPill = document.getElementById("heartCountPill");
   const foodCountPill = document.getElementById("foodCountPill");
   const seedCountPill = document.getElementById("seedCountPill");
   const waterCountPill = document.getElementById("waterCountPill");
   const harmonyPill = document.getElementById("harmonyPill");
-  const gardenAlertBanner = document.getElementById("gardenAlertBanner");
   const gardenWeatherPill = document.getElementById("gardenWeatherPill");
   const panHintPill = document.getElementById("panHintPill");
   const exitFullscreenBtn = document.getElementById("exitFullscreenBtn");
 
-  const openGamesSheetBtn = document.getElementById("openGamesSheetBtn");
+  const topGamesBtn = document.getElementById("topGamesBtn");
   const gamesGiftDot = document.getElementById("gamesGiftDot");
   const openCatRosterBtn = document.getElementById("openCatRosterBtn");
   const activeCatsBadge = document.getElementById("activeCatsBadge");
@@ -53,8 +52,8 @@
   const closeGameModalBtn = document.getElementById("closeGameModalBtn");
 
   // Camera & Runtime World State
-  let viewW = 340;
-  let camX = 140;
+  let viewW = 300;
+  let camX = 160;
   let camVel = 0;
   let camInitialized = false;
 
@@ -68,7 +67,7 @@
   let lastHarmony = 100;
 
   const catActors = {};
-  const yarnBalls = []; // Physical rolling yarn balls [{ key, x, y, vx, vy, angle }]
+  const yarnBalls = [];
   const particles = [];
 
   const clouds = [
@@ -103,7 +102,6 @@
     phase: i * 1.1,
   }));
 
-  // Reactive Wildlife & Shooting Star
   const frog = { hop: 0, hopV: 0, ducking: false };
   const bunny = { active: false, x: 270, y: 182, tx: 270, ty: 182, facing: 1, mode: "nibble", timer: 4 };
   const hedgehog = { active: false, x: 430, y: 226, vx: -7, facing: -1, curled: false, curlT: 0 };
@@ -119,7 +117,8 @@
     const rect = gardenViewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const aspect = rect.width / rect.height;
-    viewW = Math.max(200, Math.min(G.WORLD_W, Math.round(G.WORLD_H * aspect)));
+    // Lower clamp (140) keeps tall portrait phones 100% square-pixel crisp!
+    viewW = Math.max(140, Math.min(G.WORLD_W, Math.round(G.WORLD_H * aspect)));
     if (gardenCanvas.width !== viewW * 2 || gardenCanvas.height !== G.WORLD_H * 2) {
       gardenCanvas.width = viewW * 2;
       gardenCanvas.height = G.WORLD_H * 2;
@@ -260,18 +259,17 @@
       y: G.MEADOW_Y + 34 + Math.random() * (G.ROWS * G.CELL_H - 56),
       facing: Math.random() < 0.5 ? 1 : -1,
       mode: "sit",
-      phase: "act", // "travel" | "act"
+      phase: "act",
       goal: null,
       toyKey: null,
       timer: 4 + Math.random() * 5,
-      // Real Continuous Needs (0..100)
       hunger: baseHunger,
       energy: 50 + Math.random() * 42,
       fun: 45 + Math.random() * 40,
       hopY: 0, hopV: 0,
       blinkT: 2 + Math.random() * 4,
       bubble: "", bubbleT: 0,
-      bubbleCd: 4 + Math.random() * 8, // Strict anti-spam cooldown!
+      bubbleCd: 4 + Math.random() * 8,
     };
   }
 
@@ -325,7 +323,7 @@
         changed = true;
       }
     }
-    if (leavingNames.length > 0) window.WB.showToast(`😿 ${leavingNames.join(", ")} schmollt beim Nachbarn!`);
+    if (leavingNames.length > 0) window.WB.showToast(`😿 ${leavingNames.join(", ")} schmollt beim Nachbarn!`, "danger");
 
     for (const catId of g.activeCats || []) {
       if (!catActors[catId]) catActors[catId] = createCatActor(catId);
@@ -367,6 +365,7 @@
       el.classList.toggle("claimed", claimed);
     }
 
+    // Broadcast Cat Reminders smoothly through the 📢 Header Bulletin Marquee!
     const cranky = [], hungry = [], left = [];
     for (const id of g.unlockedCats || []) {
       const info = G.CAT_CATALOG.find((c) => c.id === id);
@@ -381,16 +380,13 @@
     }
 
     if (left.length > 0) {
-      gardenAlertBanner.className = "garden-alert danger";
-      gardenAlertBanner.textContent = `😿 ${left.join(", ")} schmollt beim Nachbarn! Tippe 🐾 zum Zurücklocken (1 🐟).`;
+      window.WB.setPersistentBulletin(`😿 ${left.join(", ")} schmollt beim Nachbarn! Lock sie im Katzen-Haus (🐾) mit 1 🐟 zurück!`, "danger");
     } else if (cranky.length > 0) {
-      gardenAlertBanner.className = "garden-alert danger";
-      gardenAlertBanner.textContent = `😾 ${cranky.join(", ")}: „Fütter mich bald, sonst ziehe ich aus!“`;
+      window.WB.setPersistentBulletin(`😾 ${cranky.join(", ")}: „Ich bin grantig! Wenn du mich nicht bald fütterst, ziehe ich aus!“`, "danger");
     } else if (hungry.length > 0) {
-      gardenAlertBanner.className = "garden-alert";
-      gardenAlertBanner.textContent = `🐟 ${hungry.join(", ")} wartet heute noch auf Futter!`;
+      window.WB.setPersistentBulletin(`🐾 Miau! ${hungry.join(", ")} wartet heute im Garten auf 🐟 Futter!`, "alert");
     } else {
-      gardenAlertBanner.className = "garden-alert hidden";
+      window.WB.setPersistentBulletin("", "info");
     }
 
     const dayStatusEl = document.getElementById("cheatDayStatus");
@@ -437,7 +433,6 @@
     const mood = getCatMood(catId).key;
     const isNight = env.phase === "night";
 
-    // Priority 1: Shelter under Cozy Porch during Rain!
     if (env.raining) {
       return {
         type: "porch_rest",
@@ -450,7 +445,6 @@
       };
     }
 
-    // Priority 2: Eat from Shared Food Bowl if hungry & bowl has food!
     const bowls = findPlotsOfType("bowl");
     if (bowls.length > 0 && (g.bowlFood || 0) > 0 && cs.feedsToday < 3 && (actor.hunger < 65 || trait === "foodie")) {
       const b = bowls[0];
@@ -465,11 +459,9 @@
       };
     }
 
-    // Build Utility-Scored Candidate Goals!
     const candidates = [];
     const wantsSleep = actor.energy < 34 || (trait === "nocturnal" && !isNight && actor.energy < 68);
 
-    // Cozy Napping Spots
     if (wantsSleep || Math.random() < 0.28) {
       const sleepW = wantsSleep ? 85 : 22;
       const freeTree = findPlotsOfType("cattree").find((t) => !isToyTaken(t.key, catId));
@@ -486,13 +478,11 @@
           goal: { type: "nap_box", tx: freeBox.cx, ty: freeBox.by - 4, toyKey: freeBox.key, actMode: "in_box", holdTime: 15 + Math.random() * 10, speed: 17, diary: "Hat sich gemütlich im Karton versteckt" },
         });
       }
-      // Cozy Porch Double Cushion (Best Friends love napping side-by-side here!)
       const porchX = 562 + (Math.random() < 0.5 ? -10 : 10);
       candidates.push({
         w: sleepW + (trait === "foodie" || trait === "dreamer" ? 26 : 12),
         goal: { type: "nap_porch", tx: porchX, ty: 204, actMode: "sleep", holdTime: 16 + Math.random() * 10, speed: 16, diary: "Hat auf dem Veranda-Kissen gedöst" },
       });
-      // Under Cherry Tree (Nature lover Zimt!)
       const cherries = findPlotsOfType("cherry").filter((c) => c.plot.stage >= 2);
       if (cherries.length > 0) {
         const ch = cherries[0];
@@ -501,7 +491,6 @@
           goal: { type: "nap_cherry", tx: ch.cx + 12, ty: ch.by + 3, actMode: "sleep", holdTime: 15 + Math.random() * 10, speed: 15, diary: "Hat unter dem Kirschbaum ein Nickerchen gemacht" },
         });
       }
-      // Near Glowing Lantern at Night (Nocturnal Nacht!)
       if (isNight) {
         const lanterns = findPlotsOfType("lantern");
         if (lanterns.length > 0) {
@@ -514,9 +503,7 @@
       }
     }
 
-    // Playful & Curious Goals (when rested!)
     if (actor.energy >= 28 && mood !== "cranky") {
-      // 1. Kick & Chase Rolling Yarn Ball 🧶
       if (yarnBalls.length > 0) {
         const yb = yarnBalls[Math.floor(Math.random() * yarnBalls.length)];
         candidates.push({
@@ -524,14 +511,10 @@
           goal: { type: "play_yarn", tx: yb.x, ty: yb.y + 2, yarnKey: yb.key, actMode: "play", holdTime: 4.5, speed: 22, diary: "Hat das Wollknäuel über die Wiese gekickt" },
         });
       }
-
-      // 2. Watch Swimming Koi at the Pond Shore 🌊
       candidates.push({
         w: 28 + (trait === "hunter" ? 55 : 0) + (trait === "nocturnal" && isNight ? 20 : 0),
         goal: { type: "watch_koi", tx: 146, ty: 136 + Math.random() * 76, forceFacing: -1, actMode: "watch", holdTime: 13 + Math.random() * 9, speed: 17, diary: "Hat die Koi-Fische im Teich beobachtet" },
       });
-
-      // 3. Stalk a Live Butterfly 🦋 (Daytime)
       if (!isNight && butterflies.length > 0) {
         const bf = butterflies[Math.floor(Math.random() * butterflies.length)];
         candidates.push({
@@ -539,8 +522,6 @@
           goal: { type: "stalk_bf", tx: Math.max(G.MEADOW_X + 16, Math.min(590, bf.x)), ty: Math.max(G.MEADOW_Y + 18, Math.min(G.WORLD_H - 18, bf.y + 10)), actMode: "watch", holdTime: 7 + Math.random() * 5, speed: 20, diary: "Hat einen Schmetterling angeschlichen" },
         });
       }
-
-      // 4. Sniff a Blooming German Word Flower 🌻
       const flowers = findBloomingFlowers();
       if (flowers.length > 0) {
         const fl = flowers[Math.floor(Math.random() * flowers.length)];
@@ -549,8 +530,6 @@
           goal: { type: "sniff_flower", tx: fl.cx + (Math.random() < 0.5 ? -14 : 14), ty: fl.by + 3, wordId: fl.plot.wordId, actMode: "sit", holdTime: 11 + Math.random() * 7, speed: 15, diary: "Hat an einer blühenden Wort-Blume geschnuppert" },
         });
       }
-
-      // 5. Social Visit to Another Cat 💞
       const others = (g.activeCats || []).filter((id) => id !== catId && catActors[id] && catActors[id].mode !== "in_box" && catActors[id].mode !== "on_tree");
       if (others.length > 0) {
         const targetId = others[Math.floor(Math.random() * others.length)];
@@ -561,8 +540,6 @@
           goal: { type: "visit_cat", tx: oAct.x + (oAct.x > actor.x ? -18 : 18), ty: oAct.y, targetId, actMode: "sit", holdTime: 10 + Math.random() * 6, speed: 17 },
         });
       }
-
-      // 6. Relax & Groom on/near Wooden Bench 🪑
       const benches = findPlotsOfType("bench");
       if (benches.length > 0) {
         const bn = benches[0];
@@ -573,7 +550,6 @@
       }
     }
 
-    // 7. Calm Meadow Stroll + Grooming Fallback
     candidates.push({
       w: 22,
       goal: {
@@ -586,7 +562,6 @@
       },
     });
 
-    // Weighted random selection (authentic variety driven by real needs & traits!)
     const totalW = candidates.reduce((sum, c) => sum + Math.max(1, c.w), 0);
     let r = Math.random() * totalW;
     for (const c of candidates) {
@@ -611,7 +586,6 @@
   function updateWorld(dt, env) {
     const g = getGarden();
 
-    // Camera inertia
     if (Math.abs(camVel) > 0.5) {
       camX += camVel * dt;
       camVel *= Math.pow(0.06, dt);
@@ -620,7 +594,6 @@
       if (camX > maxCam) { camX = maxCam; camVel = 0; }
     }
 
-    // Ambient sky & flora motion
     for (const cl of clouds) cl.x = (cl.x + cl.speed * dt) % (G.WORLD_W + 60);
     for (const bd of skyBirds) bd.x = (bd.x + bd.speed * dt) % (G.WORLD_W + 40);
     for (const pt of sakuraPetals) {
@@ -632,28 +605,19 @@
       b.x = (b.x + Math.cos(b.phase * 0.7) * 14 * dt + G.WORLD_W) % G.WORLD_W;
       b.y = Math.max(G.MEADOW_Y + 8, Math.min(G.WORLD_H - 14, b.y + Math.sin(b.phase * 1.1) * 10 * dt));
     }
-
-    // Dragonflies darting calmly over Koi Pond when Harmony >= 65%
     for (const df of dragonflies) {
       df.timer -= dt;
-      if (df.timer <= 0) {
-        df.tx = 24 + Math.random() * 98;
-        df.ty = 122 + Math.random() * 96;
-        df.timer = 1.8 + Math.random() * 2.5;
-      }
+      if (df.timer <= 0) { df.tx = 24 + Math.random() * 98; df.ty = 122 + Math.random() * 96; df.timer = 1.8 + Math.random() * 2.5; }
       df.x += (df.tx - df.x) * Math.min(1, dt * 3.5);
       df.y += (df.ty - df.y) * Math.min(1, dt * 3.5);
     }
 
-    // Physical Rolling Yarn Balls!
     for (const yb of yarnBalls) {
       if (Math.abs(yb.vx) > 0.4 || Math.abs(yb.vy) > 0.4) {
-        yb.x += yb.vx * dt;
-        yb.y += yb.vy * dt;
+        yb.x += yb.vx * dt; yb.y += yb.vy * dt;
         yb.angle += Math.hypot(yb.vx, yb.vy) * dt * 0.35;
         const fric = Math.pow(0.22, dt);
-        yb.vx *= fric;
-        yb.vy *= fric;
+        yb.vx *= fric; yb.vy *= fric;
         if (yb.x < G.MEADOW_X + 12) { yb.x = G.MEADOW_X + 12; yb.vx = Math.abs(yb.vx) * 0.7; }
         if (yb.x > 612) { yb.x = 612; yb.vx = -Math.abs(yb.vx) * 0.7; }
         if (yb.y < G.MEADOW_Y + 14) { yb.y = G.MEADOW_Y + 14; yb.vy = Math.abs(yb.vy) * 0.7; }
@@ -661,10 +625,8 @@
       }
     }
 
-    // Frog hop & duck reaction if Hunter cat is staring at the Koi Pond!
     if (frog.hop > 0 || frog.hopV !== 0) {
-      frog.hop += frog.hopV * dt;
-      frog.hopV -= 210 * dt;
+      frog.hop += frog.hopV * dt; frog.hopV -= 210 * dt;
       if (frog.hop <= 0) { frog.hop = 0; frog.hopV = 0; }
     }
     frog.ducking = (g.activeCats || []).some((id) => {
@@ -672,12 +634,9 @@
       return a && a.mode === "watch" && a.x < 165 && Math.abs(a.y - 140) < 35;
     });
 
-    // Night Shooting Star 🌠
     if (env.phase === "night") {
       if (shootingStar) {
-        shootingStar.x += shootingStar.vx * dt;
-        shootingStar.y += shootingStar.vy * dt;
-        shootingStar.life -= dt;
+        shootingStar.x += shootingStar.vx * dt; shootingStar.y += shootingStar.vy * dt; shootingStar.life -= dt;
         if (shootingStar.life <= 0 || shootingStar.x > viewW + 30) shootingStar = null;
       } else {
         nextStarTimer -= dt;
@@ -688,7 +647,6 @@
       }
     } else shootingStar = null;
 
-    // Shy White Bunny (nibbles flowers, flees if a cat gets close!)
     const flowers = findBloomingFlowers();
     bunny.active = flowers.length >= 3 && !env.raining;
     if (bunny.active) {
@@ -703,54 +661,39 @@
       const dx = bunny.tx - bunny.x, dy = bunny.ty - bunny.y, dist = Math.hypot(dx, dy);
       if (dist > 4) {
         const sp = bunny.mode === "flee" ? 48 : 16;
-        bunny.x += (dx / dist) * sp * dt;
-        bunny.y += (dy / dist) * sp * dt;
+        bunny.x += (dx / dist) * sp * dt; bunny.y += (dy / dist) * sp * dt;
         bunny.facing = dx >= 0 ? 1 : -1;
       } else {
-        bunny.mode = "nibble";
-        bunny.timer -= dt;
+        bunny.mode = "nibble"; bunny.timer -= dt;
         if (bunny.timer <= 0) {
           const targetFl = flowers[Math.floor(Math.random() * flowers.length)];
           bunny.tx = targetFl.cx + (Math.random() < 0.5 ? -14 : 14);
-          bunny.ty = targetFl.by + 3;
-          bunny.mode = "hop";
-          bunny.timer = 6 + Math.random() * 6;
+          bunny.ty = targetFl.by + 3; bunny.mode = "hop"; bunny.timer = 6 + Math.random() * 6;
         }
       }
     }
 
-    // Cozy Curling Hedgehog
     hedgehog.active = Boolean(window.WB.state.progress.achievements && window.WB.state.progress.achievements.streak_3);
     if (hedgehog.active) {
-      if (hedgehog.curled) {
-        hedgehog.curlT -= dt;
-        if (hedgehog.curlT <= 0) hedgehog.curled = false;
-      } else {
+      if (hedgehog.curled) { hedgehog.curlT -= dt; if (hedgehog.curlT <= 0) hedgehog.curled = false; }
+      else {
         hedgehog.x += hedgehog.vx * dt;
         if (hedgehog.x < G.MEADOW_X + 16) { hedgehog.x = G.MEADOW_X + 16; hedgehog.vx = Math.abs(hedgehog.vx); hedgehog.facing = 1; }
         if (hedgehog.x > 580) { hedgehog.x = 580; hedgehog.vx = -Math.abs(hedgehog.vx); hedgehog.facing = -1; }
       }
     }
 
-    // ===== UTILITY-AI CAT SIMULATION LOOP =====
     for (const catId of g.activeCats || []) {
       const a = catActors[catId];
       const info = G.CAT_CATALOG.find((c) => c.id === catId);
       if (!a || !info) continue;
       const cs = ensureCatState(catId);
 
-      // Hop physics & timers
-      if (a.hopY > 0 || a.hopV !== 0) {
-        a.hopY += a.hopV * dt;
-        a.hopV -= 180 * dt;
-        if (a.hopY <= 0) { a.hopY = 0; a.hopV = 0; }
-      }
-      a.blinkT -= dt;
-      if (a.blinkT < -0.15) a.blinkT = 2.6 + Math.random() * 4.5;
+      if (a.hopY > 0 || a.hopV !== 0) { a.hopY += a.hopV * dt; a.hopV -= 180 * dt; if (a.hopY <= 0) { a.hopY = 0; a.hopV = 0; } }
+      a.blinkT -= dt; if (a.blinkT < -0.15) a.blinkT = 2.6 + Math.random() * 4.5;
       if (a.bubbleT > 0) a.bubbleT -= dt;
       if (a.bubbleCd > 0) a.bubbleCd -= dt;
 
-      // Update Continuous Internal Needs (0..100)
       const resting = a.mode === "sleep" || a.mode === "on_tree" || a.mode === "in_box";
       const activePlay = a.mode === "walk" || a.mode === "play" || a.mode === "watch";
       a.energy = Math.max(5, Math.min(100, a.energy + (resting ? 3.2 : activePlay ? -0.85 : 0.4) * dt));
@@ -758,7 +701,6 @@
       const hungerFloor = cs.feedsToday >= 3 ? 92 : cs.feedsToday === 2 ? 75 : cs.feedsToday === 1 ? 58 : 18;
       a.hunger = Math.max(hungerFloor, Math.min(100, a.hunger - 0.25 * dt));
 
-      // Clean-Freak Schnee recoils & steers away from nearby poops/puddles!
       if (info.traitKey === "clean" && a.mode === "walk" && (g.messes || []).length > 0) {
         const nearMess = g.messes.find((m) => Math.hypot(m.x - a.x, m.y - a.y) < 26);
         if (nearMess) {
@@ -769,20 +711,15 @@
         }
       }
 
-      // Trigger rain shelter cleanly if rain starts while outdoors
       if (env.raining && a.x < 528 && (!a.goal || a.goal.type !== "porch_rest")) {
         a.toyKey = null;
         a.goal = chooseNextUtilityGoal(catId, a, info, env);
-        a.phase = "travel";
-        a.mode = "walk";
+        a.phase = "travel"; a.mode = "walk";
       }
 
       if (a.phase === "travel" && a.goal) {
-        const dx = a.goal.tx - a.x;
-        const dy = a.goal.ty - a.y;
-        const dist = Math.hypot(dx, dy);
+        const dx = a.goal.tx - a.x, dy = a.goal.ty - a.y, dist = Math.hypot(dx, dy);
         if (dist <= 5) {
-          // Arrived smoothly at destination -> Execute Action!
           a.x = a.goal.tx;
           a.y = a.goal.perchY !== undefined ? a.goal.perchY : a.goal.ty;
           a.mode = a.goal.actMode || "sit";
@@ -790,29 +727,21 @@
           if (a.goal.forceFacing) a.facing = a.goal.forceFacing;
           a.phase = "act";
           a.timer = a.goal.holdTime || 12;
-
           if (a.goal.diary) logCatDiary(catId, a.goal.diary);
 
-          // Arrival special effects (meaningful, sparse!)
           if (a.goal.type === "eat_bowl" && (g.bowlFood || 0) > 0 && cs.feedsToday < 3) {
-            g.bowlFood -= 1;
-            cs.feedsToday = Math.min(3, cs.feedsToday + 1);
-            cs.lastFedDate = window.WB.todayKey();
-            cs.feedsDate = window.WB.todayKey();
+            g.bowlFood -= 1; cs.feedsToday = Math.min(3, cs.feedsToday + 1);
+            cs.lastFedDate = window.WB.todayKey(); cs.feedsDate = window.WB.todayKey();
             a.hunger = Math.min(100, a.hunger + 38);
-            window.WB.saveProgress();
-            refreshGardenHud();
-            sayQuietly(a, "Mampf! 🐟♥", true);
-            spawnSparklesAt(a.x, a.y - 8, "♥", 4);
+            window.WB.saveProgress(); refreshGardenHud();
+            sayQuietly(a, "Mampf! 🐟♥", true); spawnSparklesAt(a.x, a.y - 8, "♥", 4);
           } else if (a.goal.type === "play_yarn") {
             const yb = yarnBalls.find((b) => b.key === a.goal.yarnKey);
             if (yb) {
               const ang = Math.random() * Math.PI * 2;
               yb.vx = Math.cos(ang) * (58 + Math.random() * 35);
               yb.vy = Math.sin(ang) * (42 + Math.random() * 25);
-              a.hopV = 54;
-              window.WB.playSfx("yarn");
-              sayQuietly(a, "🧶 Fang!");
+              a.hopV = 54; window.WB.playSfx("yarn"); sayQuietly(a, "🧶 Fang!");
             }
           } else if (a.goal.type === "sniff_flower" && a.goal.wordId) {
             const wObj = window.WB.state.vocab.find((v) => v.id === a.goal.wordId);
@@ -822,41 +751,31 @@
               sayQuietly(a, `🌻 ${shortWord.slice(0, 18)}`);
               logCatDiary(catId, `🌻 Schnupperte an „${shortWord}“`);
             }
-          } else if (a.goal.type === "nap_box") {
-            sayQuietly(a, "📦 Passt!");
-          } else if (a.goal.type === "watch_koi") {
-            sayQuietly(a, "🐟 Koi…");
-          } else if (a.goal.type === "visit_cat" && a.goal.targetId && catActors[a.goal.targetId]) {
+          } else if (a.goal.type === "nap_box") sayQuietly(a, "📦 Passt!");
+          else if (a.goal.type === "watch_koi") sayQuietly(a, "🐟 Koi…");
+          else if (a.goal.type === "visit_cat" && a.goal.targetId && catActors[a.goal.targetId]) {
             const other = catActors[a.goal.targetId];
-            a.facing = other.x >= a.x ? 1 : -1;
-            other.facing = a.x >= other.x ? 1 : -1;
-            addFriendship(catId, a.goal.targetId);
-            window.WB.playSfx("boop");
-            sayQuietly(a, "Boop! ♥");
+            a.facing = other.x >= a.x ? 1 : -1; other.facing = a.x >= other.x ? 1 : -1;
+            addFriendship(catId, a.goal.targetId); window.WB.playSfx("boop"); sayQuietly(a, "Boop! ♥");
             spawnSparklesAt((a.x + other.x) / 2, (a.y + other.y) / 2 - 10, "♥", 4);
           }
         } else {
           a.mode = "walk";
           const sp = a.goal.speed || 16;
-          a.x += (dx / dist) * sp * dt;
-          a.y += (dy / dist) * sp * dt;
+          a.x += (dx / dist) * sp * dt; a.y += (dy / dist) * sp * dt;
           a.facing = dx >= 0 ? 1 : -1;
         }
       } else {
-        // Holding peaceful action until timer expires -> pick next utility goal!
         a.timer -= dt;
         if (a.timer <= 0) {
-          // Step cleanly down from tree perch before walking
           if (a.mode === "on_tree" && a.goal) a.y = a.goal.ty;
           a.toyKey = null;
           a.goal = chooseNextUtilityGoal(catId, a, info, env);
-          a.phase = "travel";
-          a.mode = "walk";
+          a.phase = "travel"; a.mode = "walk";
         }
       }
     }
 
-    // Occasional Organic Nose-Boop when two walking cats cross paths
     boopCooldown -= dt;
     if (boopCooldown <= 0 && (g.activeCats || []).length >= 2) {
       const ids = g.activeCats;
@@ -865,8 +784,7 @@
           const a1 = catActors[ids[i]], a2 = catActors[ids[j]];
           if (!a1 || !a2 || a1.mode !== "walk" || a2.mode !== "walk") continue;
           if (Math.hypot(a1.x - a2.x, a1.y - a2.y) < 18) {
-            boopCooldown = 14;
-            addFriendship(ids[i], ids[j]);
+            boopCooldown = 14; addFriendship(ids[i], ids[j]);
             spawnSparklesAt((a1.x + a2.x) / 2, (a1.y + a2.y) / 2 - 8, "♥", 3);
             break;
           }
@@ -893,42 +811,24 @@
       updateWorld(dt, env);
 
       G.drawScenicFrame(gCtx, viewW, camX, gTime, env, {
-        plots: g.plots,
-        messes: g.messes,
-        activeCats: g.activeCats,
-        bowlFood: g.bowlFood,
-        achievements: window.WB.state.progress.achievements,
-        selectedPlotKey,
-        selectedCatId,
-        catActors,
-        getCatMood,
-        clouds,
-        skyBirds,
-        butterflies,
+        plots: g.plots, messes: g.messes, activeCats: g.activeCats, bowlFood: g.bowlFood,
+        achievements: window.WB.state.progress.achievements, selectedPlotKey, selectedCatId,
+        catActors, getCatMood, clouds, skyBirds, butterflies,
         dragonflies: lastHarmony >= 65 ? dragonflies : [],
-        sakuraPetals,
-        particles,
-        yarnBalls,
-        frog,
-        bunny,
-        hedgehog,
-        shootingStar,
-        harmony: lastHarmony,
+        sakuraPetals, particles, yarnBalls, frog, bunny, hedgehog, shootingStar, harmony: lastHarmony,
       });
     }
     requestAnimationFrame(gardenLoop);
   }
 
   /* =========================================================
-     4. 1-THUMB PANORAMIC DRAG + INTERACTIVE TAP HANDLER
+     4. 1-THUMB PANORAMIC DRAG, TAP & FIXED FULLSCREEN
      ========================================================= */
   let ptrDown = false, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
 
   gardenCanvas.addEventListener("pointerdown", (e) => {
     ptrDown = true; isPanning = false; camVel = 0;
-    startClientX = lastClientX = e.clientX;
-    startCamX = camX;
-    lastMoveTime = performance.now();
+    startClientX = lastClientX = e.clientX; startCamX = camX; lastMoveTime = performance.now();
     gardenCanvas.setPointerCapture(e.pointerId);
   });
 
@@ -961,9 +861,8 @@
 
   function handleGardenTap(lx, ly, sx, sy) {
     const g = getGarden();
-    const isFS = gardenViewport.classList.contains("fullscreen");
+    const isFS = document.body.classList.contains("garden-fs");
 
-    // 1. Tap Shooting Star 🌠
     if (shootingStar && Math.hypot(sx - shootingStar.x, sy - shootingStar.y) < 28) {
       shootingStar = null;
       window.WB.playSfx("star"); window.WB.haptic([15, 30, 15]);
@@ -974,7 +873,6 @@
       return;
     }
 
-    // 2. Tap Poop / Pee Mess -> Sweep Clean!
     for (let i = 0; i < (g.messes || []).length; i++) {
       const m = g.messes[i];
       if (Math.hypot(lx - m.x, ly - m.y) < 18) {
@@ -987,29 +885,22 @@
       }
     }
 
-    // 3. Tap a Rolling Yarn Ball 🧶 -> Kick it yourself!
     for (const yb of yarnBalls) {
       if (Math.hypot(lx - yb.x, ly - yb.y) < 15) {
         const ang = Math.random() * Math.PI * 2;
-        yb.vx = Math.cos(ang) * 85;
-        yb.vy = Math.sin(ang) * 58;
-        window.WB.playSfx("yarn");
-        spawnSparklesAt(yb.x, yb.y - 4, "🧶", 3);
+        yb.vx = Math.cos(ang) * 85; yb.vy = Math.sin(ang) * 58;
+        window.WB.playSfx("yarn"); spawnSparklesAt(yb.x, yb.y - 4, "🧶", 3);
         return;
       }
     }
 
-    // 4. Tap Wandering Cat -> Pet & Open Rich Personality/Needs/Diary Card!
     for (const catId of g.activeCats || []) {
       const a = catActors[catId];
       if (a && Math.hypot(lx - a.x, ly - a.y) < 22) {
-        selectedCatId = catId;
-        selectedPlotKey = null;
+        selectedCatId = catId; selectedPlotKey = null;
         const mood = getCatMood(catId).key;
         a.fun = Math.min(100, a.fun + 16);
-        if (a.mode !== "in_box" && a.mode !== "on_tree") {
-          a.hopV = mood === "ecstatic" ? 80 : 52;
-        }
+        if (a.mode !== "in_box" && a.mode !== "on_tree") a.hopV = mood === "ecstatic" ? 80 : 52;
         sayQuietly(a, mood === "cranky" ? "Fütter mich! 😾" : mood === "ecstatic" ? "Schnurr! ♥✨" : "Miau! ♥", true);
         window.WB.playSfx("meow"); window.WB.haptic(14);
         spawnSparklesAt(a.x, a.y - 8, mood === "cranky" ? "💢" : "♥", 5);
@@ -1018,40 +909,30 @@
       }
     }
 
-    // 5. Tap Curling Hedgehog 🦔!
     if (hedgehog.active && Math.hypot(lx - hedgehog.x, ly - hedgehog.y) < 18) {
-      hedgehog.curled = true;
-      hedgehog.curlT = 5.5;
-      window.WB.playSfx("tap");
-      spawnSparklesAt(hedgehog.x, hedgehog.y - 6, "🦔", 4);
+      hedgehog.curled = true; hedgehog.curlT = 5.5;
+      window.WB.playSfx("tap"); spawnSparklesAt(hedgehog.x, hedgehog.y - 6, "🦔", 4);
       window.WB.showToast("🦔 Der kleine Igel rollt sich gemütlich ein!");
       return;
     }
 
-    // 6. Tap Pond Frog 🐸!
     if (!frog.ducking && Math.hypot(lx - 34, ly - 132) < 22) {
-      frog.hopV = 92;
-      window.WB.playSfx("ribbit");
-      spawnSparklesAt(34, 126, "💧", 5);
+      frog.hopV = 92; window.WB.playSfx("ribbit"); spawnSparklesAt(34, 126, "💧", 5);
       window.WB.showToast("🐸 Quak! Der Teich-Frosch grüßt!");
       return;
     }
 
-    // 7. Tap Meadow Grid Plot -> Plant / Inspect (AND Cuddly Mochi trots over to greet you!)
     if (lx >= G.MEADOW_X && lx < G.MEADOW_X + G.COLS * G.CELL_W && ly >= G.MEADOW_Y && ly < G.MEADOW_Y + G.ROWS * G.CELL_H) {
       const col = Math.floor((lx - G.MEADOW_X) / G.CELL_W);
       const row = Math.floor((ly - G.MEADOW_Y) / G.CELL_H);
-      selectedCatId = null;
-      selectedPlotKey = `${col},${row}`;
+      selectedCatId = null; selectedPlotKey = `${col},${row}`;
       window.WB.playSfx("tap");
 
-      // Cuddly Mochi personality: trots over curiously toward where you tap!
       const mochiAct = catActors.mochi;
       if (mochiAct && mochiAct.energy > 35 && mochiAct.mode !== "in_box" && mochiAct.mode !== "on_tree") {
         mochiAct.goal = { type: "follow_tap", tx: Math.max(G.MEADOW_X + 16, Math.min(500, lx + 16)), ty: ly, actMode: "sit", holdTime: 8, speed: 20 };
         mochiAct.phase = "travel";
       }
-
       if (!isFS) renderGardenPanel(col, row);
       return;
     }
@@ -1061,21 +942,24 @@
   }
 
   function setFullscreen(on) {
+    document.body.classList.toggle("garden-fs", on);
     gardenViewport.classList.toggle("fullscreen", on);
     exitFullscreenBtn.classList.toggle("hidden", !on);
     if (on) closeGardenPanel();
     setTimeout(syncCanvasResolution, 40);
   }
+  window.exitGardenFullscreen = function () {
+    if (document.body.classList.contains("garden-fs")) setFullscreen(false);
+  };
+
   gardenFullscreenBtn.addEventListener("click", () => { window.WB.playSfx("tap"); setFullscreen(true); });
   exitFullscreenBtn.addEventListener("click", () => { window.WB.playSfx("tap"); setFullscreen(false); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") window.exitGardenFullscreen(); });
 
   /* =========================================================
-     5. RICH CAT INSPECT CARD (NEEDS BARS + PERSONALITY + DIARY!)
+     5. CAT & GARDEN CONTEXT PANELS
      ========================================================= */
-  function closeGardenPanel() {
-    selectedPlotKey = null; selectedCatId = null;
-    gardenPanel.classList.add("hidden");
-  }
+  function closeGardenPanel() { selectedPlotKey = null; selectedCatId = null; gardenPanel.classList.add("hidden"); }
 
   function renderCatInspectPanel(catId) {
     const g = getGarden();
@@ -1105,81 +989,49 @@
       </div>
 
       <div class="cat-needs-grid">
-        <div class="need-box">
-          <div class="need-top"><span>🐟 Satt</span><span>${Math.round(a.hunger)}%</span></div>
-          <div class="need-track"><div class="need-fill hunger" style="width:${Math.round(a.hunger)}%"></div></div>
-        </div>
-        <div class="need-box">
-          <div class="need-top"><span>⚡ Energie</span><span>${Math.round(a.energy)}%</span></div>
-          <div class="need-track"><div class="need-fill energy" style="width:${Math.round(a.energy)}%"></div></div>
-        </div>
-        <div class="need-box">
-          <div class="need-top"><span>🎾 Laune</span><span>${Math.round(a.fun)}%</span></div>
-          <div class="need-track"><div class="need-fill fun" style="width:${Math.round(a.fun)}%"></div></div>
-        </div>
+        <div class="need-box"><div class="need-top"><span>🐟 Satt</span><span>${Math.round(a.hunger)}%</span></div><div class="need-track"><div class="need-fill hunger" style="width:${Math.round(a.hunger)}%"></div></div></div>
+        <div class="need-box"><div class="need-top"><span>⚡ Energie</span><span>${Math.round(a.energy)}%</span></div><div class="need-track"><div class="need-fill energy" style="width:${Math.round(a.energy)}%"></div></div></div>
+        <div class="need-box"><div class="need-top"><span>🎾 Laune</span><span>${Math.round(a.fun)}%</span></div><div class="need-track"><div class="need-fill fun" style="width:${Math.round(a.fun)}%"></div></div></div>
       </div>
 
-      ${diary.length ? `
-        <div class="cat-diary-box">
-          <div class="cat-diary-title">📖 Heute erlebt</div>
-          ${diary.slice(0, 3).map((d) => `<div>• ${window.WB.escapeHtml(d)}</div>`).join("")}
-        </div>` : ""}
+      ${diary.length ? `<div class="cat-diary-box"><div class="cat-diary-title">📖 Heute erlebt</div>${diary.slice(0, 3).map((d) => `<div>• ${window.WB.escapeHtml(d)}</div>`).join("")}</div>` : ""}
 
       <div class="wc-actions" style="flex-wrap:wrap;margin-top:4px;">
-        <button class="audio-btn primary" id="feedCatBtn" ${cs.feedsToday >= 3 ? "disabled" : ""}>
-          ${cs.feedsToday >= 3 ? "✨ 3/3" : `🐟 Füttern (${g.food})`}
-        </button>
+        <button class="audio-btn primary" id="feedCatBtn" ${cs.feedsToday >= 3 ? "disabled" : ""}>${cs.feedsToday >= 3 ? "✨ 3/3" : `🐟 Füttern (${g.food})`}</button>
         <button class="audio-btn ico-only" id="petCatBtn" aria-label="Streicheln">🖐️</button>
         <button class="audio-btn ico-only" id="swapCatBtn" aria-label="Ins Haus">🏠</button>
       </div>
     `;
 
     const pc = gardenPanel.querySelector("#catInspectCanvas");
-    const pctx = pc.getContext("2d");
-    pctx.imageSmoothingEnabled = false;
+    const pctx = pc.getContext("2d"); pctx.imageSmoothingEnabled = false;
     G.drawPixelCat(pctx, 28, 36, info, { mode: "sit", mood: mood.key, scale: 1.8 });
 
     gardenPanel.querySelector("#gpCloseBtn").addEventListener("click", closeGardenPanel);
 
     gardenPanel.querySelector("#feedCatBtn").addEventListener("click", () => {
       if (cs.feedsToday >= 3) return;
-      if (g.food < 1) { window.WB.playSfx("wrong"); window.WB.showToast("🐟 Kein Futter! Spiele 🎮!"); return; }
-      g.food -= 1;
-      cs.feedsToday += 1;
-      cs.lastFedDate = window.WB.todayKey();
-      cs.feedsDate = window.WB.todayKey();
-      cs.leftGarden = false;
-      a.hunger = Math.min(100, a.hunger + 35);
-      a.fun = Math.min(100, a.fun + 15);
+      if (g.food < 1) { window.WB.playSfx("wrong"); window.WB.showToast("🐟 Kein Futter! Spiele 🎮 oben im Header!"); return; }
+      g.food -= 1; cs.feedsToday += 1; cs.lastFedDate = window.WB.todayKey(); cs.feedsDate = window.WB.todayKey(); cs.leftGarden = false;
+      a.hunger = Math.min(100, a.hunger + 35); a.fun = Math.min(100, a.fun + 15);
       logCatDiary(catId, `🐟 Leckeren Fisch bekommen (${cs.feedsToday}/3)`);
-
-      a.hopV = 75;
-      sayQuietly(a, cs.feedsToday >= 3 ? "YUMMY!! ✨♥" : "Lecker! ♥", true);
+      a.hopV = 75; sayQuietly(a, cs.feedsToday >= 3 ? "YUMMY!! ✨♥" : "Lecker! ♥", true);
       spawnSparklesAt(a.x, a.y - 10, cs.feedsToday >= 3 ? "✨" : "♥", 7);
 
-      if (cs.feedsToday === 3) {
-        g.seeds += 1;
-        window.WB.playSfx("fanfare");
-        window.WB.showToast(`✨ ${info.name} (3/3) schenkt dir +1 🌱!`);
-      } else window.WB.playSfx("meow");
-
-      window.WB.saveProgress();
-      refreshGardenHud();
-      renderCatInspectPanel(catId);
+      if (cs.feedsToday === 3) { g.seeds += 1; window.WB.playSfx("fanfare"); window.WB.showToast(`✨ ${info.name} (3/3) schenkt dir +1 🌱!`); }
+      else window.WB.playSfx("meow");
+      window.WB.saveProgress(); refreshGardenHud(); renderCatInspectPanel(catId);
     });
 
     gardenPanel.querySelector("#petCatBtn").addEventListener("click", () => {
       a.fun = Math.min(100, a.fun + 14);
       if (a.mode !== "in_box" && a.mode !== "on_tree") a.hopV = cs.feedsToday >= 3 ? 85 : 52;
-      sayQuietly(a, "Schnurr~ ♥", true);
-      spawnSparklesAt(a.x, a.y - 8, "♥", 5);
-      window.WB.playSfx("meow"); window.WB.haptic(12);
-      renderCatInspectPanel(catId);
+      sayQuietly(a, "Schnurr~ ♥", true); spawnSparklesAt(a.x, a.y - 8, "♥", 5);
+      window.WB.playSfx("meow"); window.WB.haptic(12); renderCatInspectPanel(catId);
     });
 
     gardenPanel.querySelector("#swapCatBtn").addEventListener("click", () => {
-      g.activeCats = g.activeCats.filter((id) => id !== catId);
-      delete catActors[catId];
+      g.activeCats = g.activeCats.filter((id) => id !== catId); delete catActors[catId];
       window.WB.saveProgress(); refreshGardenHud(); closeGardenPanel();
     });
   }
@@ -1202,10 +1054,7 @@
 
     if (!plot) {
       gardenPanel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">🌱 Feld (${col + 1}, ${row + 1})</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
-        </div>
+        <div class="gp-head"><span class="gp-title">🌱 Feld (${col + 1}, ${row + 1})</span><button class="gp-close" id="gpCloseBtn">✕</button></div>
         <div class="plant-shop-grid" id="plantShopGrid"></div>
       `;
       gardenPanel.querySelector("#gpCloseBtn").addEventListener("click", closeGardenPanel);
@@ -1213,24 +1062,14 @@
       const grid = gardenPanel.querySelector("#plantShopGrid");
       G.GARDEN_CATALOG.forEach((cat) => {
         const btn = document.createElement("button");
-        btn.className = "plant-opt";
-        btn.disabled = g.seeds < cat.cost;
-        btn.innerHTML = `
-          <span class="p-ico">${cat.ico}</span>
-          <span>${cat.name}</span>
-          <span class="p-cost">🌱 ${cat.cost}</span>
-          <span class="p-exp">${cat.isFlower ? "⏳ 2 T." : cat.isToy ? "🐱 Spielzeug" : "♾️"}</span>
-        `;
+        btn.className = "plant-opt"; btn.disabled = g.seeds < cat.cost;
+        btn.innerHTML = `<span class="p-ico">${cat.ico}</span><span>${cat.name}</span><span class="p-cost">🌱 ${cat.cost}</span><span class="p-exp">${cat.isFlower ? "⏳ 2 T." : cat.isToy ? "🐱 Spielzeug" : "♾️"}</span>`;
         btn.addEventListener("click", () => {
           if (g.seeds < cat.cost) return;
           g.seeds -= cat.cost;
           const wordObj = cat.isPlant ? pickWordForPlant(cat.levelPref) : null;
-          g.plots[key] = {
-            type: cat.type, isPlant: cat.isPlant, isFlower: cat.isFlower,
-            stage: cat.isPlant ? 1 : 2, wordId: wordObj ? wordObj.id : null, plantedAt: window.WB.nowMs(),
-          };
-          syncYarnBalls();
-          window.WB.saveProgress(); refreshGardenHud();
+          g.plots[key] = { type: cat.type, isPlant: cat.isPlant, isFlower: cat.isFlower, stage: cat.isPlant ? 1 : 2, wordId: wordObj ? wordObj.id : null, plantedAt: window.WB.nowMs() };
+          syncYarnBalls(); window.WB.saveProgress(); refreshGardenHud();
           window.WB.playSfx("plant"); window.WB.haptic(14);
           spawnSparklesAt(G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2, G.MEADOW_Y + row * G.CELL_H + 16, cat.ico, 6);
           renderGardenPanel(col, row);
@@ -1250,10 +1089,7 @@
 
     if (plot.isPlant && wordObj) {
       gardenPanel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">${cat.ico} ${cat.name}${timerBadge}</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
-        </div>
+        <div class="gp-head"><span class="gp-title">${cat.ico} ${cat.name}${timerBadge}</span><button class="gp-close" id="gpCloseBtn">✕</button></div>
         <div style="margin-bottom:5px;">${window.WB.renderGermanWordHtml(wordObj)}${window.WB.renderAnatomyHtml(wordObj)}</div>
         <div style="font-size:0.92rem;font-weight:700;color:var(--ink-2);margin-bottom:4px;">${window.WB.escapeHtml(wordObj.zh)}</div>
         ${wordObj.ex ? `<div style="font-size:0.85rem;color:var(--muted);margin-bottom:9px;">${window.WB.highlightInExample(wordObj)}</div>` : ""}
@@ -1265,26 +1101,15 @@
         </div>
       `;
       gardenPanel.querySelector("#gpCloseBtn").addEventListener("click", closeGardenPanel);
-      gardenPanel.querySelector("#gpPlayW").addEventListener("click", (e) => {
-        window.WB.pausePodcastIfRunning();
-        window.WB.playAudioFile(wordObj.aw, wordObj.w, e.currentTarget);
-      });
+      gardenPanel.querySelector("#gpPlayW").addEventListener("click", (e) => { window.WB.pausePodcastIfRunning(); window.WB.playAudioFile(wordObj.aw, wordObj.w, e.currentTarget); });
       const exBtn = gardenPanel.querySelector("#gpPlayEx");
-      if (exBtn) exBtn.addEventListener("click", (e) => {
-        window.WB.pausePodcastIfRunning();
-        window.WB.playAudioFile(wordObj.aex, wordObj.ex, e.currentTarget);
-      });
+      if (exBtn) exBtn.addEventListener("click", (e) => { window.WB.pausePodcastIfRunning(); window.WB.playAudioFile(wordObj.aex, wordObj.ex, e.currentTarget); });
       gardenPanel.querySelector("#gpWaterBtn").addEventListener("click", () => {
         if (g.water < 1) { window.WB.playSfx("wrong"); window.WB.showToast("💧 Kein Wasser! Spiele 🎮!"); return; }
-        g.water -= 1;
-        const bloomedNow = plot.stage < 2;
-        plot.stage = 2;
-        window.WB.saveProgress(); refreshGardenHud();
-        window.WB.playSfx(bloomedNow ? "fanfare" : "water");
-        const fx = G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2;
-        const fy = G.MEADOW_Y + row * G.CELL_H + G.CELL_H - 7;
+        g.water -= 1; const bloomedNow = plot.stage < 2; plot.stage = 2;
+        window.WB.saveProgress(); refreshGardenHud(); window.WB.playSfx(bloomedNow ? "fanfare" : "water");
+        const fx = G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2, fy = G.MEADOW_Y + row * G.CELL_H + G.CELL_H - 7;
         spawnSparklesAt(fx, fy - 14, bloomedNow ? "🌸" : "💧", 7);
-        // Curious Mimi / Zimt walk over to sniff freshly watered blooms!
         for (const id of ["mimi", "zimt"]) {
           const a = catActors[id];
           if (a && a.energy > 35 && a.mode !== "in_box" && a.mode !== "on_tree") {
@@ -1299,10 +1124,7 @@
       });
     } else if (plot.type === "bowl") {
       gardenPanel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">🐟 Futternapf (${g.bowlFood || 0} drin)</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
-        </div>
+        <div class="gp-head"><span class="gp-title">🐟 Futternapf (${g.bowlFood || 0} drin)</span><button class="gp-close" id="gpCloseBtn">✕</button></div>
         <div class="wc-actions" style="flex-wrap:wrap;">
           <button class="audio-btn primary" id="fillBowlBtn">🐟 Nachfüllen (1 🐟)</button>
           <button class="audio-btn danger ico-only" id="gpRemoveBtn">🧹</button>
@@ -1311,10 +1133,8 @@
       gardenPanel.querySelector("#gpCloseBtn").addEventListener("click", closeGardenPanel);
       gardenPanel.querySelector("#fillBowlBtn").addEventListener("click", () => {
         if (g.food < 1) { window.WB.playSfx("wrong"); window.WB.showToast("🐟 Kein Futter!"); return; }
-        g.food -= 1; g.bowlFood = (g.bowlFood || 0) + 1;
-        window.WB.saveProgress(); refreshGardenHud();
-        window.WB.playSfx("plant");
-        window.WB.showToast("🐟 Napf gefüllt — hungrige Katzen laufen los!");
+        g.food -= 1; g.bowlFood = (g.bowlFood || 0) + 1; window.WB.saveProgress(); refreshGardenHud();
+        window.WB.playSfx("plant"); window.WB.showToast("🐟 Napf gefüllt — hungrige Katzen laufen los!");
         renderGardenPanel(col, row);
       });
       gardenPanel.querySelector("#gpRemoveBtn").addEventListener("click", () => {
@@ -1331,10 +1151,7 @@
         mushroom: "🍄 Kleine Glückspilze.",
       };
       gardenPanel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">${cat.ico} ${cat.name}</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
-        </div>
+        <div class="gp-head"><span class="gp-title">${cat.ico} ${cat.name}</span><button class="gp-close" id="gpCloseBtn">✕</button></div>
         <p style="font-size:0.84rem;color:var(--ink-2);margin-bottom:9px;">${notes[plot.type] || ""}</p>
         <button class="audio-btn danger" id="gpRemoveBtn">🧹 Entfernen (+${cat.cost} 🌱)</button>
       `;
@@ -1346,9 +1163,14 @@
   }
 
   /* =========================================================
-     6. POP-UP SHEETS: 🎮 GAMES, 🐾 KATZEN-HAUS, 🏆 ACHIEVEMENTS
+     6. POP-UP SHEETS: GLOBAL 🎮 GAMES, 🐾 KATZEN-HAUS, 🏆 ACHIEVEMENTS
      ========================================================= */
-  openGamesSheetBtn.addEventListener("click", () => { window.WB.playSfx("tap"); refreshGardenHud(); gamesSheetModal.classList.remove("hidden"); });
+  topGamesBtn.addEventListener("click", () => {
+    window.WB.playSfx("tap");
+    window.exitGardenFullscreen();
+    refreshGardenHud();
+    gamesSheetModal.classList.remove("hidden");
+  });
   closeGamesSheetBtn.addEventListener("click", () => gamesSheetModal.classList.add("hidden"));
 
   function openCatRosterModal() {
@@ -1378,17 +1200,10 @@
       else if (active) { statusTxt = getCatMood(info.id).label; btnHtml = `<button class="cat-btn secondary">🏠 Ins Haus</button>`; }
       else if (owned) { statusTxt = "🏠 Im Haus"; btnHtml = `<button class="cat-btn" ${g.activeCats.length >= G.MAX_FIELD_CATS ? "disabled" : ""}>🌻 In Garten</button>`; }
 
-      card.innerHTML = `
-        <canvas class="cat-preview-canvas" width="56" height="56"></canvas>
-        <strong>${info.name}</strong>
-        <span class="cat-breed">${info.traitIco} ${info.trait}</span>
-        <span class="cat-state">${statusTxt}</span>
-        ${btnHtml}
-      `;
+      card.innerHTML = `<canvas class="cat-preview-canvas" width="54" height="54"></canvas><strong>${info.name}</strong><span class="cat-breed">${info.traitIco} ${info.trait}</span><span class="cat-state">${statusTxt}</span>${btnHtml}`;
       const cnv = card.querySelector("canvas");
-      const cctx = cnv.getContext("2d");
-      cctx.imageSmoothingEnabled = false;
-      G.drawPixelCat(cctx, 28, 36, info, { mode: "sit", mood: sulking ? "cranky" : "happy", scale: 1.75 });
+      const cctx = cnv.getContext("2d"); cctx.imageSmoothingEnabled = false;
+      G.drawPixelCat(cctx, 27, 35, info, { mode: "sit", mood: sulking ? "cranky" : "happy", scale: 1.7 });
 
       card.querySelector(".cat-btn").addEventListener("click", () => {
         if (!owned) {
@@ -1422,15 +1237,7 @@
     const unlocked = window.WB.state.progress.achievements || {};
     achieveBody.innerHTML = `<div class="achieve-list">${window.WB.ACHIEVEMENTS.map((a) => {
       const done = Boolean(unlocked[a.id]);
-      return `
-        <div class="achieve-item ${done ? "unlocked" : ""}">
-          <span class="ach-ico">${done ? a.ico : "🔒"}</span>
-          <div class="ach-body">
-            <strong>${a.title}</strong><span>${a.desc}</span>
-            <span class="ach-reward">${done ? "✅ Freigeschaltet · " : "🎁 "}${a.reward}</span>
-          </div>
-        </div>
-      `;
+      return `<div class="achieve-item ${done ? "unlocked" : ""}"><span class="ach-ico">${done ? a.ico : "🔒"}</span><div class="ach-body"><strong>${a.title}</strong><span>${a.desc}</span><span class="ach-reward">${done ? "✅ Freigeschaltet · " : "🎁 "}${a.reward}</span></div></div>`;
     }).join("")}</div>`;
     achieveModal.classList.remove("hidden");
   });
@@ -1450,8 +1257,7 @@
     const g = getGarden();
     if (!g.messes || !g.messes.length) return;
     for (const m of g.messes) spawnSparklesAt(m.x, m.y, "✨", 4);
-    g.messes = [];
-    window.WB.saveProgress(); refreshGardenHud();
+    g.messes = []; window.WB.saveProgress(); refreshGardenHud();
     window.WB.playSfx("sweep"); window.WB.showToast("🧹 Alles blitzblank!");
   });
 
@@ -1459,13 +1265,11 @@
      7. 🐾 SECRET CHEAT DOOR
      ========================================================= */
   document.getElementById("secretDoorToggle").addEventListener("click", () => {
-    window.WB.playSfx("tap");
-    document.getElementById("secretCheatDrawer").classList.toggle("hidden");
-    refreshGardenHud();
+    window.WB.playSfx("tap"); document.getElementById("secretCheatDrawer").classList.toggle("hidden"); refreshGardenHud();
   });
-  document.getElementById("cheatAddHearts").addEventListener("click", () => { window.WB.addGardenReward(0, 0, 30, 0); window.WB.playSfx("correct"); window.WB.showToast("🗝️ +30 ❤️!"); });
-  document.getElementById("cheatAddFood").addEventListener("click", () => { window.WB.addGardenReward(0, 0, 0, 10); window.WB.playSfx("correct"); window.WB.showToast("🗝️ +10 🐟!"); });
-  document.getElementById("cheatAddGarden").addEventListener("click", () => { window.WB.addGardenReward(10, 10, 0, 0); window.WB.playSfx("plant"); window.WB.showToast("🗝️ +10 🌱 & +10 💧!"); });
+  document.getElementById("cheatAddHearts").addEventListener("click", () => { window.WB.addGardenReward(0, 0, 30, 0); window.WB.playSfx("correct"); window.WB.showToast("🗝️ +30 ❤️ Herzen!"); });
+  document.getElementById("cheatAddFood").addEventListener("click", () => { window.WB.addGardenReward(0, 0, 0, 10); window.WB.playSfx("correct"); window.WB.showToast("🗝️ +10 🐟 Futter!"); });
+  document.getElementById("cheatAddGarden").addEventListener("click", () => { window.WB.addGardenReward(10, 10, 0, 0); window.WB.playSfx("plant"); window.WB.showToast("🗝️ +10 🌱 Samen & +10 💧 Wasser!"); });
 
   document.getElementById("cheatUnlockAllCats").addEventListener("click", () => {
     const g = getGarden();
@@ -1487,8 +1291,7 @@
   });
 
   document.getElementById("cheatToggleRain").addEventListener("click", () => {
-    const g = getGarden();
-    g.weatherMode = g.weatherMode === "rain" ? "auto" : "rain";
+    const g = getGarden(); g.weatherMode = g.weatherMode === "rain" ? "auto" : "rain";
     window.WB.saveProgress(); refreshGardenHud(); window.WB.playSfx("water");
     window.WB.showToast(g.weatherMode === "rain" ? "🌧️ Regen aktiviert!" : "☀️ Wetter Auto!");
   });
@@ -1533,10 +1336,7 @@
   }
 
   function openGameUnits(lvl) {
-    return window.WB.renderUnitStrip(gameUnitRow, lvl, gameUnitFilter, (u) => {
-      gameUnitFilter = u;
-      openGameUnits(lvl);
-    });
+    return window.WB.renderUnitStrip(gameUnitRow, lvl, gameUnitFilter, (u) => { gameUnitFilter = u; openGameUnits(lvl); });
   }
 
   document.querySelectorAll("#gameLevelRow .chip").forEach((chip) => {
@@ -1556,9 +1356,7 @@
           if (has) chip.classList.add("sub-open");
           else if (same) window.WB.showToast("💡 Noch keine Einheit in vocab.json für " + target);
         } else gameUnitRow.classList.add("hidden");
-      } else {
-        gameUnitFilter = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
-      }
+      } else { gameUnitFilter = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden"); }
     });
   });
 
@@ -1574,8 +1372,7 @@
   }
 
   function showGameFinish(gameKey, title, score, total, seedsWon, waterWon, replayFn) {
-    gameModalBar.style.width = "100%";
-    gameModalProg.textContent = "Fertig!";
+    gameModalBar.style.width = "100%"; gameModalProg.textContent = "Fertig!";
     window.WB.addGardenReward(seedsWon, waterWon, 0, 0);
     const gotDaily = window.WB.claimDailyGameReward(gameKey);
     if (gameKey === "gender" && score === total && total >= 10) window.WB.unlockAchievement("artikel_ass");
@@ -1594,7 +1391,7 @@
           <span class="res-pill water">💧 +${waterWon}</span>
         </div>
         <button class="next-q-btn" id="replayGameBtn">🔄 Nochmal</button>
-        <button class="reveal-btn icon-reveal" id="backGardenBtn" style="margin-top:8px;font-size:0.95rem;">🌻 Garten</button>
+        <button class="reveal-btn icon-reveal" id="backGardenBtn" style="margin-top:8px;font-size:0.95rem;">Schließen</button>
       </div>
     `;
     gameModalBody.querySelector("#replayGameBtn").addEventListener("click", replayFn);
@@ -1602,10 +1399,8 @@
   }
 
   function startClozeGame() {
-    window.WB.pausePodcastIfRunning();
-    gamesSheetModal.classList.add("hidden");
-    const pool = getGamePool();
-    const eligible = [];
+    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
+    const pool = getGamePool(), eligible = [];
     for (const item of pool) {
       if (!item.ex) continue;
       const { head } = window.WB.parseGermanWord(item);
@@ -1649,30 +1444,23 @@
       const optsEl = gameModalBody.querySelector("#clozeOpts");
       let answered = false;
       options.forEach((opt) => {
-        const btn = document.createElement("button");
-        btn.className = "quiz-opt-btn"; btn.textContent = opt;
+        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt;
         btn.addEventListener("click", () => {
-          if (answered) return;
-          answered = true;
+          if (answered) return; answered = true;
           if (opt === q.matchedWord) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === q.matchedWord) b.classList.add("correct"); }); }
           gameModalBody.querySelector("#clozeSent").innerHTML = window.WB.highlightInExample(q.item);
-          gameModalBody.querySelector("#clozeFb").innerHTML = `
-            <div class="quiz-feedback"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}</div>
-            <button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
-          `;
+          gameModalBody.querySelector("#clozeFb").innerHTML = `<div class="quiz-feedback"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           gameModalBody.querySelector("#nextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
     }
-    gameModal.classList.remove("hidden");
-    renderQ();
+    gameModal.classList.remove("hidden"); renderQ();
   }
 
   function startGenderGame() {
-    window.WB.pausePodcastIfRunning();
-    gamesSheetModal.classList.add("hidden");
+    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
     const nouns = getGamePool().filter((v) => v.g === "der" || v.g === "die" || v.g === "das");
     if (nouns.length < 3) { window.WB.showToast("⚠️ Keine Nomen gefunden!"); return; }
 
@@ -1688,46 +1476,28 @@
       const { head } = window.WB.parseGermanWord(item);
       setModalHeader("🎨 Artikel", idx, questions.length, combo);
       gameModalBody.innerHTML = `
-        <div class="quiz-prompt-box">
-          <div class="gender-noun-big">___ ${window.WB.escapeHtml(head)}</div>
-          <div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div>
-        </div>
-        <div class="gender-btn-row">
-          <button class="g-sort-btn der" data-g="der">der</button>
-          <button class="g-sort-btn die" data-g="die">die</button>
-          <button class="g-sort-btn das" data-g="das">das</button>
-        </div>
+        <div class="quiz-prompt-box"><div class="gender-noun-big">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
+        <div class="gender-btn-row"><button class="g-sort-btn der" data-g="der">der</button><button class="g-sort-btn die" data-g="die">die</button><button class="g-sort-btn das" data-g="das">das</button></div>
         <div id="gFb"></div>
       `;
-
       let answered = false;
       gameModalBody.querySelectorAll(".g-sort-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (answered) return;
-          answered = true;
+          if (answered) return; answered = true;
           const isRight = btn.dataset.g === item.g;
           if (isRight) { score++; combo++; window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
           else { combo = 0; window.WB.playSfx("wrong"); }
           window.WB.playAudioFile(item.aw, item.w);
-          gameModalBody.querySelector("#gFb").innerHTML = `
-            <div class="quiz-feedback">
-              <div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div>
-              <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
-              ${window.WB.renderAnatomyHtml(item)}
-            </div>
-            <button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
-          `;
+          gameModalBody.querySelector("#gFb").innerHTML = `<div class="quiz-feedback"><div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           gameModalBody.querySelector("#nextGBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
       });
     }
-    gameModal.classList.remove("hidden");
-    renderQ();
+    gameModal.classList.remove("hidden"); renderQ();
   }
 
   function startListenGame() {
-    window.WB.pausePodcastIfRunning();
-    gamesSheetModal.classList.add("hidden");
+    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
     const pool = getGamePool().filter((v) => v.zh);
     if (pool.length < 4) { window.WB.showToast("⚠️ Mindestens 4 Wörter nötig!"); return; }
 
@@ -1743,12 +1513,7 @@
       const options = shuffleArr([item, ...distractors]);
 
       gameModalBody.innerHTML = `
-        <div class="quiz-prompt-box">
-          <div style="display:flex;justify-content:center;gap:10px;">
-            <button class="audio-btn primary big-ico" id="hbPlayW"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
-            ${item.ex ? `<button class="audio-btn big-ico" id="hbPlayEx"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>` : ""}
-          </div>
-        </div>
+        <div class="quiz-prompt-box"><div style="display:flex;justify-content:center;gap:10px;"><button class="audio-btn primary big-ico" id="hbPlayW"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>${item.ex ? `<button class="audio-btn big-ico" id="hbPlayEx"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>` : ""}</div></div>
         <div class="quiz-options" id="hbOpts"></div>
         <div id="hbFb"></div>
       `;
@@ -1761,28 +1526,18 @@
       const optsEl = gameModalBody.querySelector("#hbOpts");
       let answered = false;
       options.forEach((opt) => {
-        const btn = document.createElement("button");
-        btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
+        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
         btn.addEventListener("click", () => {
-          if (answered) return;
-          answered = true;
+          if (answered) return; answered = true;
           if (opt.id === item.id) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
-          gameModalBody.querySelector("#hbFb").innerHTML = `
-            <div class="quiz-feedback">
-              <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
-              ${window.WB.renderAnatomyHtml(item)}
-              ${item.ex ? `<div style="font-size:0.85rem;color:var(--muted);margin-top:5px;">${window.WB.highlightInExample(item)}</div>` : ""}
-            </div>
-            <button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
-          `;
+          gameModalBody.querySelector("#hbFb").innerHTML = `<div class="quiz-feedback"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.85rem;color:var(--muted);margin-top:5px;">${window.WB.highlightInExample(item)}</div>` : ""}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           gameModalBody.querySelector("#nextHbBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
     }
-    gameModal.classList.remove("hidden");
-    renderQ();
+    gameModal.classList.remove("hidden"); renderQ();
   }
 
   function splitIntoSmartChunks(sentence) {
@@ -1809,8 +1564,7 @@
   }
 
   function startSentencePuzzleGame() {
-    window.WB.pausePodcastIfRunning();
-    gamesSheetModal.classList.add("hidden");
+    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
     const eligible = getGamePool().filter((v) => v.ex && v.ex.trim().split(/\s+/).length >= 4 && v.ex.trim().split(/\s+/).length <= 12);
     if (eligible.length < 2) { window.WB.showToast("⚠️ Keine passenden Beispielsätze!"); return; }
 
@@ -1821,31 +1575,19 @@
       if (idx >= questions.length) { showGameFinish("sentence", "🫧 Satz-Puzzle", score, questions.length, 3, 3, startSentencePuzzleGame); return; }
       const item = questions[idx];
       if (questions[idx + 1]) window.WB.preloadAudio(questions[idx + 1].aex);
-      const targetChunks = splitIntoSmartChunks(item.ex);
-      const targetStr = targetChunks.join(" ");
+      const targetChunks = splitIntoSmartChunks(item.ex), targetStr = targetChunks.join(" ");
       let pool = shuffleNotSolved(targetChunks), placed = [], solved = false, hadMistake = false;
 
       setModalHeader("🫧 Satz-Puzzle", idx, questions.length, combo);
       gameModalBody.innerHTML = `
-        <div class="quiz-prompt-box" style="padding:13px;">
-          <div class="quiz-sub-zh" style="margin-bottom:9px;"><strong>${window.WB.escapeHtml(item.zh)}</strong></div>
-          <button class="audio-btn primary ico-only" id="spPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
-        </div>
-        <div class="sp-tray" id="spTray"></div>
-        <div class="sp-pool" id="spPool"></div>
-        <div class="sp-actions" id="spActions">
-          <button class="audio-btn ico-only" id="spResetBtn">↩️</button>
-          <button class="next-q-btn" id="spCheckBtn" style="margin-top:0;flex:1;">✅</button>
-        </div>
+        <div class="quiz-prompt-box" style="padding:13px;"><div class="quiz-sub-zh" style="margin-bottom:9px;"><strong>${window.WB.escapeHtml(item.zh)}</strong></div><button class="audio-btn primary ico-only" id="spPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button></div>
+        <div class="sp-tray" id="spTray"></div><div class="sp-pool" id="spPool"></div>
+        <div class="sp-actions" id="spActions"><button class="audio-btn ico-only" id="spResetBtn">↩️</button><button class="next-q-btn" id="spCheckBtn" style="margin-top:0;flex:1;">✅</button></div>
         <div id="spFb"></div>
       `;
-
-      const playBtn = gameModalBody.querySelector("#spPlayBtn");
-      const trayEl = gameModalBody.querySelector("#spTray");
-      const poolEl = gameModalBody.querySelector("#spPool");
-      const resetBtn = gameModalBody.querySelector("#spResetBtn");
-      const checkBtn = gameModalBody.querySelector("#spCheckBtn");
-      const fbEl = gameModalBody.querySelector("#spFb");
+      const playBtn = gameModalBody.querySelector("#spPlayBtn"), trayEl = gameModalBody.querySelector("#spTray");
+      const poolEl = gameModalBody.querySelector("#spPool"), resetBtn = gameModalBody.querySelector("#spResetBtn");
+      const checkBtn = gameModalBody.querySelector("#spCheckBtn"), fbEl = gameModalBody.querySelector("#spFb");
       playBtn.addEventListener("click", () => window.WB.playAudioFile(item.aex, item.ex, playBtn));
       window.WB.playAudioFile(item.aex, item.ex, playBtn);
 
@@ -1873,14 +1615,7 @@
           solved = true; score++; combo = hadMistake ? 1 : combo + 1;
           window.WB.playSfx("correct"); window.WB.haptic(16); window.WB.recordDailyPractice();
           gameModalBody.querySelector("#spActions").classList.add("hidden");
-          fbEl.innerHTML = `
-            <div class="quiz-feedback">
-              <div style="font-size:0.95rem;margin-bottom:7px;">${window.WB.highlightInExample(item)}</div>
-              <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
-              ${window.WB.renderAnatomyHtml(item)}
-            </div>
-            <button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
-          `;
+          fbEl.innerHTML = `<div class="quiz-feedback"><div style="font-size:0.95rem;margin-bottom:7px;">${window.WB.highlightInExample(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           fbEl.querySelector("#nextSpBtn").addEventListener("click", () => { idx++; renderQ(); });
         } else {
           hadMistake = true; combo = 0; window.WB.playSfx("wrong");
@@ -1890,8 +1625,7 @@
       });
       paintBubbles();
     }
-    gameModal.classList.remove("hidden");
-    renderQ();
+    gameModal.classList.remove("hidden"); renderQ();
   }
 
   document.getElementById("launchClozeBtn").addEventListener("click", startClozeGame);
