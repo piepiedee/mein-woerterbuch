@@ -1,6 +1,6 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v2.0 Core App
-   Einheit Filter + iOS Echo-Studio + 2-Min-Podcast + SRS + Info
+   MEIN WÖRTERBUCH (A1–B1) — v2.5 Core App
+   Global Playlist Podcast + Fixed Einheit + iOS Echo + Smart SRS
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -32,29 +32,28 @@ const INFO_GUIDES = {
       ["A1 ▾", "Antippen wählt das Niveau. Nochmal tippen öffnet die <strong>Einheit</strong>-Auswahl!"],
       ["⭐ / 🔁", "Zeigt deine gemerkten Wörter (⭐) oder schwierige Wörter (🔁)."],
       ["🔊 / 💬", "Katja liest das deutsche Wort (🔊) oder den Beispielsatz (💬) vor."],
-      ["📻", "Startet den <strong>2-Minuten-Podcast</strong> (10 Wörter + Sätze am Stück)."],
-      ["🐇 / 🐢", "Wechselt zwischen normalem (1.0×) und langsamem Tempo (0.8×)."],
+      ["📻 / 🎛️", "<strong>Globaler Podcast:</strong> Läuft auch im Garten weiter! Tippe 🎛️ für Playlist & Filter."],
+      ["🐇 / 🐢", "Normales Tempo (1.0×) oder langsames Tempo (0.8×)."],
     ],
   },
   practice: {
     title: "ⓘ Laut lesen & Nachsprechen",
     rows: [
       ["👈 / 👉", "Karte nach <strong>rechts</strong> wischen = ✅ Kann ich · nach <strong>links</strong> = 🔁 Noch mal."],
-      ["⚡", "<strong>Auto-Ton:</strong> Liest jede neue Karte sofort automatisch vor."],
-      ["🎧", "<strong>Hör-Modus:</strong> Versteckt den Text — erst hören, dann aufdecken!"],
+      ["⚡ / 🎧", "<strong>Auto-Ton</strong> (⚡) liest jede neue Karte vor · <strong>Hör-Modus</strong> (🎧) versteckt den Text."],
       ["🔀 / ▶️", "<strong>Mischen</strong> (🔀) oder <strong>Auto-Lautlesen</strong> (▶️) mit Nachsprechpause."],
       ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> 🎤 aufnehmen → 🗣️ eigene Stimme hören → 🔁 Katja & dich vergleichen!"],
       ["🌱🌿🌸🌳", "<strong>Smart SRS:</strong> Wörter wachsen automatisch in 4 Stufen (0 → 1 → 3 → 7 Tage)."],
     ],
   },
   garden: {
-    title: "ⓘ Der Panorama-Wörter-Garten",
+    title: "ⓘ Der Lebendige Wörter-Garten",
     rows: [
-      ["⇆", "Ziehe den Garten mit dem Finger nach <strong>links (Koi-Teich)</strong> und <strong>rechts (Katzen-Veranda)</strong>!"],
-      ["🎮", "Öffnet alle 4 Mini-Spiele (jedes gibt täglich <strong>+1 ❤️ & +1 🐟</strong>!)."],
-      ["🐾", "<strong>Katzen-Haus:</strong> Adoptiere 10 Katzen (je 30 ❤️) & wähle bis zu <strong>5</strong> für den Garten."],
-      ["📦 🧶 🌳", "Platziere <strong>Katzenspielzeug</strong> (Karton, Wollknäuel, Katzenbaum, Futternapf) — Katzen spielen damit!"],
-      ["🏆 / 🌤️ / ⛶", "<strong>Abzeichen</strong> (🏆), <strong>Tageszeit & Regen</strong> (🌤️) und <strong>Vollbild</strong> (⛶)."],
+      ["⇆", "Ziehe nach <strong>links (Koi-Teich & Frosch)</strong> und <strong>rechts (Katzen-Veranda)</strong>!"],
+      ["🐱", "Jede Katze hat echte <strong>Bedürfnisse</strong> (🐟 ⚡ 🎾), eine eigene <strong>Persönlichkeit</strong> & ein <strong>Tagebuch</strong>!"],
+      ["📦 🧶 🌳", "Katzen laufen selbst zu <strong>Kartons</strong>, <strong>Katzenbäumen</strong>, rollen <strong>Wollknäuel</strong> & beobachten Koi!"],
+      ["🎮 / 🐾 / 🏆", "<strong>Mini-Spiele</strong> (+1 ❤️ +1 🐟 täglich), <strong>Katzen-Haus</strong> (max. 5 aktiv) & <strong>Abzeichen</strong>."],
+      ["🌤️ / ⛶ / ✨", "<strong>Tageszeit & Regen</strong> (🌤️), <strong>Vollbild</strong> (⛶) & <strong>Garten-Harmonie</strong> (✨)."],
       ["⏳ / 🐟", "Blumen blühen <strong>2 Tage</strong>. Füttere Katzen 1–3× täglich — nach >3 Tagen Hunger ziehen sie beleidigt aus!"],
     ],
   },
@@ -68,13 +67,15 @@ function defaultGardenState() {
     water: 3,
     ticks: 0,
     dayOffset: 0,
-    weatherMode: "auto", // auto | morning | day | sunset | night | rain
+    weatherMode: "auto",
     bowlFood: 0,
     dailyGameRewards: {},
     plots: {},
     unlockedCats: [],
     activeCats: [],
     catStates: {},
+    friendships: {}, // { "catA|catB": count }
+    catDiary: {},    // { catId: ["...", ...] }
     messes: [],
   };
 }
@@ -107,9 +108,15 @@ const state = {
   shadowRunning: false,
   shadowRunId: 0,
 
+  // Global Podcast State (Word-Only Default + Custom Scope!)
   podcastRunning: false,
   podcastPaused: false,
   podcastRunId: 0,
+  podcastFilter: "ALL",
+  podcastUnit: "ALL",
+  podcastUnitOpen: false,
+  podcastMode: "word", // "word" | "both"
+  podcastLen: 15,      // 15 | 30 | 0 (All)
   podcastList: [],
   podcastIdx: 0,
 
@@ -117,7 +124,7 @@ const state = {
     stars: {},
     again: {},
     known: {},
-    srs: {}, // { id: { stage: 0..3, due: "YYYY-MM-DD" } }
+    srs: {},
     achievements: {},
     daily: { date: "", count: 0, streak: 0, lastDoneDate: "" },
     history: {},
@@ -125,11 +132,13 @@ const state = {
   },
 };
 
+// Two completely independent players so Podcast stays 100% Global!
 const audioPlayer = new Audio();
+const podcastPlayer = new Audio();
 const preloadCache = new Map();
 let activeAudioBtn = null;
 
-// iOS-Fixed Echo-Studio Recording State
+// iOS-Fixed Echo-Studio State
 let mediaRecorder = null;
 let recStream = null;
 let recChunks = [];
@@ -139,6 +148,7 @@ let lastEchoUrl = null;
 let isRecording = false;
 
 // Elements
+const mainScroll = document.getElementById("mainScroll");
 const themeColorMeta = document.getElementById("themeColorMeta");
 const totalCountEl = document.getElementById("totalCount");
 const topPodcastBtn = document.getElementById("topPodcastBtn");
@@ -146,12 +156,20 @@ const speedToggleBtn = document.getElementById("speedToggle");
 const speedLabelEl = document.getElementById("speedLabel");
 const themeToggleBtn = document.getElementById("themeToggle");
 
+// Podcast UI
 const podcastBar = document.getElementById("podcastBar");
+const podInfoTap = document.getElementById("podInfoTap");
 const podCounterEl = document.getElementById("podCounter");
 const podWordEl = document.getElementById("podWord");
 const podZhEl = document.getElementById("podZh");
 const podPlayPauseBtn = document.getElementById("podPlayPauseBtn");
+const podOpenListBtn = document.getElementById("podOpenListBtn");
+const podcastModal = document.getElementById("podcastModal");
+const closePodcastModalBtn = document.getElementById("closePodcastModalBtn");
+const podUnitRow = document.getElementById("podUnitRow");
+const podQueueList = document.getElementById("podQueueList");
 
+// Tab 1
 const searchInput = document.getElementById("searchInput");
 const clearSearchBtn = document.getElementById("clearSearchBtn");
 const dictUnitRow = document.getElementById("dictUnitRow");
@@ -165,18 +183,17 @@ const spotExEl = document.getElementById("spotEx");
 const spotPlayWordBtn = document.getElementById("spotPlayWord");
 const spotPlayExBtn = document.getElementById("spotPlayEx");
 const spotNextBtn = document.getElementById("spotNextBtn");
-
 const resultMetaEl = document.getElementById("resultMeta");
 const wordListEl = document.getElementById("wordList");
 const loadMoreBtn = document.getElementById("loadMoreBtn");
 
+// Tab 2
 const dailyCountTextEl = document.getElementById("dailyCountText");
 const streakBadgeEl = document.getElementById("streakBadge");
 const dailyFillEl = document.getElementById("dailyFill");
 const practiceUnitRow = document.getElementById("practiceUnitRow");
 const quickMixBtn = document.getElementById("quickMixBtn");
 const dueCountBadge = document.getElementById("dueCountBadge");
-
 const deckCounterEl = document.getElementById("deckCounter");
 const studyCardEl = document.getElementById("studyCard");
 const stampLeftEl = document.getElementById("stampLeft");
@@ -206,18 +223,17 @@ const shuffleBtn = document.getElementById("shuffleBtn");
 const autoShadowBtn = document.getElementById("autoShadowBtn");
 const practicePodcastBtn = document.getElementById("practicePodcastBtn");
 
+// Tab 4 & Global
 const statStreakEl = document.getElementById("statStreak");
 const statTodayEl = document.getElementById("statToday");
 const statMasteredEl = document.getElementById("statMastered");
 const heatmapGridEl = document.getElementById("heatmapGrid");
 const heatmapTipEl = document.getElementById("heatmapTip");
 const statsBarsEl = document.getElementById("statsBars");
-
 const infoModal = document.getElementById("infoModal");
 const infoModalTitle = document.getElementById("infoModalTitle");
 const infoModalBody = document.getElementById("infoModalBody");
 const closeInfoModalBtn = document.getElementById("closeInfoModalBtn");
-
 const confettiLayerEl = document.getElementById("confettiLayer");
 const toastEl = document.getElementById("toast");
 
@@ -228,17 +244,13 @@ let lastTouchEndTs = 0;
 document.addEventListener("touchend", (e) => {
   const now = Date.now();
   if (e.touches.length === 0 && now - lastTouchEndTs <= 320) {
-    if (!e.target.closest("button, a, input, select, canvas")) {
-      e.preventDefault();
-    }
+    if (!e.target.closest("button, a, input, select, canvas")) e.preventDefault();
   }
   lastTouchEndTs = now;
 }, { passive: false });
 
 document.addEventListener("dblclick", (e) => {
-  if (!e.target.closest("input, textarea")) {
-    e.preventDefault();
-  }
+  if (!e.target.closest("input, textarea")) e.preventDefault();
 }, { passive: false });
 
 /* =========================================================
@@ -257,7 +269,7 @@ function playSfx(type) {
     if (sfxCtx.state === "suspended") sfxCtx.resume();
     const t = sfxCtx.currentTime;
 
-    const tone = (f1, f2, start, dur, wave = "sine", vol = 0.065) => {
+    const tone = (f1, f2, start, dur, wave = "sine", vol = 0.06) => {
       const osc = sfxCtx.createOscillator();
       const gain = sfxCtx.createGain();
       osc.type = wave;
@@ -272,22 +284,24 @@ function playSfx(type) {
       osc.stop(start + dur + 0.02);
     };
 
-    if (type === "tap") tone(520, 640, t, 0.045, "sine", 0.045);
+    if (type === "tap") tone(520, 640, t, 0.045, "sine", 0.04);
     else if (type === "swipeGood") { tone(523.25, 659.25, t, 0.08, "triangle", 0.06); tone(659.25, 783.99, t + 0.06, 0.1, "sine", 0.06); }
     else if (type === "swipeAgain") tone(320, 250, t, 0.09, "triangle", 0.055);
-    else if (type === "correct") { tone(587.33, null, t, 0.09, "triangle", 0.075); tone(880, null, t + 0.07, 0.15, "sine", 0.075); }
-    else if (type === "wrong") tone(220, 165, t, 0.14, "triangle", 0.075);
-    else if (type === "water") { tone(360, 780, t, 0.11, "sine", 0.07); tone(540, 960, t + 0.09, 0.1, "sine", 0.05); }
-    else if (type === "plant") { tone(440, null, t, 0.09, "triangle", 0.065); tone(554.37, null, t + 0.07, 0.13, "triangle", 0.065); }
-    else if (type === "meow") { tone(620, 920, t, 0.08, "sine", 0.065); tone(920, 560, t + 0.08, 0.13, "sine", 0.055); }
-    else if (type === "ribbit") { tone(260, 440, t, 0.06, "square", 0.035); tone(290, 480, t + 0.09, 0.08, "square", 0.035); }
-    else if (type === "sweep") { tone(420, 240, t, 0.07, "triangle", 0.05); tone(500, 760, t + 0.07, 0.09, "sine", 0.055); }
-    else if (type === "star") { tone(880, 1318, t, 0.12, "sine", 0.08); tone(1318, 1760, t + 0.1, 0.18, "sine", 0.07); }
+    else if (type === "correct") { tone(587.33, null, t, 0.09, "triangle", 0.07); tone(880, null, t + 0.07, 0.15, "sine", 0.07); }
+    else if (type === "wrong") tone(220, 165, t, 0.14, "triangle", 0.07);
+    else if (type === "water") { tone(360, 780, t, 0.11, "sine", 0.065); tone(540, 960, t + 0.09, 0.1, "sine", 0.045); }
+    else if (type === "plant") { tone(440, null, t, 0.09, "triangle", 0.06); tone(554.37, null, t + 0.07, 0.13, "triangle", 0.06); }
+    else if (type === "meow") { tone(620, 920, t, 0.08, "sine", 0.06); tone(920, 560, t + 0.08, 0.13, "sine", 0.05); }
+    else if (type === "boop") { tone(740, 980, t, 0.06, "sine", 0.045); tone(980, 1180, t + 0.06, 0.08, "sine", 0.04); }
+    else if (type === "yarn") tone(310, 420, t, 0.05, "triangle", 0.04);
+    else if (type === "ribbit") { tone(260, 440, t, 0.06, "square", 0.03); tone(290, 480, t + 0.09, 0.08, "square", 0.03); }
+    else if (type === "sweep") { tone(420, 240, t, 0.07, "triangle", 0.05); tone(500, 760, t + 0.07, 0.09, "sine", 0.05); }
+    else if (type === "star") { tone(880, 1318, t, 0.12, "sine", 0.075); tone(1318, 1760, t + 0.1, 0.18, "sine", 0.065); }
     else if (type === "fanfare") {
-      tone(523.25, null, t, 0.12, "triangle", 0.08);
-      tone(659.25, null, t + 0.09, 0.12, "triangle", 0.08);
-      tone(783.99, null, t + 0.18, 0.14, "triangle", 0.08);
-      tone(1046.5, null, t + 0.27, 0.28, "sine", 0.09);
+      tone(523.25, null, t, 0.12, "triangle", 0.075);
+      tone(659.25, null, t + 0.09, 0.12, "triangle", 0.075);
+      tone(783.99, null, t + 0.18, 0.14, "triangle", 0.075);
+      tone(1046.5, null, t + 0.27, 0.28, "sine", 0.085);
     }
   } catch (_) {}
 }
@@ -305,9 +319,7 @@ function dateKeyOffset(daysBack = 0) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function addDaysToDate(daysAhead) {
-  return dateKeyOffset(-daysAhead);
-}
+function addDaysToDate(daysAhead) { return dateKeyOffset(-daysAhead); }
 
 function diffDays(dateStrA, dateStrB) {
   if (!dateStrA || !dateStrB) return 0;
@@ -338,6 +350,8 @@ function loadProgress() {
         unlockedCats: Array.isArray(p.garden.unlockedCats) ? p.garden.unlockedCats : [],
         activeCats: Array.isArray(p.garden.activeCats) ? p.garden.activeCats : [],
         catStates: p.garden.catStates || {},
+        friendships: p.garden.friendships || {},
+        catDiary: p.garden.catDiary || {},
         messes: Array.isArray(p.garden.messes) ? p.garden.messes : [],
       };
     }
@@ -388,18 +402,10 @@ function applyAppearance() {
   themeColorMeta.setAttribute("content", THEME_META_COLORS[state.theme] || "#1a5840");
   themeToggleBtn.textContent = state.theme === "night" ? "☀️" : "🌙";
 
-  document.querySelectorAll("#themeSeg .theme-swatch").forEach((b) => {
-    b.classList.toggle("active", b.dataset.theme === state.theme);
-  });
-  document.querySelectorAll("#sizeSeg .seg-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.size === state.size);
-  });
-  document.querySelectorAll("#fontSeg .seg-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.font === state.font);
-  });
-  document.querySelectorAll("#sfxSeg .seg-btn").forEach((b) => {
-    b.classList.toggle("active", (b.dataset.sfx === "on") === state.sfx);
-  });
+  document.querySelectorAll("#themeSeg .theme-swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.theme));
+  document.querySelectorAll("#sizeSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === state.size));
+  document.querySelectorAll("#fontSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.font === state.font));
+  document.querySelectorAll("#sfxSeg .seg-btn").forEach((b) => b.classList.toggle("active", (b.dataset.sfx === "on") === state.sfx));
 }
 
 function getSrsStage(id) {
@@ -417,10 +423,7 @@ function isWordDue(id) {
 function updateSrs(id, isKnown) {
   const cur = getSrsStage(id);
   const nextStage = isKnown ? Math.min(3, cur + 1) : 0;
-  state.progress.srs[id] = {
-    stage: nextStage,
-    due: addDaysToDate(SRS_DAYS[nextStage]),
-  };
+  state.progress.srs[id] = { stage: nextStage, due: addDaysToDate(SRS_DAYS[nextStage]) };
   updateDueBadge();
 }
 
@@ -434,13 +437,9 @@ function unlockAchievement(id) {
   if (state.progress.achievements[id]) return false;
   const ach = ACHIEVEMENTS.find((a) => a.id === id);
   if (!ach) return false;
-
   state.progress.achievements[id] = true;
   if (id === "first_10") state.progress.garden.seeds += 3;
-  if (id === "star_catcher") {
-    state.progress.garden.hearts += 5;
-    state.progress.garden.food += 3;
-  }
+  if (id === "star_catcher") { state.progress.garden.hearts += 5; state.progress.garden.food += 3; }
   saveProgress();
   playSfx("fanfare");
   launchConfetti();
@@ -458,10 +457,7 @@ function checkAutoAchievements() {
 
 function addGardenReward(seeds = 0, water = 0, hearts = 0, food = 0) {
   const g = state.progress.garden;
-  g.seeds += seeds;
-  g.water += water;
-  g.hearts += hearts;
-  g.food += food;
+  g.seeds += seeds; g.water += water; g.hearts += hearts; g.food += food;
   saveProgress();
   if (window.refreshGardenHud) window.refreshGardenHud();
 }
@@ -478,10 +474,8 @@ function claimDailyGameReward(gameKey) {
   if (!g.dailyGameRewards) g.dailyGameRewards = {};
   if (!g.dailyGameRewards[today]) g.dailyGameRewards[today] = {};
   if (g.dailyGameRewards[today][gameKey]) return false;
-
   g.dailyGameRewards[today][gameKey] = true;
-  g.hearts += 1;
-  g.food += 1;
+  g.hearts += 1; g.food += 1;
   saveProgress();
   if (window.refreshGardenHud) window.refreshGardenHud();
   return true;
@@ -545,7 +539,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2600);
 }
 
 function escapeHtml(str) {
@@ -560,17 +554,20 @@ function foldGerman(str) {
 }
 
 /* =========================================================
-   3. EINHEIT HELPERS, WORD FORMATTER & ANATOMY
+   3. FIXED EINHEIT HELPERS, WORD FORMATTER & ANATOMY
    ========================================================= */
 function formatUnitLabel(u) {
   if (!u) return "";
-  return /^\d+$/.test(u.trim()) ? `E${u.trim()}` : u.trim();
+  const s = String(u).trim();
+  return /^\d+$/.test(s) ? `E${s}` : s;
 }
 
 function getUnitsForLevel(lvl) {
   const set = new Set();
   for (const item of state.vocab) {
-    if (item.lvl === lvl && item.u) set.add(item.u);
+    if (item.lvl === lvl && item.u && String(item.u).trim()) {
+      set.add(String(item.u).trim());
+    }
   }
   return Array.from(set).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
 }
@@ -618,7 +615,6 @@ function getWordAnatomy(item) {
   const w = head.split(/[\s,/()]+/)[0] || "";
   const low = w.toLowerCase();
   if (w.length < 4) return "";
-
   if (item.g === "die") {
     if (low.endsWith("ung")) return "💡 -ung → die";
     if (low.endsWith("heit") || low.endsWith("keit")) return "💡 -heit/-keit → die";
@@ -669,17 +665,15 @@ function highlightInExample(item) {
   const { head } = parseGermanWord(item);
   const core = head.split(/[\s,/()]+/)[0];
   if (!core || core.length < 3) return escapeHtml(ex);
-
   const safeRegex = core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`(${safeRegex}[a-zäöüß]{0,3})`, "i");
   const parts = ex.split(re);
   if (parts.length < 3) return escapeHtml(ex);
-
   return parts.map((part, idx) => (idx === 1 ? `<span class="ex-hl ${item.g}">${escapeHtml(part)}</span>` : escapeHtml(part))).join("");
 }
 
 /* =========================================================
-   4. SILENT AUDIO PRELOADER, PLAYER & iOS-FIXED ECHO-STUDIO
+   4. AUDIO PRELOADER, INTERACTIVE PLAYER & iOS ECHO-STUDIO
    ========================================================= */
 function preloadAudio(relPath) {
   if (!relPath || preloadCache.has(relPath)) return;
@@ -694,18 +688,14 @@ function preloadAudio(relPath) {
 }
 
 function clearPlayingBtn() {
-  if (activeAudioBtn) {
-    activeAudioBtn.classList.remove("playing");
-    activeAudioBtn = null;
-  }
+  if (activeAudioBtn) { activeAudioBtn.classList.remove("playing"); activeAudioBtn = null; }
 }
 
 audioPlayer.addEventListener("loadedmetadata", () => {
-  if (!audioPlayer.dataset.isEcho) {
-    audioPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
-  } else {
-    audioPlayer.playbackRate = 1.0;
-  }
+  audioPlayer.playbackRate = audioPlayer.dataset.isEcho ? 1.0 : (state.slowMode ? 0.8 : 1.0);
+});
+podcastPlayer.addEventListener("loadedmetadata", () => {
+  podcastPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
 });
 audioPlayer.addEventListener("ended", clearPlayingBtn);
 audioPlayer.addEventListener("error", clearPlayingBtn);
@@ -716,46 +706,36 @@ function stopAudio() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-function playRawUrl(url, isEcho = false, btnEl = null) {
+function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
   return new Promise((resolve) => {
-    clearPlayingBtn();
-    audioPlayer.pause();
+    if (playerEl === audioPlayer) clearPlayingBtn();
+    playerEl.pause();
     if (btnEl) { activeAudioBtn = btnEl; btnEl.classList.add("playing"); }
 
-    const finish = () => {
-      audioPlayer.removeEventListener("ended", onEnd);
-      audioPlayer.removeEventListener("error", onErr);
-      clearPlayingBtn();
-      resolve(true);
+    const finish = (ok) => {
+      playerEl.removeEventListener("ended", onEnd);
+      playerEl.removeEventListener("error", onErr);
+      if (playerEl === audioPlayer) clearPlayingBtn();
+      resolve(ok);
     };
-    const onEnd = () => finish();
-    const onErr = () => {
-      audioPlayer.removeEventListener("ended", onEnd);
-      audioPlayer.removeEventListener("error", onErr);
-      clearPlayingBtn();
-      resolve(false);
-    };
+    const onEnd = () => finish(true);
+    const onErr = () => finish(false);
 
-    audioPlayer.addEventListener("ended", onEnd);
-    audioPlayer.addEventListener("error", onErr);
-    audioPlayer.dataset.isEcho = isEcho ? "1" : "";
-    audioPlayer.src = url;
-    audioPlayer.currentTime = 0;
-    audioPlayer.playbackRate = isEcho ? 1.0 : (state.slowMode ? 0.8 : 1.0);
-    const p = audioPlayer.play();
+    playerEl.addEventListener("ended", onEnd);
+    playerEl.addEventListener("error", onErr);
+    playerEl.dataset.isEcho = isEcho ? "1" : "";
+    playerEl.src = url;
+    playerEl.currentTime = 0;
+    playerEl.playbackRate = isEcho ? 1.0 : (state.slowMode ? 0.8 : 1.0);
+    const p = playerEl.play();
     if (p && p.catch) p.catch(() => onErr());
   });
 }
 
 async function playAudioFile(relPath, fallbackText, btnEl = null) {
-  if (!relPath) {
-    await new Promise((r) => fallbackSpeak(fallbackText, r));
-    return;
-  }
-  const ok = await playRawUrl(`./${relPath}`, false, btnEl);
-  if (!ok) {
-    await new Promise((r) => fallbackSpeak(fallbackText, r));
-  }
+  if (!relPath) { await new Promise((r) => fallbackSpeak(fallbackText, r)); return; }
+  const ok = await playOnElement(audioPlayer, `./${relPath}`, false, btnEl);
+  if (!ok) await new Promise((r) => fallbackSpeak(fallbackText, r));
 }
 
 function fallbackSpeak(text, done) {
@@ -769,11 +749,10 @@ function fallbackSpeak(text, done) {
   window.speechSynthesis.speak(u);
 }
 
-// 🎤 iOS-FIXED ECHO-STUDIO (Explicit MIME + 200ms Timeslice + Shared Unlocked Player!)
+// 🎤 iOS-FIXED ECHO-STUDIO
 function pickRecorderMime() {
   if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
-  const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"];
-  for (const m of candidates) {
+  for (const m of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"]) {
     if (MediaRecorder.isTypeSupported(m)) return m;
   }
   return "";
@@ -781,17 +760,9 @@ function pickRecorderMime() {
 
 function resetEchoState() {
   clearTimeout(recAutoStopTimer);
-  if (mediaRecorder && isRecording) {
-    try { mediaRecorder.stop(); } catch (_) {}
-  }
-  if (recStream) {
-    recStream.getTracks().forEach((t) => t.stop());
-    recStream = null;
-  }
-  if (lastEchoUrl) {
-    URL.revokeObjectURL(lastEchoUrl);
-    lastEchoUrl = null;
-  }
+  if (mediaRecorder && isRecording) { try { mediaRecorder.stop(); } catch (_) {} }
+  if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+  if (lastEchoUrl) { URL.revokeObjectURL(lastEchoUrl); lastEchoUrl = null; }
   isRecording = false;
   cardRecordBtn.classList.remove("recording");
   cardRecordBtn.textContent = "🎤";
@@ -802,14 +773,16 @@ function resetEchoState() {
 
 async function playSelfVoice() {
   if (!lastEchoUrl) return;
+  pausePodcastIfRunning();
   echoStatusEl.classList.remove("hidden");
   echoStatusEl.textContent = "🗣️ Deine Stimme…";
-  const ok = await playRawUrl(lastEchoUrl, true, echoPlaySelfBtn);
-  echoStatusEl.textContent = ok ? "✨ Tippe 🔁 für Katja → Du!" : "⚠️ Aufnahme kurz zu leise — probier nochmal!";
+  const ok = await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
+  echoStatusEl.textContent = ok ? "✨ Tippe 🔁 für Katja → Du!" : "⚠️ Aufnahme zu leise — probier nochmal!";
 }
 
 async function playEchoComparison() {
   if (!lastEchoUrl || !state.deck.length) return;
+  pausePodcastIfRunning();
   const item = state.deck[state.cardIdx];
   echoStatusEl.classList.remove("hidden");
   echoStatusEl.textContent = "🎧 1. Katja…";
@@ -817,18 +790,17 @@ async function playEchoComparison() {
   await wait(240);
   if (!lastEchoUrl) return;
   echoStatusEl.textContent = "🗣️ 2. Du!";
-  await playRawUrl(lastEchoUrl, true, echoPlaySelfBtn);
+  await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
   echoStatusEl.textContent = "✨ Vergleich fertig!";
 }
 
 async function toggleEchoRecording() {
   if (!state.deck.length) return;
   stopAutoShadow();
-  stopPodcast();
+  pausePodcastIfRunning();
 
   if (isRecording && mediaRecorder) {
     clearTimeout(recAutoStopTimer);
-    // Warm up shared audioPlayer inside this exact user gesture for iOS Safari!
     audioPlayer.pause();
     mediaRecorder.stop();
     return;
@@ -846,18 +818,13 @@ async function toggleEchoRecording() {
     recMimeType = pickRecorderMime();
     mediaRecorder = recMimeType ? new MediaRecorder(recStream, { mimeType: recMimeType }) : new MediaRecorder(recStream);
 
-    mediaRecorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-    };
+    mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
 
     mediaRecorder.onstop = () => {
       isRecording = false;
       clearTimeout(recAutoStopTimer);
       const finalMime = mediaRecorder.mimeType || recMimeType || "audio/mp4";
-      if (recStream) {
-        recStream.getTracks().forEach((t) => t.stop());
-        recStream = null;
-      }
+      if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
       cardRecordBtn.classList.remove("recording");
       cardRecordBtn.textContent = "🎤";
 
@@ -868,8 +835,7 @@ async function toggleEchoRecording() {
         echoPlaySelfBtn.classList.remove("hidden");
         echoReplayBtn.classList.remove("hidden");
         echoStatusEl.classList.remove("hidden");
-        echoStatusEl.textContent = "✅ Aufgenommen! Tippe 🗣️ oder 🔁";
-        // Auto-play user's own voice immediately while gesture is fresh!
+        echoStatusEl.textContent = "✅ Tippe 🗣️ oder 🔁";
         playSelfVoice();
       } else {
         echoStatusEl.textContent = "⚠️ Zu kurz gesprochen — bitte nochmal!";
@@ -877,115 +843,190 @@ async function toggleEchoRecording() {
     };
 
     isRecording = true;
-    // 200ms timeslice guarantees iOS Safari flushes audio chunks cleanly!
     mediaRecorder.start(200);
     haptic(15);
     cardRecordBtn.classList.add("recording");
     cardRecordBtn.textContent = "⏹️";
     echoStatusEl.classList.remove("hidden");
     echoStatusEl.textContent = "🎙️ Sprich jetzt! (Tippe ⏹️ zum Stoppen)";
-
-    recAutoStopTimer = setTimeout(() => {
-      if (isRecording && mediaRecorder) mediaRecorder.stop();
-    }, 6000);
+    recAutoStopTimer = setTimeout(() => { if (isRecording && mediaRecorder) mediaRecorder.stop(); }, 6000);
   } catch (_) {
     showToast("🎤 Bitte erlaube kurz den Mikrofon-Zugriff!");
   }
 }
 
 /* =========================================================
-   5. 📻 2-MINUTEN-PODCAST CONTINUOUS KATJA PLAYER
+   5. 100% GLOBAL 📻 PODCAST + PLAYLIST & SCOPE POP-UP
    ========================================================= */
+function pausePodcastIfRunning() {
+  if (state.podcastRunning && !state.podcastPaused) {
+    state.podcastPaused = true;
+    podcastPlayer.pause();
+    podPlayPauseBtn.textContent = "▶";
+  }
+}
+
 function stopPodcast() {
   state.podcastRunning = false;
   state.podcastPaused = false;
   state.podcastRunId++;
+  podcastPlayer.pause();
   podcastBar.classList.add("hidden");
   topPodcastBtn.classList.remove("active");
   practicePodcastBtn.classList.remove("active");
-  stopAudio();
 }
 
-function buildPodcastPlaylist() {
-  const pool = [];
-  const used = new Set();
-  const add = (list, max) => {
-    for (const v of shuffleList(list)) {
-      if (pool.length >= 10 || max <= 0) break;
-      if (used.has(v.id)) continue;
-      used.add(v.id);
-      pool.push(v);
-      max--;
+function getFilteredPodcastPool() {
+  const f = state.podcastFilter;
+  return state.vocab.filter((item) => {
+    if (f === "A1" || f === "A2" || f === "B1") {
+      if (item.lvl !== f) return false;
+      if (state.podcastUnit !== "ALL" && item.u !== state.podcastUnit) return false;
+      return true;
     }
-  };
-  // Prefer active filter/unit if user filtered something specific!
-  const filtered = getFilteredDict();
-  if (state.dictFilter !== "ALL" && filtered.length >= 3) {
-    add(filtered, 10);
-  } else {
-    add(state.vocab.filter((v) => state.progress.stars[v.id]), 4);
-    add(state.vocab.filter((v) => state.progress.again[v.id] || isWordDue(v.id)), 3);
-    add(state.vocab.filter((v) => v.lvl === "B1"), 10);
-    add(state.vocab, 10);
+    if (f === "STAR") return Boolean(state.progress.stars[item.id]);
+    if (f === "AGAIN") return Boolean(state.progress.again[item.id]);
+    return true;
+  });
+}
+
+function rebuildPodcastQueue(shouldShuffle = false) {
+  let list = getFilteredPodcastPool();
+  if (shouldShuffle) list = shuffleList(list);
+  if (state.podcastLen > 0) list = list.slice(0, state.podcastLen);
+  state.podcastList = list;
+  state.podcastIdx = 0;
+  renderPodcastQueueUI();
+}
+
+function renderPodcastQueueUI() {
+  podQueueList.innerHTML = "";
+  if (!state.podcastList.length) {
+    podQueueList.innerHTML = `<div class="empty-state">Keine Wörter in diesem Filter 🌱</div>`;
+    return;
   }
-  return pool;
+  const frag = document.createDocumentFragment();
+  state.podcastList.forEach((item, i) => {
+    const isCurrent = state.podcastRunning && i === state.podcastIdx;
+    const btn = document.createElement("button");
+    btn.className = `pod-q-item ${isCurrent ? "playing" : ""}`;
+    btn.innerHTML = `
+      <div class="pod-q-left">
+        <strong>${isCurrent ? "🔊 " : `${i + 1}. `}${escapeHtml(item.w)}</strong>
+        <span>${escapeHtml(item.zh)}</span>
+      </div>
+      <div class="pod-q-right">
+        <span class="lvl-pill">${item.lvl}</span>
+        ${item.u ? `<span class="unit-pill">${escapeHtml(formatUnitLabel(item.u))}</span>` : ""}
+      </div>
+    `;
+    btn.addEventListener("click", () => {
+      playSfx("tap");
+      state.podcastIdx = i;
+      state.podcastPaused = false;
+      podPlayPauseBtn.textContent = "⏸";
+      if (!state.podcastRunning) {
+        state.podcastRunning = true;
+        podcastBar.classList.remove("hidden");
+        topPodcastBtn.classList.add("active");
+        practicePodcastBtn.classList.add("active");
+      }
+      const myRun = ++state.podcastRunId;
+      podcastPlayer.pause();
+      runPodcastLoop(myRun);
+      renderPodcastQueueUI();
+    });
+    frag.appendChild(btn);
+  });
+  podQueueList.appendChild(frag);
 }
 
 async function runPodcastLoop(myRun) {
   while (state.podcastRunning && myRun === state.podcastRunId) {
-    if (state.podcastPaused) { await wait(200); continue; }
+    if (state.podcastPaused) { await wait(180); continue; }
+    if (!state.podcastList.length) break;
     const item = state.podcastList[state.podcastIdx];
-    if (!item) break;
+    if (!item) { state.podcastIdx = 0; continue; }
 
     podCounterEl.textContent = `📻 ${state.podcastIdx + 1}/${state.podcastList.length}`;
     podWordEl.textContent = item.w;
     podZhEl.textContent = item.zh;
+    if (!podcastModal.classList.contains("hidden")) renderPodcastQueueUI();
+
     const nextItem = state.podcastList[(state.podcastIdx + 1) % state.podcastList.length];
     if (nextItem) preloadAudio(nextItem.aw);
 
-    await playAudioFile(item.aw, item.w);
+    // Play Word cleanly on dedicated global podcastPlayer!
+    if (item.aw) {
+      const ok = await playOnElement(podcastPlayer, `./${item.aw}`, false, null);
+      if (!ok && myRun === state.podcastRunId) await new Promise((r) => fallbackSpeak(item.w, r));
+    } else {
+      await new Promise((r) => fallbackSpeak(item.w, r));
+    }
     if (myRun !== state.podcastRunId) break;
-    await wait(650);
-    if (myRun !== state.podcastRunId) break;
-    while (state.podcastPaused && myRun === state.podcastRunId) await wait(200);
+    while (state.podcastPaused && myRun === state.podcastRunId) await wait(180);
     if (myRun !== state.podcastRunId) break;
 
-    if (item.ex) {
-      await playAudioFile(item.aex, item.ex);
+    if (state.podcastMode === "both" && item.ex) {
+      await wait(520);
+      if (myRun !== state.podcastRunId || state.podcastPaused) continue;
+      if (item.aex) await playOnElement(podcastPlayer, `./${item.aex}`, false, null);
       if (myRun !== state.podcastRunId) break;
       await wait(1000);
     } else {
-      await wait(700);
+      // Crisp word-only listening rhythm!
+      await wait(1250);
     }
     if (myRun !== state.podcastRunId) break;
-
-    state.podcastIdx = (state.podcastIdx + 1) % state.podcastList.length;
+    if (!state.podcastPaused) {
+      state.podcastIdx = (state.podcastIdx + 1) % state.podcastList.length;
+    }
   }
 }
 
-function startPodcast() {
+function toggleGlobalPodcast() {
   if (!state.vocab.length) return;
-  if (state.podcastRunning) { stopPodcast(); return; }
+  if (state.podcastRunning) {
+    playSfx("tap");
+    stopPodcast();
+    return;
+  }
   stopAutoShadow();
-  resetEchoState();
+  if (!state.podcastList.length) rebuildPodcastQueue(true);
+  if (!state.podcastList.length) { showToast("📻 Keine Wörter für den Podcast gefunden!"); return; }
 
-  state.podcastList = buildPodcastPlaylist();
-  if (!state.podcastList.length) return;
-  state.podcastIdx = 0;
   state.podcastRunning = true;
   state.podcastPaused = false;
   const myRun = ++state.podcastRunId;
-
   podcastBar.classList.remove("hidden");
   topPodcastBtn.classList.add("active");
   practicePodcastBtn.classList.add("active");
   podPlayPauseBtn.textContent = "⏸";
-  showToast("📻 2-Minuten-Podcast gestartet!");
   runPodcastLoop(myRun);
 }
 
+function openPodcastModal() {
+  playSfx("tap");
+  if (!state.podcastList.length) rebuildPodcastQueue(true);
+  else renderPodcastQueueUI();
+  podcastModal.classList.remove("hidden");
+}
+
+function openPodUnits(lvl) {
+  return renderUnitStrip(podUnitRow, lvl, state.podcastUnit, (u) => {
+    state.podcastUnit = u;
+    openPodUnits(lvl);
+    rebuildPodcastQueue(false);
+    if (state.podcastRunning) {
+      const myRun = ++state.podcastRunId;
+      podcastPlayer.pause();
+      runPodcastLoop(myRun);
+    }
+  });
+}
+
 /* =========================================================
-   6. TAB 1: SPOTLIGHT & DICTIONARY (WITH EINHEIT SUB-FILTER)
+   6. TAB 1: SPOTLIGHT & DICTIONARY (FIXED EINHEIT CALLBACK!)
    ========================================================= */
 function pickSpotlightWord() {
   if (!state.vocab.length) { spotlightCardEl.classList.add("hidden"); return; }
@@ -1001,12 +1042,9 @@ function renderSpotlight() {
   if (shouldHide) return;
 
   spotLevelEl.textContent = item.lvl;
-  if (item.u) {
-    spotUnitEl.textContent = formatUnitLabel(item.u);
-    spotUnitEl.classList.remove("hidden");
-  } else {
-    spotUnitEl.classList.add("hidden");
-  }
+  if (item.u) { spotUnitEl.textContent = formatUnitLabel(item.u); spotUnitEl.classList.remove("hidden"); }
+  else spotUnitEl.classList.add("hidden");
+
   spotWordEl.innerHTML = renderGermanWordHtml(item);
   spotAnatomyEl.innerHTML = renderAnatomyHtml(item);
   spotZhEl.textContent = item.zh;
@@ -1021,11 +1059,8 @@ function getFilteredDict() {
     if (f === "A1" || f === "A2" || f === "B1") {
       if (item.lvl !== f) return false;
       if (state.dictUnit !== "ALL" && item.u !== state.dictUnit) return false;
-    } else if (f === "STAR") {
-      if (!state.progress.stars[item.id]) return false;
-    } else if (f === "AGAIN") {
-      if (!state.progress.again[item.id]) return false;
-    }
+    } else if (f === "STAR") { if (!state.progress.stars[item.id]) return false; }
+    else if (f === "AGAIN") { if (!state.progress.again[item.id]) return false; }
     if (!q) return true;
     return item._search.includes(q);
   });
@@ -1076,7 +1111,6 @@ function renderDictionary() {
     card.querySelector(".play-w").addEventListener("click", (e) => playAudioFile(item.aw, item.w, e.currentTarget));
     const exBtn = card.querySelector(".play-ex");
     if (exBtn) exBtn.addEventListener("click", (e) => playAudioFile(item.aex, item.ex, e.currentTarget));
-
     card.querySelector(".star-btn").addEventListener("click", (e) => {
       playSfx("tap");
       toggleStar(item.id);
@@ -1084,7 +1118,6 @@ function renderDictionary() {
       e.currentTarget.textContent = nowStar ? "★" : "☆";
       e.currentTarget.classList.toggle("starred", nowStar);
     });
-
     frag.appendChild(card);
   }
 
@@ -1134,7 +1167,6 @@ function startQuickMix() {
     }
   };
 
-  // Smart SRS Priority: Due SRS -> Noch mal -> Merkliste -> Fresh B1 -> Any!
   addFrom(state.vocab.filter((v) => isWordDue(v.id)), 6);
   addFrom(state.vocab.filter((v) => state.progress.again[v.id]), 4);
   addFrom(state.vocab.filter((v) => state.progress.stars[v.id]), 3);
@@ -1202,7 +1234,6 @@ function renderPracticeCard(triggerAutoPlay = false) {
   const item = state.deck[state.cardIdx];
   cardPlayExBtn.disabled = !item.ex;
 
-  // Preload current + next card audio!
   preloadAudio(item.aw);
   if (item.aex) preloadAudio(item.aex);
   const nextItem = state.deck[(state.cardIdx + 1) % state.deck.length];
@@ -1212,12 +1243,8 @@ function renderPracticeCard(triggerAutoPlay = false) {
   studyCardEl.className = `study-card g-${item.g}`;
   cardLevelEl.textContent = item.lvl;
 
-  if (item.u) {
-    cardUnitPillEl.textContent = formatUnitLabel(item.u);
-    cardUnitPillEl.classList.remove("hidden");
-  } else {
-    cardUnitPillEl.classList.add("hidden");
-  }
+  if (item.u) { cardUnitPillEl.textContent = formatUnitLabel(item.u); cardUnitPillEl.classList.remove("hidden"); }
+  else cardUnitPillEl.classList.add("hidden");
 
   const genderLabels = { der: "der", die: "die", das: "das", other: "Wort" };
   cardGenderEl.textContent = genderLabels[item.g] || "Wort";
@@ -1274,7 +1301,7 @@ function markCard(kind) {
   stepCard(1);
 }
 
-// Smooth Full-Card Tilting Touch Swipe!
+// Smooth Full-Card Tilting Swipe
 let swipeStartX = 0, swipeStartY = 0, isSwiping = false;
 studyCardEl.addEventListener("touchstart", (e) => {
   if (state.deck.length === 0 || e.target.closest("button")) return;
@@ -1322,6 +1349,7 @@ studyCardEl.addEventListener("touchend", (e) => {
 function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 function stopAutoShadow() {
+  if (!state.shadowRunning) return; // Crucial: NEVER kill global podcast when shadow isn't running!
   state.shadowRunning = false;
   state.shadowRunId++;
   autoShadowBtn.classList.remove("running");
@@ -1332,7 +1360,7 @@ function stopAutoShadow() {
 
 async function startAutoShadow() {
   if (state.deck.length === 0) return;
-  stopPodcast();
+  pausePodcastIfRunning();
   resetEchoState();
   state.shadowRunning = true;
   const myRun = ++state.shadowRunId;
@@ -1385,10 +1413,7 @@ function renderHeatmap() {
     const cell = document.createElement("button");
     cell.className = `hm-cell ${lvl} ${key === today ? "today" : ""}`;
     const shortDate = `${key.slice(8, 10)}.${key.slice(5, 7)}.`;
-    cell.addEventListener("click", () => {
-      playSfx("tap");
-      heatmapTipEl.textContent = `${shortDate} — ${count} Wörter`;
-    });
+    cell.addEventListener("click", () => { playSfx("tap"); heatmapTipEl.textContent = `${shortDate} — ${count} Wörter`; });
     heatmapGridEl.appendChild(cell);
   }
   heatmapTipEl.textContent = `Heute: ${hist[today] || 0} Wörter`;
@@ -1414,10 +1439,7 @@ function renderStats() {
     const pct = total ? Math.round((known / total) * 100) : 0;
     html += `
       <div>
-        <div class="bar-item-top">
-          <span>Niveau ${lvl}</span>
-          <span>${known} / ${total} (${pct}%)</span>
-        </div>
+        <div class="bar-item-top"><span>Niveau ${lvl}</span><span>${known} / ${total} (${pct}%)</span></div>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
       </div>
     `;
@@ -1428,11 +1450,8 @@ function renderStats() {
   const achCount = Object.keys(state.progress.achievements || {}).length;
   html += `
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:0.84rem;font-weight:700;color:var(--muted);">
-      <span>⭐ ${starCount}</span>
-      <span>🔁 ${againCount}</span>
-      <span>🌻 ${plantedCount}</span>
-      <span>🐾 ${catCount}/10</span>
-      <span>🏆 ${achCount}/${ACHIEVEMENTS.length}</span>
+      <span>⭐ ${starCount}</span><span>🔁 ${againCount}</span><span>🌻 ${plantedCount}</span>
+      <span>🐾 ${catCount}/10</span><span>🏆 ${achCount}/${ACHIEVEMENTS.length}</span>
     </div>
   `;
   statsBarsEl.innerHTML = html;
@@ -1443,9 +1462,7 @@ function openInfoModal(key) {
   if (!guide) return;
   playSfx("tap");
   infoModalTitle.textContent = guide.title;
-  infoModalBody.innerHTML = guide.rows
-    .map(([ico, text]) => `<div class="info-row"><b>${ico}</b><span>${text}</span></div>`)
-    .join("");
+  infoModalBody.innerHTML = guide.rows.map(([ico, text]) => `<div class="info-row"><b>${ico}</b><span>${text}</span></div>`).join("");
   infoModal.classList.remove("hidden");
 }
 
@@ -1481,6 +1498,7 @@ window.WB = {
   preloadAudio,
   playAudioFile,
   stopAudio,
+  pausePodcastIfRunning,
   renderStats,
 };
 
@@ -1495,11 +1513,12 @@ closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidde
 document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap");
-    stopAutoShadow();
+    stopAutoShadow(); // Only stops Auto-Shadow if active; NEVER interrupts Global Podcast!
     resetEchoState();
     const tab = btn.dataset.tab;
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+    mainScroll.scrollTop = 0;
 
     if (tab === "dict") renderDictionary();
     else if (tab === "practice") {
@@ -1512,28 +1531,87 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
   });
 });
 
-// Podcast Controls
-topPodcastBtn.addEventListener("click", startPodcast);
-practicePodcastBtn.addEventListener("click", startPodcast);
-document.getElementById("podCloseBtn").addEventListener("click", stopPodcast);
+// Global Podcast Events
+topPodcastBtn.addEventListener("click", toggleGlobalPodcast);
+practicePodcastBtn.addEventListener("click", toggleGlobalPodcast);
+podOpenListBtn.addEventListener("click", openPodcastModal);
+podInfoTap.addEventListener("click", openPodcastModal);
+closePodcastModalBtn.addEventListener("click", () => podcastModal.classList.add("hidden"));
+
 podPlayPauseBtn.addEventListener("click", () => {
+  playSfx("tap");
   state.podcastPaused = !state.podcastPaused;
   podPlayPauseBtn.textContent = state.podcastPaused ? "▶" : "⏸";
-  if (state.podcastPaused) audioPlayer.pause();
+  if (state.podcastPaused) {
+    podcastPlayer.pause();
+  } else {
+    const myRun = ++state.podcastRunId;
+    runPodcastLoop(myRun);
+  }
 });
-document.getElementById("podPrevBtn").addEventListener("click", () => {
-  if (!state.podcastList.length) return;
-  state.podcastIdx = (state.podcastIdx - 1 + state.podcastList.length) % state.podcastList.length;
-  state.podcastRunId++;
-  stopAudio();
-  runPodcastLoop(state.podcastRunId);
+
+document.querySelectorAll("#podFilterRow .chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    playSfx("tap");
+    const target = chip.dataset.pfilter;
+    const isLevel = target === "A1" || target === "A2" || target === "B1";
+    const same = isLevel && state.podcastFilter === target;
+
+    document.querySelectorAll("#podFilterRow .chip").forEach((c) => {
+      c.classList.toggle("active", c === chip);
+      c.classList.remove("sub-open");
+    });
+    state.podcastFilter = target;
+
+    if (isLevel) {
+      if (same) state.podcastUnitOpen = !state.podcastUnitOpen;
+      else { state.podcastUnit = "ALL"; state.podcastUnitOpen = true; }
+      if (state.podcastUnitOpen) {
+        const has = openPodUnits(target);
+        if (has) chip.classList.add("sub-open");
+        else if (same) showToast("💡 Noch keine Einheit in vocab.json für " + target);
+      } else podUnitRow.classList.add("hidden");
+    } else {
+      state.podcastUnit = "ALL";
+      state.podcastUnitOpen = false;
+      podUnitRow.classList.add("hidden");
+    }
+
+    rebuildPodcastQueue(false);
+    if (state.podcastRunning) {
+      const myRun = ++state.podcastRunId;
+      podcastPlayer.pause();
+      runPodcastLoop(myRun);
+    }
+  });
 });
-document.getElementById("podNextBtn").addEventListener("click", () => {
-  if (!state.podcastList.length) return;
-  state.podcastIdx = (state.podcastIdx + 1) % state.podcastList.length;
-  state.podcastRunId++;
-  stopAudio();
-  runPodcastLoop(state.podcastRunId);
+
+document.querySelectorAll("#podModeSeg .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    playSfx("tap");
+    state.podcastMode = btn.dataset.pmode;
+    document.querySelectorAll("#podModeSeg .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  });
+});
+
+document.querySelectorAll("#podLenSeg .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    playSfx("tap");
+    state.podcastLen = Number(btn.dataset.plen);
+    document.querySelectorAll("#podLenSeg .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    rebuildPodcastQueue(false);
+  });
+});
+
+document.getElementById("podShuffleBtn").addEventListener("click", () => {
+  playSfx("tap");
+  rebuildPodcastQueue(true);
+  if (state.podcastRunning) {
+    const myRun = ++state.podcastRunId;
+    podcastPlayer.pause();
+    runPodcastLoop(myRun);
+  }
+  showToast("🔀 Podcast-Playlist gemischt!");
 });
 
 speedToggleBtn.addEventListener("click", () => {
@@ -1543,6 +1621,7 @@ speedToggleBtn.addEventListener("click", () => {
   speedLabelEl.textContent = state.slowMode ? "0.8×" : "1.0×";
   speedToggleBtn.classList.toggle("slow", state.slowMode);
   if (!audioPlayer.dataset.isEcho) audioPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
+  podcastPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
   showToast(state.slowMode ? "🐢 0.8×" : "🐇 1.0×");
 });
 
@@ -1576,7 +1655,16 @@ document.querySelectorAll("#sfxSeg .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => { state.sfx = btn.dataset.sfx === "on"; applyAppearance(); saveProgress(); if (state.sfx) playSfx("correct"); });
 });
 
-// Dictionary Filter + Einheit Dropdown
+// Dictionary Filter + FIXED Named openDictUnits Helper!
+function openDictUnits(lvl) {
+  return renderUnitStrip(dictUnitRow, lvl, state.dictUnit, (u) => {
+    state.dictUnit = u;
+    state.dictVisibleCount = PAGE_SIZE;
+    openDictUnits(lvl);
+    renderDictionary();
+  });
+}
+
 spotNextBtn.addEventListener("click", () => { playSfx("tap"); pickSpotlightWord(); });
 spotPlayWordBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAudioFile(state.spotlightItem.aw, state.spotlightItem.w, e.currentTarget); });
 spotPlayExBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAudioFile(state.spotlightItem.aex, state.spotlightItem.ex, e.currentTarget); });
@@ -1612,21 +1700,13 @@ document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
     state.dictVisibleCount = PAGE_SIZE;
 
     if (isLevel) {
-      if (sameLevel) {
-        state.dictUnitOpen = !state.dictUnitOpen;
-      } else {
-        state.dictUnit = "ALL";
-        state.dictUnitOpen = true;
-      }
+      if (sameLevel) state.dictUnitOpen = !state.dictUnitOpen;
+      else { state.dictUnit = "ALL"; state.dictUnitOpen = true; }
+
       if (state.dictUnitOpen) {
-        const hasUnits = renderUnitStrip(dictUnitRow, target, state.dictUnit, (u) => {
-          state.dictUnit = u;
-          state.dictVisibleCount = PAGE_SIZE;
-          renderUnitStrip(dictUnitRow, target, u, arguments.callee);
-          renderDictionary();
-        });
+        const hasUnits = openDictUnits(target);
         if (hasUnits) chip.classList.add("sub-open");
-        else if (sameLevel) showToast("💡 Füge Spalte 4 (Einheit) in deine CSV ein!");
+        else if (sameLevel) showToast("💡 Noch keine Einheit in vocab.json — Spalte 4 + build_vocab.py --no-audio!");
       } else {
         dictUnitRow.classList.add("hidden");
       }
@@ -1671,7 +1751,7 @@ document.querySelectorAll("#practiceFilterRow .chip").forEach((chip) => {
       if (state.deckUnitOpen) {
         const hasUnits = openPracticeUnits(target);
         if (hasUnits) chip.classList.add("sub-open");
-        else if (sameLevel) showToast("💡 Füge Spalte 4 (Einheit) in deine CSV ein!");
+        else if (sameLevel) showToast("💡 Noch keine Einheit in vocab.json — Spalte 4 + build_vocab.py --no-audio!");
       } else {
         practiceUnitRow.classList.add("hidden");
       }
@@ -1691,18 +1771,10 @@ function syncPracticeToggles() {
 
 quickMixBtn.addEventListener("click", startQuickMix);
 autoPlayToggleBtn.addEventListener("click", () => {
-  playSfx("tap");
-  state.autoPlay = !state.autoPlay;
-  syncPracticeToggles();
-  saveProgress();
+  playSfx("tap"); state.autoPlay = !state.autoPlay; syncPracticeToggles(); saveProgress();
   showToast(state.autoPlay ? "⚡ Auto-Ton AN" : "⚡ Auto-Ton AUS");
 });
-blindToggleBtn.addEventListener("click", () => {
-  playSfx("tap");
-  state.blindMode = !state.blindMode;
-  syncPracticeToggles();
-  renderPracticeCard(false);
-});
+blindToggleBtn.addEventListener("click", () => { playSfx("tap"); state.blindMode = !state.blindMode; syncPracticeToggles(); renderPracticeCard(false); });
 shuffleBtn.addEventListener("click", () => { playSfx("tap"); buildPracticeDeck(true); showToast("🔀 Gemischt!"); });
 autoShadowBtn.addEventListener("click", () => { if (state.shadowRunning) stopAutoShadow(); else startAutoShadow(); });
 
@@ -1747,9 +1819,7 @@ document.getElementById("importProgressBtn").addEventListener("click", () => {
     if (window.refreshGardenHud) window.refreshGardenHud();
     playSfx("fanfare");
     showToast("✅ Backup geladen!");
-  } catch (_) {
-    showToast("❌ Ungültiger Backup-Text.");
-  }
+  } catch (_) { showToast("❌ Ungültiger Backup-Text."); }
 });
 
 document.getElementById("resetProgressBtn").addEventListener("click", () => {
@@ -1779,7 +1849,8 @@ async function init() {
   updateDailyUI();
 
   try {
-    const res = await fetch("./vocab.json");
+    // cache: "no-cache" ensures updated Einheit vocab.json loads immediately!
+    const res = await fetch("./vocab.json", { cache: "no-cache" });
     if (!res.ok) throw new Error("vocab.json not found");
     const data = await res.json();
     state.vocab = data.map((item) => ({
