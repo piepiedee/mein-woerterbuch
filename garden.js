@@ -35,6 +35,7 @@
   const catRosterBody = document.getElementById("catRosterBody");
 
   // Tab 3 Spiele Elements
+  const gamesNavDot = document.getElementById("gamesNavDot");
   const gamePosRow = document.getElementById("gamePosRow");
   const gameUnitRow = document.getElementById("gameUnitRow");
   const gameModal = document.getElementById("gameModal");
@@ -416,6 +417,13 @@
       const claimed = window.WB.hasClaimedDailyGame(k);
       el.textContent = claimed ? "✅" : "🎁 +1 ❤️ +1 🐟";
       el.classList.toggle("claimed", claimed);
+    }
+	
+    if (gamesNavDot) {
+      const hasUnclaimed = ["cloze", "gender", "listen", "sentence", "spell"].some(
+        (k) => !window.WB.hasClaimedDailyGame(k)
+      );
+      gamesNavDot.classList.toggle("hidden", !hasUnclaimed);
     }
 
     for (const plot of Object.values(g.plots || {})) {

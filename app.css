@@ -1158,6 +1158,7 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
 }
 
 .nav-btn {
+  position: relative;
   pointer-events: auto;
   display: grid;
   place-items: center;
@@ -1186,6 +1187,18 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
   color: #ffffff;
   transform: translateY(-2px);
   box-shadow: 0 7px 20px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4757;
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
 }
 
 .confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 100; }
