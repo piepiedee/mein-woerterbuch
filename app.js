@@ -1,11 +1,12 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v2.6 Core App
-   Bulletin Ticker + Auto Day/Night + Density + Global Podcast
+   MEIN WÖRTERBUCH (A1–B1) — v2.7 Core App
+   iOS PWA Audio Recovery + Sentence Echo Compare + Reload
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
 const PAGE_SIZE = 50;
 const DAILY_GOAL = 15;
+const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 const THEME_META_COLORS = {
   forest: "#1a5840",
@@ -42,7 +43,7 @@ const INFO_GUIDES = {
       ["👈 / 👉", "Nach <strong>rechts</strong> wischen = ✅ Kann ich · nach <strong>links</strong> = 🔁 Noch mal."],
       ["⚡ / 🎧", "<strong>Auto-Ton</strong> (⚡) liest automatisch vor · <strong>Hör-Modus</strong> (🎧) versteckt Text."],
       ["🔀 / ▶️", "<strong>Mischen</strong> (🔀) oder <strong>Auto-Lautlesen</strong> (▶️) mit Nachsprechpause."],
-      ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> 🎤 aufnehmen → 🗣️ eigene Stimme → 🔁 Katja & dich vergleichen!"],
+      ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> Erst 🔊 (Wort) oder 💬 (Satz) antippen → 🎤 aufnehmen → 🔁 vergleichen!"],
       ["🌱🌿🌸🌳", "<strong>Smart SRS:</strong> Automatische Lernstufen (0 → 1 → 3 → 7 Tage) für deinen 5-Min-Mix."],
     ],
   },
@@ -97,12 +98,18 @@ const state = {
 
 const audioPlayer = new Audio();
 const podcastPlayer = new Audio();
+audioPlayer.playsInline = true;
+podcastPlayer.playsInline = true;
 const preloadCache = new Map();
 let activeAudioBtn = null;
+let audioPlaySeq = 0;
+let podcastPlaySeq = 0;
+let audioSessionPrimed = false;
 
 // Echo-Studio State
 let mediaRecorder = null, recStream = null, recChunks = [], recMimeType = "";
 let recAutoStopTimer = null, lastEchoUrl = null, isRecording = false;
+let lastEchoTarget = "word"; // "word" | "ex"
 
 // Bulletin Broadcast State
 let bulletinTimer = null;
@@ -225,7 +232,6 @@ function renderBulletin(text, level = "info", loop = false) {
   bulletinTrack.style.setProperty("--ticker-dur", `${dur.toFixed(1)}s`);
   bulletinTrack.className = `bulletin-track ${loop ? "" : "once"}`;
   bulletinTrack.textContent = text;
-  // Restart CSS animation cleanly
   bulletinTrack.style.animation = "none";
   void bulletinTrack.offsetWidth;
   bulletinTrack.style.animation = "";
@@ -270,9 +276,71 @@ bulletinBar.addEventListener("click", () => {
 });
 
 /* =========================================================
-   2. TACTILE MICRO-SFX & HAPTICS
+   2. iOS PWA AUDIO UNLOCK + TACTILE MICRO-SFX & HAPTICS
    ========================================================= */
 let sfxCtx = null;
+
+function ensureSfxContext() {
+  if (!sfxCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) sfxCtx = new Ctx();
+  }
+  return sfxCtx;
+}
+
+function primeSilentMedia(el) {
+  if (!el || !el.paused) return;
+  try {
+    const prevSrc = el.getAttribute("src");
+    if (prevSrc && prevSrc !== SILENT_WAV) return;
+    el.muted = true;
+    el.src = SILENT_WAV;
+    const p = el.play();
+    if (p && p.then) {
+      p.then(() => {
+        el.pause();
+        el.muted = false;
+        el.removeAttribute("src");
+        el.load();
+      }).catch(() => {
+        el.muted = false;
+      });
+    } else {
+      el.muted = false;
+    }
+  } catch (_) {
+    el.muted = false;
+  }
+}
+
+function unlockAudioSession(fromGesture = false) {
+  try {
+    const ctx = ensureSfxContext();
+    if (ctx && ctx.state !== "running") {
+      ctx.resume().catch(() => {});
+    }
+    if (fromGesture && !audioSessionPrimed) {
+      audioSessionPrimed = true;
+      primeSilentMedia(audioPlayer);
+      primeSilentMedia(podcastPlayer);
+    }
+  } catch (_) {}
+}
+
+document.addEventListener("touchstart", () => unlockAudioSession(true), { capture: true, passive: true });
+document.addEventListener("pointerdown", () => unlockAudioSession(true), { capture: true, passive: true });
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    audioSessionPrimed = false;
+    if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+  }
+});
+
+window.addEventListener("pageshow", () => {
+  audioSessionPrimed = false;
+  if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+});
 
 function haptic(pattern = 12) {
   try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
@@ -281,38 +349,47 @@ function haptic(pattern = 12) {
 function playSfx(type) {
   if (!state.sfx) return;
   try {
-    if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (sfxCtx.state === "suspended") sfxCtx.resume();
-    const t = sfxCtx.currentTime;
-    const tone = (f1, f2, start, dur, wave = "sine", vol = 0.06) => {
-      const osc = sfxCtx.createOscillator();
-      const gain = sfxCtx.createGain();
-      osc.type = wave;
-      osc.frequency.setValueAtTime(f1, start);
-      if (f2) osc.frequency.exponentialRampToValueAtTime(f2, start + dur);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(vol, start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-      osc.connect(gain); gain.connect(sfxCtx.destination);
-      osc.start(start); osc.stop(start + dur + 0.02);
+    const ctx = ensureSfxContext();
+    if (!ctx) return;
+
+    const trigger = () => {
+      const t = ctx.currentTime;
+      const tone = (f1, f2, start, dur, wave = "sine", vol = 0.06) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f1, start);
+        if (f2) osc.frequency.exponentialRampToValueAtTime(f2, start + dur);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start + dur + 0.02);
+      };
+
+      if (type === "tap") tone(520, 640, t, 0.045, "sine", 0.045);
+      else if (type === "swipeGood") { tone(523.25, 659.25, t, 0.08, "triangle", 0.06); tone(659.25, 783.99, t + 0.06, 0.1, "sine", 0.06); }
+      else if (type === "swipeAgain") tone(320, 250, t, 0.09, "triangle", 0.055);
+      else if (type === "correct") { tone(587.33, null, t, 0.09, "triangle", 0.07); tone(880, null, t + 0.07, 0.15, "sine", 0.07); }
+      else if (type === "wrong") tone(220, 165, t, 0.14, "triangle", 0.07);
+      else if (type === "water") { tone(360, 780, t, 0.11, "sine", 0.065); tone(540, 960, t + 0.09, 0.1, "sine", 0.045); }
+      else if (type === "plant") { tone(440, null, t, 0.09, "triangle", 0.06); tone(554.37, null, t + 0.07, 0.13, "triangle", 0.06); }
+      else if (type === "meow") { tone(620, 920, t, 0.08, "sine", 0.06); tone(920, 560, t + 0.08, 0.13, "sine", 0.05); }
+      else if (type === "boop") { tone(740, 980, t, 0.06, "sine", 0.045); tone(980, 1180, t + 0.06, 0.08, "sine", 0.04); }
+      else if (type === "yarn") tone(310, 420, t, 0.05, "triangle", 0.04);
+      else if (type === "ribbit") { tone(260, 440, t, 0.06, "square", 0.03); tone(290, 480, t + 0.09, 0.08, "square", 0.03); }
+      else if (type === "sweep") { tone(420, 240, t, 0.07, "triangle", 0.05); tone(500, 760, t + 0.07, 0.09, "sine", 0.05); }
+      else if (type === "star") { tone(880, 1318, t, 0.12, "sine", 0.075); tone(1318, 1760, t + 0.1, 0.18, "sine", 0.065); }
+      else if (type === "fanfare") {
+        tone(523.25, null, t, 0.12, "triangle", 0.075); tone(659.25, null, t + 0.09, 0.12, "triangle", 0.075);
+        tone(783.99, null, t + 0.18, 0.14, "triangle", 0.075); tone(1046.5, null, t + 0.27, 0.28, "sine", 0.085);
+      }
     };
 
-    if (type === "tap") tone(520, 640, t, 0.045, "sine", 0.04);
-    else if (type === "swipeGood") { tone(523.25, 659.25, t, 0.08, "triangle", 0.06); tone(659.25, 783.99, t + 0.06, 0.1, "sine", 0.06); }
-    else if (type === "swipeAgain") tone(320, 250, t, 0.09, "triangle", 0.055);
-    else if (type === "correct") { tone(587.33, null, t, 0.09, "triangle", 0.07); tone(880, null, t + 0.07, 0.15, "sine", 0.07); }
-    else if (type === "wrong") tone(220, 165, t, 0.14, "triangle", 0.07);
-    else if (type === "water") { tone(360, 780, t, 0.11, "sine", 0.065); tone(540, 960, t + 0.09, 0.1, "sine", 0.045); }
-    else if (type === "plant") { tone(440, null, t, 0.09, "triangle", 0.06); tone(554.37, null, t + 0.07, 0.13, "triangle", 0.06); }
-    else if (type === "meow") { tone(620, 920, t, 0.08, "sine", 0.06); tone(920, 560, t + 0.08, 0.13, "sine", 0.05); }
-    else if (type === "boop") { tone(740, 980, t, 0.06, "sine", 0.045); tone(980, 1180, t + 0.06, 0.08, "sine", 0.04); }
-    else if (type === "yarn") tone(310, 420, t, 0.05, "triangle", 0.04);
-    else if (type === "ribbit") { tone(260, 440, t, 0.06, "square", 0.03); tone(290, 480, t + 0.09, 0.08, "square", 0.03); }
-    else if (type === "sweep") { tone(420, 240, t, 0.07, "triangle", 0.05); tone(500, 760, t + 0.07, 0.09, "sine", 0.05); }
-    else if (type === "star") { tone(880, 1318, t, 0.12, "sine", 0.075); tone(1318, 1760, t + 0.1, 0.18, "sine", 0.065); }
-    else if (type === "fanfare") {
-      tone(523.25, null, t, 0.12, "triangle", 0.075); tone(659.25, null, t + 0.09, 0.12, "triangle", 0.075);
-      tone(783.99, null, t + 0.18, 0.14, "triangle", 0.075); tone(1046.5, null, t + 0.27, 0.28, "sine", 0.085);
+    if (ctx.state !== "running") {
+      ctx.resume().then(trigger).catch(() => {});
+    } else {
+      trigger();
     }
   } catch (_) {}
 }
@@ -420,7 +497,6 @@ function applyAppearance() {
   document.documentElement.setAttribute("data-font", state.font);
   themeColorMeta.setAttribute("content", THEME_META_COLORS[eff] || "#1a5840");
 
-  // 3-Way Top Icon: 🌗 Auto | 🌙 Night | ☀️ Day
   themeToggleBtn.textContent = state.themeMode === "auto" ? "🌗" : state.themeMode === "night" ? "🌙" : "☀️";
 
   document.querySelectorAll("#themeSeg .theme-swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.themeMode));
@@ -430,7 +506,6 @@ function applyAppearance() {
   document.querySelectorAll("#sfxSeg .seg-btn").forEach((b) => b.classList.toggle("active", (b.dataset.sfx === "on") === state.sfx));
 }
 
-// Re-check Auto phone clock every 60 seconds!
 setInterval(() => {
   if (state.themeMode === "auto") applyAppearance();
 }, 60000);
@@ -682,14 +757,14 @@ function highlightInExample(item) {
 }
 
 /* =========================================================
-   5. AUDIO ENGINE & iOS-FIXED ECHO-STUDIO
+   5. AUDIO ENGINE & iOS-FIXED ECHO-STUDIO (WORD + SENTENCE)
    ========================================================= */
 function preloadAudio(relPath) {
   if (!relPath || preloadCache.has(relPath)) return;
   try {
-    const a = new Audio(); a.preload = "auto"; a.src = `./${relPath}`; a.load();
-    preloadCache.set(relPath, a);
-    if (preloadCache.size > 16) preloadCache.delete(preloadCache.keys().next().value);
+    preloadCache.set(relPath, true);
+    if (preloadCache.size > 20) preloadCache.delete(preloadCache.keys().next().value);
+    fetch(`./${relPath}`, { cache: "force-cache" }).catch(() => {});
   } catch (_) {}
 }
 
@@ -707,24 +782,29 @@ audioPlayer.addEventListener("ended", clearPlayingBtn);
 audioPlayer.addEventListener("error", clearPlayingBtn);
 
 function stopAudio() {
-  audioPlayer.pause(); clearPlayingBtn();
+  audioPlaySeq++;
+  audioPlayer.pause();
+  clearPlayingBtn();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
 function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
   return new Promise((resolve) => {
+    const seq = playerEl === audioPlayer ? ++audioPlaySeq : ++podcastPlaySeq;
+    const isStale = () => seq !== (playerEl === audioPlayer ? audioPlaySeq : podcastPlaySeq);
+
     if (playerEl === audioPlayer) clearPlayingBtn();
     playerEl.pause();
+    playerEl.muted = false;
     if (btnEl) { activeAudioBtn = btnEl; btnEl.classList.add("playing"); }
 
-    const finish = (ok) => {
+    const cleanup = () => {
       playerEl.removeEventListener("ended", onEnd);
       playerEl.removeEventListener("error", onErr);
-      if (playerEl === audioPlayer) clearPlayingBtn();
-      resolve(ok);
+      if (playerEl === audioPlayer && activeAudioBtn === btnEl) clearPlayingBtn();
     };
-    const onEnd = () => finish(true);
-    const onErr = () => finish(false);
+    const onEnd = () => { cleanup(); resolve(isStale() ? "aborted" : "ok"); };
+    const onErr = () => { cleanup(); resolve(isStale() ? "aborted" : "error"); };
 
     playerEl.addEventListener("ended", onEnd);
     playerEl.addEventListener("error", onErr);
@@ -733,14 +813,20 @@ function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
     playerEl.currentTime = 0;
     playerEl.playbackRate = isEcho ? 1.0 : (state.slowMode ? 0.8 : 1.0);
     const p = playerEl.play();
-    if (p && p.catch) p.catch(() => onErr());
+    if (p && p.catch) {
+      p.catch((err) => {
+        cleanup();
+        resolve(err && err.name === "AbortError" ? "aborted" : "error");
+      });
+    }
   });
 }
 
 async function playAudioFile(relPath, fallbackText, btnEl = null) {
+  unlockAudioSession(false);
   if (!relPath) { await new Promise((r) => fallbackSpeak(fallbackText, r)); return; }
-  const ok = await playOnElement(audioPlayer, `./${relPath}`, false, btnEl);
-  if (!ok) await new Promise((r) => fallbackSpeak(fallbackText, r));
+  const status = await playOnElement(audioPlayer, `./${relPath}`, false, btnEl);
+  if (status === "error") await new Promise((r) => fallbackSpeak(fallbackText, r));
 }
 
 function fallbackSpeak(text, done) {
@@ -766,6 +852,7 @@ function resetEchoState() {
   if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
   if (lastEchoUrl) { URL.revokeObjectURL(lastEchoUrl); lastEchoUrl = null; }
   isRecording = false;
+  lastEchoTarget = "word";
   cardRecordBtn.classList.remove("recording"); cardRecordBtn.textContent = "🎤";
   echoPlaySelfBtn.classList.add("hidden"); echoReplayBtn.classList.add("hidden"); echoStatusEl.classList.add("hidden");
 }
@@ -773,22 +860,34 @@ function resetEchoState() {
 async function playSelfVoice() {
   if (!lastEchoUrl) return;
   pausePodcastIfRunning();
+  unlockAudioSession(false);
   echoStatusEl.classList.remove("hidden"); echoStatusEl.textContent = "🗣️ Deine Stimme…";
-  const ok = await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
-  echoStatusEl.textContent = ok ? "✨ Tippe 🔁 für Katja → Du!" : "⚠️ Aufnahme zu leise — probier nochmal!";
+  const status = await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
+  const label = lastEchoTarget === "ex" ? "Katja (Satz)" : "Katja (Wort)";
+  if (status === "ok") echoStatusEl.textContent = `✨ Tippe 🔁 für ${label} → Du!`;
+  else if (status === "error") echoStatusEl.textContent = "⚠️ Aufnahme zu leise — probier nochmal!";
 }
 
 async function playEchoComparison() {
   if (!lastEchoUrl || !state.deck.length) return;
   pausePodcastIfRunning();
+  unlockAudioSession(false);
   const item = state.deck[state.cardIdx];
-  echoStatusEl.classList.remove("hidden"); echoStatusEl.textContent = "🎧 1. Katja…";
-  await playAudioFile(item.aw, item.w, cardPlayWordBtn);
+  const useSentence = lastEchoTarget === "ex" && Boolean(item.ex);
+  echoStatusEl.classList.remove("hidden");
+  echoStatusEl.textContent = useSentence ? "🎧 1. Katja (Satz)…" : "🎧 1. Katja (Wort)…";
+
+  if (useSentence) {
+    await playAudioFile(item.aex, item.ex, cardPlayExBtn);
+  } else {
+    await playAudioFile(item.aw, item.w, cardPlayWordBtn);
+  }
+
   await wait(240);
   if (!lastEchoUrl) return;
   echoStatusEl.textContent = "🗣️ 2. Du!";
   await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
-  echoStatusEl.textContent = "✨ Vergleich fertig!";
+  echoStatusEl.textContent = useSentence ? "✨ Satz-Vergleich fertig!" : "✨ Wort-Vergleich fertig!";
 }
 
 async function toggleEchoRecording() {
@@ -812,19 +911,25 @@ async function toggleEchoRecording() {
       const finalMime = mediaRecorder.mimeType || recMimeType || "audio/mp4";
       if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
       cardRecordBtn.classList.remove("recording"); cardRecordBtn.textContent = "🎤";
+      audioSessionPrimed = false;
+      if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
 
       if (recChunks.length > 0) {
         if (lastEchoUrl) URL.revokeObjectURL(lastEchoUrl);
         lastEchoUrl = URL.createObjectURL(new Blob(recChunks, { type: finalMime }));
         echoPlaySelfBtn.classList.remove("hidden"); echoReplayBtn.classList.remove("hidden");
-        echoStatusEl.classList.remove("hidden"); echoStatusEl.textContent = "✅ Tippe 🗣️ oder 🔁";
+        echoStatusEl.classList.remove("hidden");
+        echoStatusEl.textContent = lastEchoTarget === "ex" ? "✅ Satz aufgenommen! 🗣️ / 🔁" : "✅ Wort aufgenommen! 🗣️ / 🔁";
         playSelfVoice();
-      } else echoStatusEl.textContent = "⚠️ Zu kurz gesprochen!";
+      } else {
+        echoStatusEl.textContent = "⚠️ Zu kurz gesprochen!";
+      }
     };
 
     isRecording = true; mediaRecorder.start(200); haptic(15);
     cardRecordBtn.classList.add("recording"); cardRecordBtn.textContent = "⏹️";
-    echoStatusEl.classList.remove("hidden"); echoStatusEl.textContent = "🎙️ Sprich jetzt! (Tippe ⏹️ zum Stoppen)";
+    echoStatusEl.classList.remove("hidden");
+    echoStatusEl.textContent = lastEchoTarget === "ex" ? "🎙️ Satz sprechen! (⏹️ Stopp)" : "🎙️ Wort sprechen! (⏹️ Stopp)";
     recAutoStopTimer = setTimeout(() => { if (isRecording && mediaRecorder) mediaRecorder.stop(); }, 6000);
   } catch (_) { showToast("🎤 Bitte erlaube kurz den Mikrofon-Zugriff!"); }
 }
@@ -840,6 +945,7 @@ function pausePodcastIfRunning() {
 
 function stopPodcast() {
   state.podcastRunning = false; state.podcastPaused = false; state.podcastRunId++;
+  podcastPlaySeq++;
   podcastPlayer.pause();
   podcastBar.classList.add("hidden");
   topPodcastBtn.classList.remove("active");
@@ -917,8 +1023,8 @@ async function runPodcastLoop(myRun) {
     if (nextItem) preloadAudio(nextItem.aw);
 
     if (item.aw) {
-      const ok = await playOnElement(podcastPlayer, `./${item.aw}`, false, null);
-      if (!ok && myRun === state.podcastRunId) await new Promise((r) => fallbackSpeak(item.w, r));
+      const status = await playOnElement(podcastPlayer, `./${item.aw}`, false, null);
+      if (status === "error" && myRun === state.podcastRunId) await new Promise((r) => fallbackSpeak(item.w, r));
     } else await new Promise((r) => fallbackSpeak(item.w, r));
 
     if (myRun !== state.podcastRunId) break;
@@ -1391,7 +1497,6 @@ closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidde
 document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap");
-    // Tapping ANY bottom icon cleanly exits Garden Fullscreen!
     if (window.exitGardenFullscreen) window.exitGardenFullscreen();
     stopAutoShadow();
     resetEchoState();
@@ -1482,7 +1587,6 @@ speedToggleBtn.addEventListener("click", () => {
   showToast(state.slowMode ? "🐢 Tempo 0.8×" : "🐇 Tempo 1.0×");
 });
 
-// 3-Way Top Theme Toggle: ☀️ Day -> 🌙 Night -> 🌗 Auto (Phone Clock)!
 themeToggleBtn.addEventListener("click", () => {
   playSfx("tap");
   if (state.themeMode === "auto") {
@@ -1612,8 +1716,21 @@ blindToggleBtn.addEventListener("click", () => { playSfx("tap"); state.blindMode
 shuffleBtn.addEventListener("click", () => { playSfx("tap"); buildPracticeDeck(true); showToast("🔀 Karten gemischt!"); });
 autoShadowBtn.addEventListener("click", () => { if (state.shadowRunning) stopAutoShadow(); else startAutoShadow(); });
 
-cardPlayWordBtn.addEventListener("click", (e) => { if (state.deck.length) playAudioFile(state.deck[state.cardIdx].aw, state.deck[state.cardIdx].w, e.currentTarget); });
-cardPlayExBtn.addEventListener("click", (e) => { if (state.deck.length) playAudioFile(state.deck[state.cardIdx].aex, state.deck[state.cardIdx].ex, e.currentTarget); });
+cardPlayWordBtn.addEventListener("click", (e) => {
+  if (!state.deck.length) return;
+  lastEchoTarget = "word";
+  if (lastEchoUrl) echoStatusEl.textContent = "✅ Bereit · 🔁 vergleicht Wort";
+  playAudioFile(state.deck[state.cardIdx].aw, state.deck[state.cardIdx].w, e.currentTarget);
+});
+
+cardPlayExBtn.addEventListener("click", (e) => {
+  if (!state.deck.length) return;
+  const item = state.deck[state.cardIdx];
+  if (item.ex) lastEchoTarget = "ex";
+  if (lastEchoUrl) echoStatusEl.textContent = "✅ Bereit · 🔁 vergleicht Satz";
+  playAudioFile(item.aex, item.ex, e.currentTarget);
+});
+
 cardRecordBtn.addEventListener("click", toggleEchoRecording);
 echoPlaySelfBtn.addEventListener("click", playSelfVoice);
 echoReplayBtn.addEventListener("click", playEchoComparison);
@@ -1647,6 +1764,22 @@ document.getElementById("importProgressBtn").addEventListener("click", () => {
     playSfx("fanfare"); showToast("✅ Backup geladen!");
   } catch (_) { showToast("❌ Ungültiger Backup-Text."); }
 });
+
+const reloadAppBtn = document.getElementById("reloadAppBtn");
+if (reloadAppBtn) {
+  reloadAppBtn.addEventListener("click", async () => {
+    playSfx("tap");
+    showToast("🔄 App wird neu geladen…");
+    try {
+      await Promise.allSettled(
+        ["./index.html", "./app.css", "./app.js", "./garden_art.js", "./garden.js", "./vocab.json"].map((u) =>
+          fetch(u, { cache: "reload" })
+        )
+      );
+    } catch (_) {}
+    window.location.reload();
+  });
+}
 
 document.getElementById("resetProgressBtn").addEventListener("click", () => {
   if (confirm("Wirklich deinen gesamten Lernstand & Garten zurücksetzen?")) {
