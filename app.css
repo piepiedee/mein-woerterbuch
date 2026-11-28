@@ -664,19 +664,19 @@ body.safari-doc-scroll .bottom-nav {
 .wc-ex { font-size: var(--fs-ex); color: var(--ink-2); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); line-height: 1.44; }
 .wc-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 
-/* Right-Hand / Left-Hand Thumb Placement */
+/* Right-Hand / Left-Hand Thumb Placement (mirrors button order + edge!) */
 html[data-hand="right"] .wc-actions.handed-actions,
-html[data-hand="right"] .spot-actions.handed-actions {
+html[data-hand="right"] .spot-actions.handed-actions,
+html[data-hand="right"] .card-audio-row.handed-actions {
   flex-direction: row-reverse;
+  justify-content: flex-start;
 }
 html[data-hand="right"] .wc-actions.handed-actions .status-dot {
   margin-left: 0;
   margin-right: auto;
 }
-html[data-hand="right"] .card-audio-row.handed-actions {
-  justify-content: flex-end;
-}
 html[data-hand="left"] .card-audio-row.handed-actions {
+  flex-direction: row;
   justify-content: flex-start;
 }
 

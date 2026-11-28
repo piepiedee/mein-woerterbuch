@@ -1201,7 +1201,7 @@
 
       ${diary.length ? `<div class="cat-diary-box"><div class="cat-diary-title">📖 Heute erlebt</div>${diary.slice(0, 3).map((d) => `<div>• ${window.WB.escapeHtml(d)}</div>`).join("")}</div>` : ""}
 
-      <div class="wc-actions" style="flex-wrap:wrap;margin-top:4px;">
+      <div class="wc-actions handed-actions" style="flex-wrap:wrap;margin-top:4px;">
         <button class="audio-btn primary" id="feedCatBtn" ${cs.feedsToday >= 3 ? "disabled" : ""}>${cs.feedsToday >= 3 ? "✨ 3/3" : `🐟 Füttern (${g.food})`}</button>
         <button class="audio-btn ico-only" id="petCatBtn" aria-label="Streicheln">🖐️</button>
         <button class="audio-btn ico-only" id="swapCatBtn" aria-label="Ins Haus">🏠</button>
