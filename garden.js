@@ -1,7 +1,7 @@
 /* =========================================================
-   GARDEN.JS — v2.6 Living Utility-AI World + Bulletin + Fullscreen
-   Continuous Cat Needs | 10 Personalities | Real Goal Steering
-   Physical Rolling Yarn | Cat Friendships & Diary | Shy Wildlife
+   GARDEN.JS — v3.1 Learn-Core Games + Seasonal Living World
+   Spelling/Sentence Mistake Diffing | Cloze Variants
+   Max 3 Bubbles | Plant Callouts | Grounded Hops & Safe Bounds
    ========================================================= */
 (function () {
   const G = window.GART;
@@ -10,39 +10,33 @@
   const gCtx = gardenCanvas.getContext("2d");
   gCtx.imageSmoothingEnabled = false;
 
-  // Header Pills & Action Icons
+  // Garden UI Elements
   const heartCountPill = document.getElementById("heartCountPill");
   const foodCountPill = document.getElementById("foodCountPill");
   const seedCountPill = document.getElementById("seedCountPill");
   const waterCountPill = document.getElementById("waterCountPill");
   const harmonyPill = document.getElementById("harmonyPill");
   const gardenWeatherPill = document.getElementById("gardenWeatherPill");
+  const gardenSeasonPill = document.getElementById("gardenSeasonPill");
   const panHintPill = document.getElementById("panHintPill");
   const exitFullscreenBtn = document.getElementById("exitFullscreenBtn");
 
-  const topGamesBtn = document.getElementById("topGamesBtn");
-  const gamesGiftDot = document.getElementById("gamesGiftDot");
   const openCatRosterBtn = document.getElementById("openCatRosterBtn");
   const activeCatsBadge = document.getElementById("activeCatsBadge");
-  const openAchieveBtn = document.getElementById("openAchieveBtn");
   const weatherToggleBtn = document.getElementById("weatherToggleBtn");
   const cleanAllMessBtn = document.getElementById("cleanAllMessBtn");
   const messCountBadge = document.getElementById("messCountBadge");
   const gardenFullscreenBtn = document.getElementById("gardenFullscreenBtn");
   const gardenPanel = document.getElementById("gardenPanel");
 
-  // Modals
-  const gamesSheetModal = document.getElementById("gamesSheetModal");
-  const closeGamesSheetBtn = document.getElementById("closeGamesSheetBtn");
-  const gameUnitRow = document.getElementById("gameUnitRow");
   const catRosterModal = document.getElementById("catRosterModal");
   const closeCatRosterBtn = document.getElementById("closeCatRosterBtn");
   const catRosterTitle = document.getElementById("catRosterTitle");
   const catRosterBody = document.getElementById("catRosterBody");
-  const achieveModal = document.getElementById("achieveModal");
-  const closeAchieveBtn = document.getElementById("closeAchieveBtn");
-  const achieveBody = document.getElementById("achieveBody");
 
+  // Tab 3 Spiele Elements
+  const gamePosRow = document.getElementById("gamePosRow");
+  const gameUnitRow = document.getElementById("gameUnitRow");
   const gameModal = document.getElementById("gameModal");
   const gameModalTitle = document.getElementById("gameModalTitle");
   const gameModalProg = document.getElementById("gameModalProg");
@@ -59,16 +53,19 @@
 
   let selectedPlotKey = null;
   let selectedCatId = null;
-  let gameLevelFilter = "ALL";
-  let gameUnitFilter = "ALL";
   let gameUnitOpen = false;
+  let gamePosOpen = false;
   let gTime = 0;
   let boopCooldown = 0;
   let lastHarmony = 100;
+  let rainbowT = 0;
+  let nextPlantCalloutT = 6.5;
 
   const catActors = {};
   const yarnBalls = [];
   const particles = [];
+  const plantBubbles = [];
+  const soapBubbles = [];
 
   const clouds = [
     { x: 30, y: 12, w: 38, speed: 3.1 },
@@ -105,10 +102,16 @@
   const frog = { hop: 0, hopV: 0, ducking: false };
   const bunny = { active: false, x: 270, y: 182, tx: 270, ty: 182, facing: 1, mode: "nibble", timer: 4 };
   const hedgehog = { active: false, x: 430, y: 226, vx: -7, facing: -1, curled: false, curlT: 0 };
+  const duck = { active: false, x: 66, y: 152, tx: 88, ty: 194, facing: 1, timer: 3 };
+  const fox = { active: false, x: 180, y: 102, tx: 460, ty: 104, facing: 1, mode: "walk", timer: 5 };
+  const postmanBird = { active: false, x: -20, y: 58, tx: 260, ty: 72, facing: 1, perched: false, timer: 18, rewardReady: true };
+  const ladybug = { x: 240, y: 215, vx: 4.5, vy: 1.5 };
+
   let shootingStar = null;
   let nextStarTimer = 7;
 
   function getGarden() { return window.WB.state.progress.garden; }
+  function getMaxCats() { return Math.max(1, Math.min(10, window.WB.state.maxCats || 5)); }
 
   /* =========================================================
      1. SQUARE-PIXEL CANVAS & PANORAMIC CAMERA
@@ -117,7 +120,6 @@
     const rect = gardenViewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const aspect = rect.width / rect.height;
-    // Lower clamp (140) keeps tall portrait phones 100% square-pixel crisp!
     viewW = Math.max(140, Math.min(G.WORLD_W, Math.round(G.WORLD_H * aspect)));
     if (gardenCanvas.width !== viewW * 2 || gardenCanvas.height !== G.WORLD_H * 2) {
       gardenCanvas.width = viewW * 2;
@@ -136,7 +138,65 @@
   window.addEventListener("resize", syncCanvasResolution);
 
   /* =========================================================
-     2. DAILY LIFECYCLE, HARMONY, FRIENDSHIPS & DIARY
+     2. SAFE GROUND CLAMPING, GROUNDED HOP & MAX-3 BUBBLES
+     ========================================================= */
+  function clampCatPosition(x, y, mode) {
+    const minX = mode === "watch" ? 142 : G.MEADOW_X + 10;
+    const maxX = 616;
+    const minY = G.MEADOW_Y + 14;
+    const maxY = G.WORLD_H - 12;
+    return {
+      x: Math.max(minX, Math.min(maxX, x)),
+      y: Math.max(minY, Math.min(maxY, y)),
+    };
+  }
+
+  function hopActor(actor, power = 44) {
+    if (!actor || actor.hopY > 1) return;
+    actor.hopV = Math.min(48, power);
+  }
+
+  function countActiveBubbles() {
+    let n = plantBubbles.length;
+    for (const id of Object.keys(catActors)) {
+      if (catActors[id] && catActors[id].bubbleT > 0 && catActors[id].bubble) n++;
+    }
+    return n;
+  }
+
+  function evictOldestBubbleIfFull() {
+    if (countActiveBubbles() < 3) return;
+    if (plantBubbles.length > 0) { plantBubbles.shift(); return; }
+    let oldestId = null, lowestT = Infinity;
+    for (const [id, a] of Object.entries(catActors)) {
+      if (a && a.bubbleT > 0 && a.bubbleT < lowestT) { lowestT = a.bubbleT; oldestId = id; }
+    }
+    if (oldestId) { catActors[oldestId].bubbleT = 0; catActors[oldestId].bubble = ""; }
+  }
+
+  function sayQuietly(actor, text, force = false) {
+    if (!force && (actor.bubbleCd > 0 || countActiveBubbles() >= 3)) return;
+    if (force) evictOldestBubbleIfFull();
+    actor.bubble = text;
+    actor.bubbleT = 2.6;
+    actor.bubbleCd = force ? 8 : 16 + Math.random() * 8;
+  }
+
+  function spawnPlantBubble(col, row, wordObj) {
+    if (countActiveBubbles() >= 3 || !wordObj) return;
+    const { art, head } = window.WB.parseGermanWord(wordObj);
+    const shortTxt = (art ? `${art} ${head}` : head).slice(0, 18);
+    plantBubbles.push({
+      x: G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2,
+      y: G.MEADOW_Y + row * G.CELL_H + G.CELL_H - 7,
+      text: shortTxt,
+      wordObj,
+      life: 3.4,
+    });
+  }
+
+  /* =========================================================
+     3. DAILY LIFECYCLE, HARMONY, FRIENDSHIPS & DIARY
      ========================================================= */
   function ensureCatState(catId) {
     const g = getGarden();
@@ -258,26 +318,12 @@
       x: G.MEADOW_X + 40 + Math.random() * (G.COLS * G.CELL_W - 80),
       y: G.MEADOW_Y + 34 + Math.random() * (G.ROWS * G.CELL_H - 56),
       facing: Math.random() < 0.5 ? 1 : -1,
-      mode: "sit",
-      phase: "act",
-      goal: null,
-      toyKey: null,
+      mode: "sit", phase: "act", goal: null, toyKey: null,
       timer: 4 + Math.random() * 5,
-      hunger: baseHunger,
-      energy: 50 + Math.random() * 42,
-      fun: 45 + Math.random() * 40,
-      hopY: 0, hopV: 0,
-      blinkT: 2 + Math.random() * 4,
-      bubble: "", bubbleT: 0,
-      bubbleCd: 4 + Math.random() * 8,
+      hunger: baseHunger, energy: 50 + Math.random() * 42, fun: 45 + Math.random() * 40,
+      hopY: 0, hopV: 0, blinkT: 2 + Math.random() * 4,
+      bubble: "", bubbleT: 0, bubbleCd: 4 + Math.random() * 8,
     };
-  }
-
-  function sayQuietly(actor, text, force = false) {
-    if (!force && actor.bubbleCd > 0) return;
-    actor.bubble = text;
-    actor.bubbleT = 2.6;
-    actor.bubbleCd = force ? 8 : 16 + Math.random() * 8;
   }
 
   function syncDailyGardenLifecycle() {
@@ -325,6 +371,12 @@
     }
     if (leavingNames.length > 0) window.WB.showToast(`😿 ${leavingNames.join(", ")} schmollt beim Nachbarn!`, "danger");
 
+    const cap = getMaxCats();
+    if (g.activeCats.length > cap) {
+      g.activeCats = g.activeCats.slice(0, cap);
+      changed = true;
+    }
+
     for (const catId of g.activeCats || []) {
       if (!catActors[catId]) catActors[catId] = createCatActor(catId);
     }
@@ -345,19 +397,20 @@
     seedCountPill.textContent = `🌱 ${g.seeds}`;
     waterCountPill.textContent = `💧 ${g.water}`;
     harmonyPill.textContent = `✨ ${lastHarmony}%`;
-    activeCatsBadge.textContent = `${g.activeCats.length}/${G.MAX_FIELD_CATS}`;
+    activeCatsBadge.textContent = `${g.activeCats.length}/${getMaxCats()}`;
 
-    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight());
+    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode || "auto", new Date(window.WB.nowMs()));
     gardenWeatherPill.textContent = env.label;
+    if (gardenSeasonPill) gardenSeasonPill.textContent = env.seasonLabel;
 
     const messCount = (g.messes || []).length;
     messCountBadge.textContent = String(messCount);
     cleanAllMessBtn.classList.toggle("hidden", messCount === 0);
 
-    const hasUnclaimed = ["cloze", "gender", "listen", "sentence"].some((k) => !window.WB.hasClaimedDailyGame(k));
-    gamesGiftDot.classList.toggle("hidden", !hasUnclaimed);
-
-    for (const [k, elId] of [["cloze", "badgeCloze"], ["gender", "badgeGender"], ["listen", "badgeListen"], ["sentence", "badgeSentence"]]) {
+    for (const [k, elId] of [
+      ["cloze", "badgeCloze"], ["gender", "badgeGender"],
+      ["listen", "badgeListen"], ["sentence", "badgeSentence"], ["spell", "badgeSpell"],
+    ]) {
       const el = document.getElementById(elId);
       if (!el) continue;
       const claimed = window.WB.hasClaimedDailyGame(k);
@@ -365,7 +418,10 @@
       el.classList.toggle("claimed", claimed);
     }
 
-    // Broadcast Cat Reminders smoothly through the 📢 Header Bulletin Marquee!
+    for (const plot of Object.values(g.plots || {})) {
+      plot.isThirsty = Boolean(plot.isPlant && plot.isFlower && plot.wordId && window.WB.isWordDue(plot.wordId));
+    }
+
     const cranky = [], hungry = [], left = [];
     for (const id of g.unlockedCats || []) {
       const info = G.CAT_CATALOG.find((c) => c.id === id);
@@ -384,18 +440,20 @@
     } else if (cranky.length > 0) {
       window.WB.setPersistentBulletin(`😾 ${cranky.join(", ")}: „Ich bin grantig! Wenn du mich nicht bald fütterst, ziehe ich aus!“`, "danger");
     } else if (hungry.length > 0) {
-      window.WB.setPersistentBulletin(`🐾 Miau! ${hungry.join(", ")} wartet heute im Garten auf 🐟 Futter!`, "alert");
+      window.WB.setPersistentBulletin(`🐾 Miau! ${hungry.join(", ")} wartet im Garten auf 🐟 Futter!`, "alert");
     } else {
       window.WB.setPersistentBulletin("", "info");
     }
 
     const dayStatusEl = document.getElementById("cheatDayStatus");
     if (dayStatusEl) dayStatusEl.textContent = g.dayOffset > 0 ? `Simuliert: +${g.dayOffset} Tag(e)` : "Tag: Heute";
+    const seasonBtn = document.getElementById("cheatCycleSeason");
+    if (seasonBtn) seasonBtn.textContent = g.seasonMode && g.seasonMode !== "auto" ? `🍂 Saison: ${env.seasonLabel}` : "🍂 Saison: Auto";
   }
   window.refreshGardenHud = refreshGardenHud;
 
   /* =========================================================
-     3. UTILITY-AI PLANNER (SMOOTH STEERING, PERSONALITIES, CALM PACING)
+     4. UTILITY-AI PLANNER + WILDLIFE + PLANT CALLOUTS
      ========================================================= */
   function findPlotsOfType(type) {
     const g = getGarden();
@@ -414,7 +472,7 @@
     for (const [key, plot] of Object.entries(g.plots || {})) {
       if (!plot.isPlant || plot.stage < 2) continue;
       const [c, r] = key.split(",").map(Number);
-      out.push({ key, plot, cx: G.MEADOW_X + c * G.CELL_W + G.CELL_W / 2, by: G.MEADOW_Y + r * G.CELL_H + G.CELL_H - 7 });
+      out.push({ key, col: c, row: r, plot, cx: G.MEADOW_X + c * G.CELL_W + G.CELL_W / 2, by: G.MEADOW_Y + r * G.CELL_H + G.CELL_H - 7 });
     }
     return out;
   }
@@ -431,17 +489,13 @@
     const cs = ensureCatState(catId);
     const trait = info.traitKey;
     const mood = getCatMood(catId).key;
-    const isNight = env.phase === "night";
+    const isDark = env.phase === "night" || env.phase === "twilight";
 
     if (env.raining) {
       return {
-        type: "porch_rest",
-        tx: 538 + Math.random() * 72,
-        ty: 184 + Math.random() * 44,
-        actMode: actor.energy < 55 ? "sleep" : "sit",
-        holdTime: 14 + Math.random() * 10,
-        speed: 28,
-        diary: "Hat sich vor dem Regen auf der Veranda versteckt",
+        type: "porch_rest", tx: 538 + Math.random() * 72, ty: 184 + Math.random() * 44,
+        actMode: actor.energy < 55 ? "sleep" : "sit", holdTime: 14 + Math.random() * 10, speed: 28,
+        diary: "Hat sich auf der Veranda untergestellt",
       };
     }
 
@@ -449,18 +503,13 @@
     if (bowls.length > 0 && (g.bowlFood || 0) > 0 && cs.feedsToday < 3 && (actor.hunger < 65 || trait === "foodie")) {
       const b = bowls[0];
       return {
-        type: "eat_bowl",
-        tx: b.cx + (Math.random() < 0.5 ? -10 : 10),
-        ty: b.by + 2,
-        actMode: "eat",
-        holdTime: 5.5,
-        speed: 25,
-        diary: "Hat aus dem Futternapf gefressen",
+        type: "eat_bowl", tx: Math.max(G.MEADOW_X + 12, b.cx + (Math.random() < 0.5 ? -10 : 10)),
+        ty: b.by + 2, actMode: "eat", holdTime: 5.5, speed: 25, diary: "Hat aus dem Futternapf gefressen",
       };
     }
 
     const candidates = [];
-    const wantsSleep = actor.energy < 34 || (trait === "nocturnal" && !isNight && actor.energy < 68);
+    const wantsSleep = actor.energy < 34 || (trait === "nocturnal" && !isDark && actor.energy < 68);
 
     if (wantsSleep || Math.random() < 0.28) {
       const sleepW = wantsSleep ? 85 : 22;
@@ -478,6 +527,13 @@
           goal: { type: "nap_box", tx: freeBox.cx, ty: freeBox.by - 4, toyKey: freeBox.key, actMode: "in_box", holdTime: 15 + Math.random() * 10, speed: 17, diary: "Hat sich gemütlich im Karton versteckt" },
         });
       }
+      const freeCushion = findPlotsOfType("cushion").find((cu) => !isToyTaken(cu.key, catId));
+      if (freeCushion) {
+        candidates.push({
+          w: sleepW + (trait === "cuddly" ? 46 : 24),
+          goal: { type: "nap_cushion", tx: freeCushion.cx, ty: freeCushion.by - 2, toyKey: freeCushion.key, actMode: "sleep", holdTime: 16 + Math.random() * 10, speed: 16, diary: "Hat auf dem Kuschelbett geschlummert" },
+        });
+      }
       const porchX = 562 + (Math.random() < 0.5 ? -10 : 10);
       candidates.push({
         w: sleepW + (trait === "foodie" || trait === "dreamer" ? 26 : 12),
@@ -488,16 +544,16 @@
         const ch = cherries[0];
         candidates.push({
           w: sleepW + (trait === "nature" ? 44 : 10),
-          goal: { type: "nap_cherry", tx: ch.cx + 12, ty: ch.by + 3, actMode: "sleep", holdTime: 15 + Math.random() * 10, speed: 15, diary: "Hat unter dem Kirschbaum ein Nickerchen gemacht" },
+          goal: { type: "nap_cherry", tx: Math.min(608, ch.cx + 12), ty: Math.min(G.WORLD_H - 14, ch.by + 3), actMode: "sleep", holdTime: 15 + Math.random() * 10, speed: 15, diary: "Hat unter dem Kirschbaum ein Nickerchen gemacht" },
         });
       }
-      if (isNight) {
+      if (isDark) {
         const lanterns = findPlotsOfType("lantern");
         if (lanterns.length > 0) {
           const lt = lanterns[0];
           candidates.push({
             w: 50 + (trait === "nocturnal" ? 45 : 15),
-            goal: { type: "lantern_sit", tx: lt.cx + 14, ty: lt.by + 2, actMode: "sit", holdTime: 14 + Math.random() * 8, speed: 17, diary: "Hat im warmen Laternenlicht geschnurrt" },
+            goal: { type: "lantern_sit", tx: Math.min(608, lt.cx + 14), ty: lt.by + 2, actMode: "sit", holdTime: 14 + Math.random() * 8, speed: 17, diary: "Hat im warmen Laternenlicht geschnurrt" },
           });
         }
       }
@@ -511,11 +567,19 @@
           goal: { type: "play_yarn", tx: yb.x, ty: yb.y + 2, yarnKey: yb.key, actMode: "play", holdTime: 4.5, speed: 22, diary: "Hat das Wollknäuel über die Wiese gekickt" },
         });
       }
+      const fountains = findPlotsOfType("fountain");
+      if (fountains.length > 0) {
+        const fn = fountains[0];
+        candidates.push({
+          w: 28 + (trait === "curious" ? 30 : 0),
+          goal: { type: "drink_fountain", tx: Math.max(G.MEADOW_X + 12, fn.cx - 12), ty: fn.by + 2, forceFacing: 1, actMode: "eat", holdTime: 6, speed: 17, diary: "Hat am Trinkbrunnen geplanscht" },
+        });
+      }
       candidates.push({
-        w: 28 + (trait === "hunter" ? 55 : 0) + (trait === "nocturnal" && isNight ? 20 : 0),
-        goal: { type: "watch_koi", tx: 146, ty: 136 + Math.random() * 76, forceFacing: -1, actMode: "watch", holdTime: 13 + Math.random() * 9, speed: 17, diary: "Hat die Koi-Fische im Teich beobachtet" },
+        w: 28 + (trait === "hunter" ? 55 : 0) + (trait === "nocturnal" && isDark ? 20 : 0),
+        goal: { type: "watch_koi", tx: 146, ty: 136 + Math.random() * 76, forceFacing: -1, actMode: "watch", holdTime: 13 + Math.random() * 9, speed: 17, diary: "Hat die Koi & Enten im Teich beobachtet" },
       });
-      if (!isNight && butterflies.length > 0) {
+      if (!isDark && butterflies.length > 0) {
         const bf = butterflies[Math.floor(Math.random() * butterflies.length)];
         candidates.push({
           w: 24 + (trait === "hunter" ? 42 : trait === "playful" ? 26 : 0),
@@ -527,7 +591,7 @@
         const fl = flowers[Math.floor(Math.random() * flowers.length)];
         candidates.push({
           w: 28 + (trait === "curious" || trait === "nature" ? 42 : 0),
-          goal: { type: "sniff_flower", tx: fl.cx + (Math.random() < 0.5 ? -14 : 14), ty: fl.by + 3, wordId: fl.plot.wordId, actMode: "sit", holdTime: 11 + Math.random() * 7, speed: 15, diary: "Hat an einer blühenden Wort-Blume geschnuppert" },
+          goal: { type: "sniff_flower", tx: Math.max(G.MEADOW_X + 12, fl.cx + (Math.random() < 0.5 ? -14 : 14)), ty: Math.min(G.WORLD_H - 14, fl.by + 3), wordId: fl.plot.wordId, actMode: "sit", holdTime: 11 + Math.random() * 7, speed: 15, diary: "Hat an einer blühenden Wort-Blume geschnuppert" },
         });
       }
       const others = (g.activeCats || []).filter((id) => id !== catId && catActors[id] && catActors[id].mode !== "in_box" && catActors[id].mode !== "on_tree");
@@ -537,7 +601,7 @@
         const fPts = (g.friendships && g.friendships[pairKey(catId, targetId)]) || 0;
         candidates.push({
           w: 24 + (trait === "social" ? 48 : 0) + fPts * 9,
-          goal: { type: "visit_cat", tx: oAct.x + (oAct.x > actor.x ? -18 : 18), ty: oAct.y, targetId, actMode: "sit", holdTime: 10 + Math.random() * 6, speed: 17 },
+          goal: { type: "visit_cat", tx: Math.max(G.MEADOW_X + 14, Math.min(608, oAct.x + (oAct.x > actor.x ? -18 : 18))), ty: oAct.y, targetId, actMode: "sit", holdTime: 10 + Math.random() * 6, speed: 17 },
         });
       }
       const benches = findPlotsOfType("bench");
@@ -545,7 +609,7 @@
         const bn = benches[0];
         candidates.push({
           w: 22 + (trait === "dreamer" ? 42 : 0),
-          goal: { type: "groom_bench", tx: bn.cx, ty: bn.by + 4, actMode: "groom", holdTime: 12 + Math.random() * 8, speed: 15, diary: "Hat sich gemütlich an der Holzbank geputzt" },
+          goal: { type: "groom_bench", tx: bn.cx, ty: Math.min(G.WORLD_H - 14, bn.by + 4), actMode: "groom", holdTime: 12 + Math.random() * 8, speed: 15, diary: "Hat sich an der Holzbank geputzt" },
         });
       }
     }
@@ -557,8 +621,7 @@
         tx: G.MEADOW_X + 24 + Math.random() * (G.COLS * G.CELL_W - 48),
         ty: G.MEADOW_Y + 24 + Math.random() * (G.ROWS * G.CELL_H - 42),
         actMode: Math.random() < 0.55 ? "groom" : "sit",
-        holdTime: 11 + Math.random() * 10,
-        speed: 14,
+        holdTime: 11 + Math.random() * 10, speed: 14,
       },
     });
 
@@ -572,6 +635,7 @@
   }
 
   function spawnSparklesAt(wx, wy, sym = "✨", count = 5) {
+    if (particles.length > 36) particles.splice(0, count);
     for (let i = 0; i < count; i++) {
       particles.push({
         x: wx + (Math.random() - 0.5) * 18,
@@ -583,8 +647,20 @@
     }
   }
 
+  function spawnSoapBubblesAt(wx, wy, count = 3) {
+    if (soapBubbles.length > 12) return;
+    for (let i = 0; i < count; i++) {
+      soapBubbles.push({
+        x: wx + (Math.random() - 0.5) * 20, y: wy - 6,
+        vx: (Math.random() - 0.5) * 12, vy: -14 - Math.random() * 10,
+        r: 2 + Math.floor(Math.random() * 2.5), life: 3.5 + Math.random() * 2,
+      });
+    }
+  }
+
   function updateWorld(dt, env) {
     const g = getGarden();
+    const isDark = env.phase === "night" || env.phase === "twilight";
 
     if (Math.abs(camVel) > 0.5) {
       camX += camVel * dt;
@@ -593,6 +669,8 @@
       if (camX < 0) { camX = 0; camVel = 0; }
       if (camX > maxCam) { camX = maxCam; camVel = 0; }
     }
+
+    if (rainbowT > 0) rainbowT = Math.max(0, rainbowT - dt);
 
     for (const cl of clouds) cl.x = (cl.x + cl.speed * dt) % (G.WORLD_W + 60);
     for (const bd of skyBirds) bd.x = (bd.x + bd.speed * dt) % (G.WORLD_W + 40);
@@ -610,6 +688,19 @@
       if (df.timer <= 0) { df.tx = 24 + Math.random() * 98; df.ty = 122 + Math.random() * 96; df.timer = 1.8 + Math.random() * 2.5; }
       df.x += (df.tx - df.x) * Math.min(1, dt * 3.5);
       df.y += (df.ty - df.y) * Math.min(1, dt * 3.5);
+    }
+
+    ladybug.x += ladybug.vx * dt;
+    ladybug.y += ladybug.vy * dt;
+    if (ladybug.x < G.MEADOW_X + 16 || ladybug.x > 500) ladybug.vx *= -1;
+    if (ladybug.y < G.MEADOW_Y + 18 || ladybug.y > G.WORLD_H - 16) ladybug.vy *= -1;
+
+    for (let i = soapBubbles.length - 1; i >= 0; i--) {
+      const sb = soapBubbles[i];
+      sb.x += (sb.vx + Math.sin(gTime * 3 + i) * 5) * dt;
+      sb.y += sb.vy * dt;
+      sb.life -= dt;
+      if (sb.life <= 0 || sb.y < 14) soapBubbles.splice(i, 1);
     }
 
     for (const yb of yarnBalls) {
@@ -634,7 +725,63 @@
       return a && a.mode === "watch" && a.x < 165 && Math.abs(a.y - 140) < 35;
     });
 
-    if (env.phase === "night") {
+    const hasDucks = Boolean(window.WB.state.progress.achievements && window.WB.state.progress.achievements.garden_lover)
+      || ((env.season === "spring" || env.season === "summer") && !env.raining);
+    duck.active = hasDucks;
+    if (duck.active && !isDark) {
+      const dx = duck.tx - duck.x, dy = duck.ty - duck.y, dist = Math.hypot(dx, dy);
+      if (dist > 3) {
+        duck.x += (dx / dist) * 11 * dt; duck.y += (dy / dist) * 8 * dt;
+        duck.facing = dx >= 0 ? 1 : -1;
+      } else {
+        duck.timer -= dt;
+        if (duck.timer <= 0) {
+          duck.tx = 32 + Math.random() * 82; duck.ty = 136 + Math.random() * 76;
+          duck.timer = 2.5 + Math.random() * 3.5;
+        }
+      }
+    }
+
+    fox.active = (env.season === "autumn" || env.phase === "twilight") && !env.raining;
+    if (fox.active) {
+      const dx = fox.tx - fox.x, dy = fox.ty - fox.y, dist = Math.hypot(dx, dy);
+      if (dist > 4) {
+        fox.mode = "walk"; fox.x += (dx / dist) * 18 * dt; fox.y += (dy / dist) * 8 * dt;
+        fox.facing = dx >= 0 ? 1 : -1;
+      } else {
+        fox.mode = "sit"; fox.timer -= dt;
+        if (fox.timer <= 0) {
+          fox.tx = G.MEADOW_X + 30 + Math.random() * 320;
+          fox.ty = G.MEADOW_Y + 14 + Math.random() * 14;
+          fox.timer = 5 + Math.random() * 6;
+        }
+      }
+    }
+
+    if (!isDark && !env.raining) {
+      if (!postmanBird.active) {
+        postmanBird.timer -= dt;
+        if (postmanBird.timer <= 0) {
+          postmanBird.active = true; postmanBird.perched = false;
+          postmanBird.x = -12; postmanBird.y = 48; postmanBird.facing = 1;
+          postmanBird.tx = 220 + Math.random() * 200; postmanBird.ty = 72;
+          postmanBird.rewardReady = true; postmanBird.timer = 7.5;
+        }
+      } else if (!postmanBird.perched) {
+        const dx = postmanBird.tx - postmanBird.x, dy = postmanBird.ty - postmanBird.y, dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          postmanBird.x += (dx / dist) * 58 * dt; postmanBird.y += (dy / dist) * 28 * dt;
+          postmanBird.facing = dx >= 0 ? 1 : -1;
+        } else if (postmanBird.tx > G.WORLD_W) {
+          postmanBird.active = false; postmanBird.timer = 24 + Math.random() * 18;
+        } else { postmanBird.perched = true; postmanBird.timer = 6.5; }
+      } else {
+        postmanBird.timer -= dt;
+        if (postmanBird.timer <= 0) { postmanBird.perched = false; postmanBird.tx = G.WORLD_W + 24; postmanBird.ty = 40; }
+      }
+    } else postmanBird.active = false;
+
+    if (isDark) {
       if (shootingStar) {
         shootingStar.x += shootingStar.vx * dt; shootingStar.y += shootingStar.vy * dt; shootingStar.life -= dt;
         if (shootingStar.life <= 0 || shootingStar.x > viewW + 30) shootingStar = null;
@@ -667,8 +814,9 @@
         bunny.mode = "nibble"; bunny.timer -= dt;
         if (bunny.timer <= 0) {
           const targetFl = flowers[Math.floor(Math.random() * flowers.length)];
-          bunny.tx = targetFl.cx + (Math.random() < 0.5 ? -14 : 14);
-          bunny.ty = targetFl.by + 3; bunny.mode = "hop"; bunny.timer = 6 + Math.random() * 6;
+          bunny.tx = Math.max(G.MEADOW_X + 14, targetFl.cx + (Math.random() < 0.5 ? -14 : 14));
+          bunny.ty = Math.min(G.WORLD_H - 14, targetFl.by + 3);
+          bunny.mode = "hop"; bunny.timer = 6 + Math.random() * 6;
         }
       }
     }
@@ -683,13 +831,28 @@
       }
     }
 
+    for (let i = plantBubbles.length - 1; i >= 0; i--) {
+      plantBubbles[i].life -= dt;
+      if (plantBubbles[i].life <= 0) plantBubbles.splice(i, 1);
+    }
+    nextPlantCalloutT -= dt;
+    if (nextPlantCalloutT <= 0) {
+      nextPlantCalloutT = 7.5 + Math.random() * 5;
+      const wordFlowers = flowers.filter((f) => f.plot.wordId);
+      if (wordFlowers.length > 0 && countActiveBubbles() < 3) {
+        const pick = wordFlowers[Math.floor(Math.random() * wordFlowers.length)];
+        const wObj = window.WB.state.vocab.find((v) => v.id === pick.plot.wordId);
+        if (wObj) spawnPlantBubble(pick.col, pick.row, wObj);
+      }
+    }
+
     for (const catId of g.activeCats || []) {
       const a = catActors[catId];
       const info = G.CAT_CATALOG.find((c) => c.id === catId);
       if (!a || !info) continue;
       const cs = ensureCatState(catId);
 
-      if (a.hopY > 0 || a.hopV !== 0) { a.hopY += a.hopV * dt; a.hopV -= 180 * dt; if (a.hopY <= 0) { a.hopY = 0; a.hopV = 0; } }
+      if (a.hopY > 0 || a.hopV !== 0) { a.hopY += a.hopV * dt; a.hopV -= 210 * dt; if (a.hopY <= 0) { a.hopY = 0; a.hopV = 0; } }
       a.blinkT -= dt; if (a.blinkT < -0.15) a.blinkT = 2.6 + Math.random() * 4.5;
       if (a.bubbleT > 0) a.bubbleT -= dt;
       if (a.bubbleCd > 0) a.bubbleCd -= dt;
@@ -741,7 +904,8 @@
               const ang = Math.random() * Math.PI * 2;
               yb.vx = Math.cos(ang) * (58 + Math.random() * 35);
               yb.vy = Math.sin(ang) * (42 + Math.random() * 25);
-              a.hopV = 54; window.WB.playSfx("yarn"); sayQuietly(a, "🧶 Fang!");
+              hopActor(a, 42); window.WB.playSfx("yarn"); sayQuietly(a, "🧶 Fang!");
+              if (lastHarmony >= 80) spawnSoapBubblesAt(a.x, a.y - 6, 2);
             }
           } else if (a.goal.type === "sniff_flower" && a.goal.wordId) {
             const wObj = window.WB.state.vocab.find((v) => v.id === a.goal.wordId);
@@ -763,6 +927,8 @@
           a.mode = "walk";
           const sp = a.goal.speed || 16;
           a.x += (dx / dist) * sp * dt; a.y += (dy / dist) * sp * dt;
+          const clamped = clampCatPosition(a.x, a.y, a.goal.type === "watch_koi" ? "watch" : "walk");
+          a.x = clamped.x; a.y = clamped.y;
           a.facing = dx >= 0 ? 1 : -1;
         }
       } else {
@@ -807,7 +973,7 @@
       syncCanvasResolution();
       gTime += dt;
       const g = getGarden();
-      const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight());
+      const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode || "auto", new Date(window.WB.nowMs()));
       updateWorld(dt, env);
 
       G.drawScenicFrame(gCtx, viewW, camX, gTime, env, {
@@ -815,14 +981,17 @@
         achievements: window.WB.state.progress.achievements, selectedPlotKey, selectedCatId,
         catActors, getCatMood, clouds, skyBirds, butterflies,
         dragonflies: lastHarmony >= 65 ? dragonflies : [],
-        sakuraPetals, particles, yarnBalls, frog, bunny, hedgehog, shootingStar, harmony: lastHarmony,
+        sakuraPetals, particles, yarnBalls, frog, bunny, hedgehog,
+        duck, fox, postmanBird, ladybug,
+        plantBubbles, soapBubbles, rainbowT,
+        shootingStar, harmony: lastHarmony,
       });
     }
     requestAnimationFrame(gardenLoop);
   }
 
   /* =========================================================
-     4. 1-THUMB PANORAMIC DRAG, TAP & FIXED FULLSCREEN
+     5. 1-THUMB PANORAMIC DRAG, TAP & FIXED FULLSCREEN
      ========================================================= */
   let ptrDown = false, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
 
@@ -873,6 +1042,26 @@
       return;
     }
 
+    for (const pb of plantBubbles) {
+      if (Math.hypot(lx - pb.x, ly - (pb.y - 28)) < 26 && pb.wordObj) {
+        window.WB.pausePodcastIfRunning();
+        window.WB.playAudioFile(pb.wordObj.aw, pb.wordObj.w);
+        spawnSparklesAt(pb.x, pb.y - 16, "🔊", 3);
+        return;
+      }
+    }
+
+    if (postmanBird.active && Math.hypot(lx - postmanBird.x, ly - postmanBird.y) < 22) {
+      if (postmanBird.rewardReady) {
+        postmanBird.rewardReady = false;
+        window.WB.addGardenReward(1, 1, 0, 0);
+        spawnSparklesAt(postmanBird.x, postmanBird.y, "💌", 6);
+        window.WB.playSfx("fanfare");
+        window.WB.showToast("📬 Postbote bringt +1 🌱 & +1 💧!");
+      }
+      return;
+    }
+
     for (let i = 0; i < (g.messes || []).length; i++) {
       const m = g.messes[i];
       if (Math.hypot(lx - m.x, ly - m.y) < 18) {
@@ -890,6 +1079,7 @@
         const ang = Math.random() * Math.PI * 2;
         yb.vx = Math.cos(ang) * 85; yb.vy = Math.sin(ang) * 58;
         window.WB.playSfx("yarn"); spawnSparklesAt(yb.x, yb.y - 4, "🧶", 3);
+        spawnSoapBubblesAt(yb.x, yb.y - 6, 2);
         return;
       }
     }
@@ -900,13 +1090,19 @@
         selectedCatId = catId; selectedPlotKey = null;
         const mood = getCatMood(catId).key;
         a.fun = Math.min(100, a.fun + 16);
-        if (a.mode !== "in_box" && a.mode !== "on_tree") a.hopV = mood === "ecstatic" ? 80 : 52;
+        if (a.mode !== "in_box" && a.mode !== "on_tree") hopActor(a, mood === "ecstatic" ? 46 : 36);
         sayQuietly(a, mood === "cranky" ? "Fütter mich! 😾" : mood === "ecstatic" ? "Schnurr! ♥✨" : "Miau! ♥", true);
         window.WB.playSfx("meow"); window.WB.haptic(14);
         spawnSparklesAt(a.x, a.y - 8, mood === "cranky" ? "💢" : "♥", 5);
         if (!isFS) renderCatInspectPanel(catId);
         return;
       }
+    }
+
+    if (duck.active && Math.hypot(lx - duck.x, ly - duck.y) < 20) {
+      window.WB.playSfx("quack"); spawnSparklesAt(duck.x, duck.y - 8, "🦆", 4);
+      window.WB.showToast("🦆 Quak! Die Entenfamilie paddelt fröhlich!");
+      return;
     }
 
     if (hedgehog.active && Math.hypot(lx - hedgehog.x, ly - hedgehog.y) < 18) {
@@ -917,7 +1113,8 @@
     }
 
     if (!frog.ducking && Math.hypot(lx - 34, ly - 132) < 22) {
-      frog.hopV = 92; window.WB.playSfx("ribbit"); spawnSparklesAt(34, 126, "💧", 5);
+      if (frog.hop <= 1) frog.hopV = 68;
+      window.WB.playSfx("ribbit"); spawnSparklesAt(34, 126, "💧", 5);
       window.WB.showToast("🐸 Quak! Der Teich-Frosch grüßt!");
       return;
     }
@@ -930,7 +1127,7 @@
 
       const mochiAct = catActors.mochi;
       if (mochiAct && mochiAct.energy > 35 && mochiAct.mode !== "in_box" && mochiAct.mode !== "on_tree") {
-        mochiAct.goal = { type: "follow_tap", tx: Math.max(G.MEADOW_X + 16, Math.min(500, lx + 16)), ty: ly, actMode: "sit", holdTime: 8, speed: 20 };
+        mochiAct.goal = { type: "follow_tap", tx: Math.max(G.MEADOW_X + 16, Math.min(500, lx + 16)), ty: Math.max(G.MEADOW_Y + 14, Math.min(G.WORLD_H - 14, ly)), actMode: "sit", holdTime: 8, speed: 20 };
         mochiAct.phase = "travel";
       }
       if (!isFS) renderGardenPanel(col, row);
@@ -957,7 +1154,7 @@
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") window.exitGardenFullscreen(); });
 
   /* =========================================================
-     5. CAT & GARDEN CONTEXT PANELS
+     6. CAT & GARDEN CONTEXT PANELS + ROSTER
      ========================================================= */
   function closeGardenPanel() { selectedPlotKey = null; selectedCatId = null; gardenPanel.classList.add("hidden"); }
 
@@ -1011,11 +1208,11 @@
 
     gardenPanel.querySelector("#feedCatBtn").addEventListener("click", () => {
       if (cs.feedsToday >= 3) return;
-      if (g.food < 1) { window.WB.playSfx("wrong"); window.WB.showToast("🐟 Kein Futter! Spiele 🎮 oben im Header!"); return; }
+      if (g.food < 1) { window.WB.playSfx("wrong"); window.WB.showToast("🐟 Kein Futter! Spiele in Tab 3 (🎮)!"); return; }
       g.food -= 1; cs.feedsToday += 1; cs.lastFedDate = window.WB.todayKey(); cs.feedsDate = window.WB.todayKey(); cs.leftGarden = false;
       a.hunger = Math.min(100, a.hunger + 35); a.fun = Math.min(100, a.fun + 15);
       logCatDiary(catId, `🐟 Leckeren Fisch bekommen (${cs.feedsToday}/3)`);
-      a.hopV = 75; sayQuietly(a, cs.feedsToday >= 3 ? "YUMMY!! ✨♥" : "Lecker! ♥", true);
+      hopActor(a, 46); sayQuietly(a, cs.feedsToday >= 3 ? "YUMMY!! ✨♥" : "Lecker! ♥", true);
       spawnSparklesAt(a.x, a.y - 10, cs.feedsToday >= 3 ? "✨" : "♥", 7);
 
       if (cs.feedsToday === 3) { g.seeds += 1; window.WB.playSfx("fanfare"); window.WB.showToast(`✨ ${info.name} (3/3) schenkt dir +1 🌱!`); }
@@ -1025,8 +1222,9 @@
 
     gardenPanel.querySelector("#petCatBtn").addEventListener("click", () => {
       a.fun = Math.min(100, a.fun + 14);
-      if (a.mode !== "in_box" && a.mode !== "on_tree") a.hopV = cs.feedsToday >= 3 ? 85 : 52;
+      if (a.mode !== "in_box" && a.mode !== "on_tree") hopActor(a, cs.feedsToday >= 3 ? 44 : 34);
       sayQuietly(a, "Schnurr~ ♥", true); spawnSparklesAt(a.x, a.y - 8, "♥", 5);
+      spawnSoapBubblesAt(a.x, a.y - 10, 2);
       window.WB.playSfx("meow"); window.WB.haptic(12); renderCatInspectPanel(catId);
     });
 
@@ -1070,6 +1268,7 @@
           const wordObj = cat.isPlant ? pickWordForPlant(cat.levelPref) : null;
           g.plots[key] = { type: cat.type, isPlant: cat.isPlant, isFlower: cat.isFlower, stage: cat.isPlant ? 1 : 2, wordId: wordObj ? wordObj.id : null, plantedAt: window.WB.nowMs() };
           syncYarnBalls(); window.WB.saveProgress(); refreshGardenHud();
+          if (Object.keys(g.plots).length >= 8) window.WB.unlockAchievement("garden_lover");
           window.WB.playSfx("plant"); window.WB.haptic(14);
           spawnSparklesAt(G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2, G.MEADOW_Y + row * G.CELL_H + 16, cat.ico, 6);
           renderGardenPanel(col, row);
@@ -1084,7 +1283,7 @@
     let timerBadge = "";
     if (cat.isFlower && plot.plantedAt) {
       const remHrs = Math.max(1, Math.ceil((G.FLOWER_TTL_MS - (window.WB.nowMs() - plot.plantedAt)) / 3600000));
-      timerBadge = `<span class="flower-timer-pill">⏳ ${remHrs}h</span>`;
+      timerBadge = `<span class="flower-timer-pill">⏳ ${remHrs}h${plot.isThirsty ? " · 💧 Durstig" : ""}</span>`;
     }
 
     if (plot.isPlant && wordObj) {
@@ -1105,15 +1304,15 @@
       const exBtn = gardenPanel.querySelector("#gpPlayEx");
       if (exBtn) exBtn.addEventListener("click", (e) => { window.WB.pausePodcastIfRunning(); window.WB.playAudioFile(wordObj.aex, wordObj.ex, e.currentTarget); });
       gardenPanel.querySelector("#gpWaterBtn").addEventListener("click", () => {
-        if (g.water < 1) { window.WB.playSfx("wrong"); window.WB.showToast("💧 Kein Wasser! Spiele 🎮!"); return; }
-        g.water -= 1; const bloomedNow = plot.stage < 2; plot.stage = 2;
+        if (g.water < 1) { window.WB.playSfx("wrong"); window.WB.showToast("💧 Kein Wasser! Spiele in Tab 3 (🎮)!"); return; }
+        g.water -= 1; const bloomedNow = plot.stage < 2; plot.stage = 2; plot.isThirsty = false;
         window.WB.saveProgress(); refreshGardenHud(); window.WB.playSfx(bloomedNow ? "fanfare" : "water");
         const fx = G.MEADOW_X + col * G.CELL_W + G.CELL_W / 2, fy = G.MEADOW_Y + row * G.CELL_H + G.CELL_H - 7;
         spawnSparklesAt(fx, fy - 14, bloomedNow ? "🌸" : "💧", 7);
         for (const id of ["mimi", "zimt"]) {
           const a = catActors[id];
           if (a && a.energy > 35 && a.mode !== "in_box" && a.mode !== "on_tree") {
-            a.goal = { type: "sniff_flower", tx: fx + 14, ty: fy + 2, wordId: wordObj.id, actMode: "sit", holdTime: 10, speed: 18 };
+            a.goal = { type: "sniff_flower", tx: Math.max(G.MEADOW_X + 14, fx + 14), ty: Math.min(G.WORLD_H - 14, fy + 2), wordId: wordObj.id, actMode: "sit", holdTime: 10, speed: 18 };
             a.phase = "travel";
           }
         }
@@ -1143,9 +1342,11 @@
     } else {
       const notes = {
         box: "📦 Neugierige Katzen laufen her und verstecken sich darin!",
-        yarn: "🧶 Tippe das rote Wollknäuel direkt an — oder lass Söckchen es über die Wiese kicken!",
+        yarn: "🧶 Tippe das rote Wollknäuel direkt an — oder lass Söckchen es kicken!",
         cattree: "🌳 Müde Katzen klettern bis ganz nach oben zum Schlafen!",
-        lantern: "🏮 Leuchtet bei Sonnenuntergang & Nacht warm golden!",
+        cushion: "🛏️ Kuscheliges Samtbett für entspannte Nickerchen!",
+        fountain: "🌊 Frisches fließendes Wasser lockt neugierige Katzen an!",
+        lantern: "🏮 Leuchtet bei Dämmerung & Nacht warm golden!",
         birdbath: "⛲ Kleine Vögel baden hier (wird mit Artikel-Ass golden!)",
         bench: "🪑 Hier putzen und träumen die Katzen besonders gern.",
         mushroom: "🍄 Kleine Glückspilze.",
@@ -1162,21 +1363,11 @@
     }
   }
 
-  /* =========================================================
-     6. POP-UP SHEETS: GLOBAL 🎮 GAMES, 🐾 KATZEN-HAUS, 🏆 ACHIEVEMENTS
-     ========================================================= */
-  topGamesBtn.addEventListener("click", () => {
-    window.WB.playSfx("tap");
-    window.exitGardenFullscreen();
-    refreshGardenHud();
-    gamesSheetModal.classList.remove("hidden");
-  });
-  closeGamesSheetBtn.addEventListener("click", () => gamesSheetModal.classList.add("hidden"));
-
   function openCatRosterModal() {
     window.WB.playSfx("tap");
     const g = getGarden();
-    catRosterTitle.textContent = `🐾 Katzen-Haus (${g.unlockedCats.length}/10 · ${g.activeCats.length}/${G.MAX_FIELD_CATS} aktiv)`;
+    const maxC = getMaxCats();
+    catRosterTitle.textContent = `🐾 Katzen-Haus (${g.unlockedCats.length}/10 · ${g.activeCats.length}/${maxC} aktiv)`;
     catRosterBody.innerHTML = `
       <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">
         Adoption: <strong>${G.CAT_UNLOCK_COST} ❤️</strong> (Du hast: <strong>❤️ ${g.hearts}</strong> · <strong>🐟 ${g.food}</strong>)
@@ -1198,7 +1389,7 @@
       let btnHtml = `<button class="cat-btn" ${g.hearts < G.CAT_UNLOCK_COST ? "disabled" : ""}>Adoptieren</button>`;
       if (sulking) { statusTxt = "😿 Schmollend"; btnHtml = `<button class="cat-btn lure" ${g.food < 1 ? "disabled" : ""}>🐟 Locken (1)</button>`; }
       else if (active) { statusTxt = getCatMood(info.id).label; btnHtml = `<button class="cat-btn secondary">🏠 Ins Haus</button>`; }
-      else if (owned) { statusTxt = "🏠 Im Haus"; btnHtml = `<button class="cat-btn" ${g.activeCats.length >= G.MAX_FIELD_CATS ? "disabled" : ""}>🌻 In Garten</button>`; }
+      else if (owned) { statusTxt = "🏠 Im Haus"; btnHtml = `<button class="cat-btn" ${g.activeCats.length >= maxC ? "disabled" : ""}>🌻 In Garten</button>`; }
 
       card.innerHTML = `<canvas class="cat-preview-canvas" width="54" height="54"></canvas><strong>${info.name}</strong><span class="cat-breed">${info.traitIco} ${info.trait}</span><span class="cat-state">${statusTxt}</span>${btnHtml}`;
       const cnv = card.querySelector("canvas");
@@ -1209,18 +1400,18 @@
         if (!owned) {
           if (g.hearts < G.CAT_UNLOCK_COST) return;
           g.hearts -= G.CAT_UNLOCK_COST; g.unlockedCats.push(info.id); ensureCatState(info.id);
-          if (g.activeCats.length < G.MAX_FIELD_CATS) g.activeCats.push(info.id);
+          if (g.activeCats.length < maxC) g.activeCats.push(info.id);
           window.WB.playSfx("fanfare"); window.WB.launchConfetti();
           window.WB.showToast(`🎉 Willkommen, ${info.name} (${info.trait})! 🐾`);
         } else if (sulking) {
           if (g.food < 1) return;
           g.food -= 1; cs.leftGarden = false; cs.lastFedDate = window.WB.todayKey(); cs.feedsToday = 1; cs.feedsDate = window.WB.todayKey();
-          if (g.activeCats.length < G.MAX_FIELD_CATS && !g.activeCats.includes(info.id)) g.activeCats.push(info.id);
+          if (g.activeCats.length < maxC && !g.activeCats.includes(info.id)) g.activeCats.push(info.id);
           window.WB.playSfx("meow"); window.WB.showToast(`😻 ${info.name} ist zurück!`);
         } else if (active) {
           g.activeCats = g.activeCats.filter((id) => id !== info.id); delete catActors[info.id]; window.WB.playSfx("tap");
         } else {
-          if (g.activeCats.length >= G.MAX_FIELD_CATS) return;
+          if (g.activeCats.length >= maxC) return;
           g.activeCats.push(info.id); window.WB.playSfx("meow");
         }
         window.WB.saveProgress(); syncDailyGardenLifecycle(); openCatRosterModal();
@@ -1232,24 +1423,15 @@
   openCatRosterBtn.addEventListener("click", openCatRosterModal);
   closeCatRosterBtn.addEventListener("click", () => catRosterModal.classList.add("hidden"));
 
-  openAchieveBtn.addEventListener("click", () => {
-    window.WB.playSfx("tap");
-    const unlocked = window.WB.state.progress.achievements || {};
-    achieveBody.innerHTML = `<div class="achieve-list">${window.WB.ACHIEVEMENTS.map((a) => {
-      const done = Boolean(unlocked[a.id]);
-      return `<div class="achieve-item ${done ? "unlocked" : ""}"><span class="ach-ico">${done ? a.ico : "🔒"}</span><div class="ach-body"><strong>${a.title}</strong><span>${a.desc}</span><span class="ach-reward">${done ? "✅ Freigeschaltet · " : "🎁 "}${a.reward}</span></div></div>`;
-    }).join("")}</div>`;
-    achieveModal.classList.remove("hidden");
-  });
-  closeAchieveBtn.addEventListener("click", () => achieveModal.classList.add("hidden"));
-
-  const WEATHER_CYCLE = ["auto", "morning", "day", "sunset", "night", "rain"];
+  const WEATHER_CYCLE = ["auto", "dawn", "morning", "day", "sunset", "twilight", "night", "rain"];
   weatherToggleBtn.addEventListener("click", () => {
     window.WB.playSfx("tap");
     const g = getGarden();
-    g.weatherMode = WEATHER_CYCLE[(WEATHER_CYCLE.indexOf(g.weatherMode || "auto") + 1) % WEATHER_CYCLE.length];
+    const prev = g.weatherMode || "auto";
+    g.weatherMode = WEATHER_CYCLE[(WEATHER_CYCLE.indexOf(prev) + 1) % WEATHER_CYCLE.length];
+    if (prev === "rain" && g.weatherMode !== "rain") rainbowT = 14;
     window.WB.saveProgress(); refreshGardenHud();
-    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight());
+    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode || "auto", new Date(window.WB.nowMs()));
     window.WB.showToast(`${env.label}${g.weatherMode === "auto" ? " (Auto)" : ""}`);
   });
 
@@ -1273,11 +1455,12 @@
 
   document.getElementById("cheatUnlockAllCats").addEventListener("click", () => {
     const g = getGarden();
+    const maxC = getMaxCats();
     for (const c of G.CAT_CATALOG) {
       if (!g.unlockedCats.includes(c.id)) g.unlockedCats.push(c.id);
       const cs = ensureCatState(c.id);
       cs.leftGarden = false; cs.lastFedDate = window.WB.todayKey();
-      if (g.activeCats.length < G.MAX_FIELD_CATS && !g.activeCats.includes(c.id)) g.activeCats.push(c.id);
+      if (g.activeCats.length < maxC && !g.activeCats.includes(c.id)) g.activeCats.push(c.id);
     }
     window.WB.saveProgress(); syncDailyGardenLifecycle(); window.WB.renderStats();
     window.WB.playSfx("fanfare"); window.WB.launchConfetti();
@@ -1286,14 +1469,26 @@
 
   document.getElementById("cheatUnlockAchieve").addEventListener("click", () => {
     for (const a of window.WB.ACHIEVEMENTS) window.WB.state.progress.achievements[a.id] = true;
-    window.WB.saveProgress(); window.WB.renderStats(); window.WB.playSfx("fanfare");
-    window.WB.showToast("🏆 Alle Abzeichen + Goldener Koi & Igel!");
+    window.WB.saveProgress(); window.WB.renderStats(); window.WB.renderAchievements(); window.WB.playSfx("fanfare");
+    window.WB.showToast("🏆 Alle 8 Abzeichen + Enten, Koi & Igel!");
   });
 
   document.getElementById("cheatToggleRain").addEventListener("click", () => {
-    const g = getGarden(); g.weatherMode = g.weatherMode === "rain" ? "auto" : "rain";
+    const g = getGarden();
+    if (g.weatherMode === "rain") { g.weatherMode = "auto"; rainbowT = 14; }
+    else g.weatherMode = "rain";
     window.WB.saveProgress(); refreshGardenHud(); window.WB.playSfx("water");
-    window.WB.showToast(g.weatherMode === "rain" ? "🌧️ Regen aktiviert!" : "☀️ Wetter Auto!");
+    window.WB.showToast(g.weatherMode === "rain" ? "🌧️ Regen aktiviert!" : "🌈 Regenbogen & Auto-Wetter!");
+  });
+
+  const SEASON_CYCLE = ["auto", "spring", "summer", "autumn", "halloween", "winter", "xmas"];
+  document.getElementById("cheatCycleSeason").addEventListener("click", () => {
+    const g = getGarden();
+    const cur = g.seasonMode || "auto";
+    g.seasonMode = SEASON_CYCLE[(SEASON_CYCLE.indexOf(cur) + 1) % SEASON_CYCLE.length];
+    window.WB.saveProgress(); refreshGardenHud(); window.WB.playSfx("tap");
+    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode, new Date(window.WB.nowMs()));
+    window.WB.showToast(`Saison: ${env.seasonLabel}`);
   });
 
   document.getElementById("cheatNextDay").addEventListener("click", () => {
@@ -1303,13 +1498,13 @@
   });
 
   document.getElementById("cheatResetDay").addEventListener("click", () => {
-    const g = getGarden(); g.dayOffset = 0;
+    const g = getGarden(); g.dayOffset = 0; g.seasonMode = "auto";
     window.WB.saveProgress(); syncDailyGardenLifecycle(); window.WB.renderStats(); window.WB.playSfx("tap");
-    window.WB.showToast("🔄 Zeit zurück auf Heute!");
+    window.WB.showToast("🔄 Zeit & Saison zurück auf Heute!");
   });
 
   /* =========================================================
-     8. 4 MINI-GAMES (EINHEIT FILTER + PRELOADED AUDIO + DAILY ❤️🐟)
+     8. TAB 3 (SPIELE): LEARN-CORE MINI-GAMES + SPELLING + RESCUE
      ========================================================= */
   function shuffleArr(arr) {
     const a = [...arr];
@@ -1317,46 +1512,99 @@
     return a;
   }
 
+  function prioritizeFading(list) {
+    return shuffleArr(list).sort((a, b) => {
+      const aDue = window.WB.isWordDue(a.id) || window.WB.state.progress.again[a.id] ? 0 : 1;
+      const bDue = window.WB.isWordDue(b.id) || window.WB.state.progress.again[b.id] ? 0 : 1;
+      return aDue - bDue;
+    });
+  }
+
   function getGamePool() {
-    const vocab = window.WB.state.vocab;
-    const stars = window.WB.state.progress.stars;
-    let pool = vocab;
-    if (gameLevelFilter === "A1" || gameLevelFilter === "A2" || gameLevelFilter === "B1") {
-      let filtered = vocab.filter((v) => v.lvl === gameLevelFilter);
-      if (gameUnitFilter !== "ALL") {
-        const uf = filtered.filter((v) => v.u === gameUnitFilter);
-        if (uf.length >= 4) filtered = uf;
+    const st = window.WB.state;
+    const vocab = st.vocab;
+    const f = st.gameFilter;
+    let pool = vocab.filter((v) => window.WB.matchesPos(v, st.gamePos));
+
+    if (f === "A1" || f === "A2" || f === "B1") {
+      let filtered = pool.filter((v) => v.lvl === f);
+      if (st.gameUnit !== "ALL") {
+        const uf = filtered.filter((v) => v.u === st.gameUnit);
+        if (uf.length >= 3) filtered = uf;
       }
-      if (filtered.length >= 4) pool = filtered;
-    } else if (gameLevelFilter === "STAR") {
-      const st = vocab.filter((v) => stars[v.id]);
-      if (st.length >= 4) pool = st;
+      if (filtered.length >= 3) pool = filtered;
+    } else if (f === "STAR") {
+      const starList = pool.filter((v) => st.progress.stars[v.id]);
+      if (starList.length >= 3) pool = starList;
+    } else if (f === "AGAIN") {
+      const agList = pool.filter((v) => st.progress.again[v.id]);
+      if (agList.length >= 3) pool = agList;
     }
-    return pool;
+    return pool.length >= 3 ? pool : vocab;
   }
 
   function openGameUnits(lvl) {
-    return window.WB.renderUnitStrip(gameUnitRow, lvl, gameUnitFilter, (u) => { gameUnitFilter = u; openGameUnits(lvl); });
+    const st = window.WB.state;
+    return window.WB.renderUnitStrip(gameUnitRow, lvl, st.gameUnit, (u) => {
+      st.gameUnit = u; window.WB.saveProgress(); openGameUnits(lvl);
+    });
   }
+
+  function openGamePos() {
+    const st = window.WB.state;
+    window.WB.renderPosStrip(gamePosRow, st.gamePos, (pos) => {
+      st.gamePos = pos; window.WB.saveProgress(); openGamePos();
+    });
+  }
+
+  window.restoreSavedGameStrips = function () {
+    const st = window.WB.state;
+    if (st.gameFilter === "ALL" && st.gamePos !== "ALL") {
+      gamePosOpen = true;
+      openGamePos();
+      const chip = document.querySelector('#gameLevelRow .chip[data-glvl="ALL"]');
+      if (chip) chip.classList.add("sub-open");
+    } else if (["A1", "A2", "B1"].includes(st.gameFilter) && st.gameUnit !== "ALL") {
+      gameUnitOpen = true;
+      if (openGameUnits(st.gameFilter)) {
+        const chip = document.querySelector(`#gameLevelRow .chip[data-glvl="${st.gameFilter}"]`);
+        if (chip) chip.classList.add("sub-open");
+      }
+    }
+  };
 
   document.querySelectorAll("#gameLevelRow .chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       window.WB.playSfx("tap");
+      const st = window.WB.state;
       const target = chip.dataset.glvl;
       const isLevel = target === "A1" || target === "A2" || target === "B1";
-      const same = isLevel && gameLevelFilter === target;
-      document.querySelectorAll("#gameLevelRow .chip").forEach((c) => { c.classList.toggle("active", c === chip); c.classList.remove("sub-open"); });
-      gameLevelFilter = target;
+      const isAll = target === "ALL";
+      const sameLevel = isLevel && st.gameFilter === target;
+      const sameAll = isAll && st.gameFilter === "ALL";
 
-      if (isLevel) {
-        if (same) gameUnitOpen = !gameUnitOpen;
-        else { gameUnitFilter = "ALL"; gameUnitOpen = true; }
+      document.querySelectorAll("#gameLevelRow .chip").forEach((c) => { c.classList.toggle("active", c === chip); c.classList.remove("sub-open"); });
+      st.gameFilter = target;
+
+      if (isAll) {
+        gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+        gamePosOpen = sameAll ? !gamePosOpen : true;
+        if (gamePosOpen) { openGamePos(); chip.classList.add("sub-open"); }
+        else gamePosRow.classList.add("hidden");
+      } else if (isLevel) {
+        gamePosOpen = false; gamePosRow.classList.add("hidden");
+        if (sameLevel) gameUnitOpen = !gameUnitOpen;
+        else { st.gameUnit = "ALL"; gameUnitOpen = true; }
         if (gameUnitOpen) {
           const has = openGameUnits(target);
           if (has) chip.classList.add("sub-open");
-          else if (same) window.WB.showToast("💡 Noch keine Einheit in vocab.json für " + target);
+          else if (sameLevel) window.WB.showToast("💡 Noch keine Einheit in vocab.json für " + target);
         } else gameUnitRow.classList.add("hidden");
-      } else { gameUnitFilter = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden"); }
+      } else {
+        st.gameUnit = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+        gamePosOpen = false; gamePosRow.classList.add("hidden");
+      }
+      window.WB.saveProgress();
     });
   });
 
@@ -1371,11 +1619,32 @@
     else gameModalCombo.classList.add("hidden");
   }
 
+  function applyLearningOutcome(item, isRight, gameEmoji = "🎮") {
+    const pr = window.WB.state.progress;
+    if (isRight) {
+      pr.known[item.id] = true; delete pr.again[item.id];
+      window.WB.updateSrs(item.id, true);
+      window.WB.recordDailyPractice(item.w, gameEmoji);
+    } else {
+      pr.again[item.id] = true;
+      window.WB.updateSrs(item.id, false);
+      window.WB.recordDailyPractice(item.w, "🔁");
+    }
+  }
+
+  function preloadQuestionPair(curr, next) {
+    if (curr) { window.WB.preloadAudio(curr.aw); if (curr.aex) window.WB.preloadAudio(curr.aex); }
+    if (next) { window.WB.preloadAudio(next.aw); if (next.aex) window.WB.preloadAudio(next.aex); }
+  }
+
   function showGameFinish(gameKey, title, score, total, seedsWon, waterWon, replayFn) {
     gameModalBar.style.width = "100%"; gameModalProg.textContent = "Fertig!";
     window.WB.addGardenReward(seedsWon, waterWon, 0, 0);
     const gotDaily = window.WB.claimDailyGameReward(gameKey);
     if (gameKey === "gender" && score === total && total >= 10) window.WB.unlockAchievement("artikel_ass");
+    if (gameKey === "spell" && score === total && total >= 6) window.WB.unlockAchievement("spell_champ");
+    if (gameKey === "spell") window.WB.recordQuestProgress("spell_words", 1);
+    window.WB.recordQuestProgress("play_game", 1);
 
     window.WB.playSfx("fanfare"); window.WB.haptic([20, 45, 25]);
     if (score >= Math.ceil(total * 0.5)) window.WB.launchConfetti();
@@ -1391,23 +1660,23 @@
           <span class="res-pill water">💧 +${waterWon}</span>
         </div>
         <button class="next-q-btn" id="replayGameBtn">🔄 Nochmal</button>
-        <button class="reveal-btn icon-reveal" id="backGardenBtn" style="margin-top:8px;font-size:0.95rem;">Schließen</button>
+        <button class="reveal-btn icon-reveal" id="backGardenBtn" style="margin-top:8px;font-size:0.95rem;">Zurück zu Spielen</button>
       </div>
     `;
     gameModalBody.querySelector("#replayGameBtn").addEventListener("click", replayFn);
     gameModalBody.querySelector("#backGardenBtn").addEventListener("click", closeGameModal);
   }
 
+  // 1. 🧩 Lückentext (Multi-Variant Sentence Cloze!)
   function startClozeGame() {
-    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
-    const pool = getGamePool(), eligible = [];
+    window.WB.pausePodcastIfRunning();
+    const pool = prioritizeFading(getGamePool()), eligible = [];
     for (const item of pool) {
       if (!item.ex) continue;
-      const { head } = window.WB.parseGermanWord(item);
-      const core = (head.split(/[\s,/()]+/)[0] || "").trim();
-      if (core.length < 2) continue;
-      const safe = core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])(${safe}[a-zäöüß]{0,3})(?=$|[^A-Za-zÄÖÜäöüß])`, "i");
+      const variants = window.WB.extractWordVariants ? window.WB.extractWordVariants(item) : [];
+      if (!variants.length) continue;
+      const escapedAlts = variants.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const re = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])((?:${escapedAlts.join("|")})[a-zäöüß]{0,3})(?=$|[^A-Za-zÄÖÜäöüß])`, "i");
       const m = item.ex.match(re);
       if (m) {
         const matchedWord = m[2];
@@ -1417,13 +1686,13 @@
     }
     if (eligible.length < 4) { window.WB.showToast("⚠️ Mindestens 4 Beispielsätze nötig!"); return; }
 
-    const questions = shuffleArr(eligible).slice(0, Math.min(8, eligible.length));
+    const questions = eligible.slice(0, Math.min(8, eligible.length));
     let idx = 0, score = 0, combo = 0;
 
     function renderQ() {
       if (idx >= questions.length) { showGameFinish("cloze", "🧩 Lückentext", score, questions.length, 2, 3, startClozeGame); return; }
       const q = questions[idx];
-      if (questions[idx + 1]) window.WB.preloadAudio(questions[idx + 1].item.aex);
+      preloadQuestionPair(q.item, questions[idx + 1] && questions[idx + 1].item);
       setModalHeader("🧩 Lückentext", idx, questions.length, combo);
       const distractors = shuffleArr(eligible.filter((e) => e.matchedWord.toLowerCase() !== q.matchedWord.toLowerCase())).slice(0, 3).map((e) => e.matchedWord);
       const options = shuffleArr([q.matchedWord, ...distractors]);
@@ -1447,11 +1716,14 @@
         const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt;
         btn.addEventListener("click", () => {
           if (answered) return; answered = true;
-          if (opt === q.matchedWord) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
+          const isRight = opt === q.matchedWord;
+          if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === q.matchedWord) b.classList.add("correct"); }); }
+          applyLearningOutcome(q.item, isRight, "🧩");
           gameModalBody.querySelector("#clozeSent").innerHTML = window.WB.highlightInExample(q.item);
-          gameModalBody.querySelector("#clozeFb").innerHTML = `<div class="quiz-feedback"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
-          gameModalBody.querySelector("#nextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
+          const fbEl = gameModalBody.querySelector("#clozeFb");
+          fbEl.innerHTML = `<div class="quiz-feedback g-${q.item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.querySelector("#nextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
@@ -1459,19 +1731,19 @@
     gameModal.classList.remove("hidden"); renderQ();
   }
 
+  // 2. 🎨 Der / Die / Das
   function startGenderGame() {
-    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
-    const nouns = getGamePool().filter((v) => v.g === "der" || v.g === "die" || v.g === "das");
-    if (nouns.length < 3) { window.WB.showToast("⚠️ Keine Nomen gefunden!"); return; }
+    window.WB.pausePodcastIfRunning();
+    const nouns = prioritizeFading(getGamePool().filter((v) => v.g === "der" || v.g === "die" || v.g === "das"));
+    if (nouns.length < 3) { window.WB.showToast("⚠️ Keine Nomen im aktuellen Filter gefunden!"); return; }
 
-    const questions = shuffleArr(nouns).slice(0, Math.min(10, nouns.length));
+    const questions = nouns.slice(0, Math.min(10, nouns.length));
     let idx = 0, score = 0, combo = 0;
 
     function renderQ() {
       if (idx >= questions.length) { showGameFinish("gender", "🎨 Der / Die / Das", score, questions.length, 2, 2, startGenderGame); return; }
       const item = questions[idx];
-      window.WB.preloadAudio(item.aw);
-      if (questions[idx + 1]) window.WB.preloadAudio(questions[idx + 1].aw);
+      preloadQuestionPair(item, questions[idx + 1]);
 
       const { head } = window.WB.parseGermanWord(item);
       setModalHeader("🎨 Artikel", idx, questions.length, combo);
@@ -1485,29 +1757,32 @@
         btn.addEventListener("click", () => {
           if (answered) return; answered = true;
           const isRight = btn.dataset.g === item.g;
-          if (isRight) { score++; combo++; window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
+          if (isRight) { score++; combo++; window.WB.playSfx("correct"); window.WB.haptic(15); }
           else { combo = 0; window.WB.playSfx("wrong"); }
+          applyLearningOutcome(item, isRight, "🎨");
           window.WB.playAudioFile(item.aw, item.w);
-          gameModalBody.querySelector("#gFb").innerHTML = `<div class="quiz-feedback"><div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
-          gameModalBody.querySelector("#nextGBtn").addEventListener("click", () => { idx++; renderQ(); });
+          const fbEl = gameModalBody.querySelector("#gFb");
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.querySelector("#nextGBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
       });
     }
     gameModal.classList.remove("hidden"); renderQ();
   }
 
+  // 3. 🎧 Hör-Blitz
   function startListenGame() {
-    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
-    const pool = getGamePool().filter((v) => v.zh);
+    window.WB.pausePodcastIfRunning();
+    const pool = prioritizeFading(getGamePool().filter((v) => v.zh));
     if (pool.length < 4) { window.WB.showToast("⚠️ Mindestens 4 Wörter nötig!"); return; }
 
-    const questions = shuffleArr(pool).slice(0, Math.min(8, pool.length));
+    const questions = pool.slice(0, Math.min(8, pool.length));
     let idx = 0, score = 0, combo = 0;
 
     function renderQ() {
       if (idx >= questions.length) { showGameFinish("listen", "🎧 Hör-Blitz", score, questions.length, 2, 3, startListenGame); return; }
       const item = questions[idx];
-      if (questions[idx + 1]) window.WB.preloadAudio(questions[idx + 1].aw);
+      preloadQuestionPair(item, questions[idx + 1]);
       setModalHeader("🎧 Hör-Blitz", idx, questions.length, combo);
       const distractors = shuffleArr(pool.filter((v) => v.zh !== item.zh)).slice(0, 3);
       const options = shuffleArr([item, ...distractors]);
@@ -1529,10 +1804,13 @@
         const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
         btn.addEventListener("click", () => {
           if (answered) return; answered = true;
-          if (opt.id === item.id) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); window.WB.recordDailyPractice(); }
+          const isRight = opt.id === item.id;
+          if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
-          gameModalBody.querySelector("#hbFb").innerHTML = `<div class="quiz-feedback"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.85rem;color:var(--muted);margin-top:5px;">${window.WB.highlightInExample(item)}</div>` : ""}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
-          gameModalBody.querySelector("#nextHbBtn").addEventListener("click", () => { idx++; renderQ(); });
+          applyLearningOutcome(item, isRight, "🎧");
+          const fbEl = gameModalBody.querySelector("#hbFb");
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);margin-top:5px;">${window.WB.highlightInExample(item)}</div>` : ""}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.querySelector("#nextHbBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
@@ -1540,6 +1818,7 @@
     gameModal.classList.remove("hidden"); renderQ();
   }
 
+  // 4. 🫧 Satz-Puzzle (Per-Bubble Green/Red Mistake Diffing + Full Solution!)
   function splitIntoSmartChunks(sentence) {
     const words = sentence.trim().split(/\s+/).filter(Boolean);
     if (words.length <= 6) return words;
@@ -1564,25 +1843,26 @@
   }
 
   function startSentencePuzzleGame() {
-    window.WB.pausePodcastIfRunning(); gamesSheetModal.classList.add("hidden");
-    const eligible = getGamePool().filter((v) => v.ex && v.ex.trim().split(/\s+/).length >= 4 && v.ex.trim().split(/\s+/).length <= 12);
+    window.WB.pausePodcastIfRunning();
+    const eligible = prioritizeFading(getGamePool().filter((v) => v.ex && v.ex.trim().split(/\s+/).length >= 4 && v.ex.trim().split(/\s+/).length <= 12));
     if (eligible.length < 2) { window.WB.showToast("⚠️ Keine passenden Beispielsätze!"); return; }
 
-    const questions = shuffleArr(eligible).slice(0, Math.min(6, eligible.length));
+    const questions = eligible.slice(0, Math.min(6, eligible.length));
     let idx = 0, score = 0, combo = 0;
 
     function renderQ() {
       if (idx >= questions.length) { showGameFinish("sentence", "🫧 Satz-Puzzle", score, questions.length, 3, 3, startSentencePuzzleGame); return; }
       const item = questions[idx];
-      if (questions[idx + 1]) window.WB.preloadAudio(questions[idx + 1].aex);
+      preloadQuestionPair(item, questions[idx + 1]);
       const targetChunks = splitIntoSmartChunks(item.ex), targetStr = targetChunks.join(" ");
       let pool = shuffleNotSolved(targetChunks), placed = [], solved = false, hadMistake = false;
+      let checkMarks = null; // null | Array<"ok"|"bad">
 
       setModalHeader("🫧 Satz-Puzzle", idx, questions.length, combo);
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box" style="padding:13px;"><div class="quiz-sub-zh" style="margin-bottom:9px;"><strong>${window.WB.escapeHtml(item.zh)}</strong></div><button class="audio-btn primary ico-only" id="spPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button></div>
         <div class="sp-tray" id="spTray"></div><div class="sp-pool" id="spPool"></div>
-        <div class="sp-actions" id="spActions"><button class="audio-btn ico-only" id="spResetBtn">↩️</button><button class="next-q-btn" id="spCheckBtn" style="margin-top:0;flex:1;">✅</button></div>
+        <div class="sp-actions" id="spActions"><button class="audio-btn ico-only" id="spResetBtn">↩️</button><button class="next-q-btn" id="spCheckBtn" style="margin-top:0;flex:1;">✅ Prüfen</button></div>
         <div id="spFb"></div>
       `;
       const playBtn = gameModalBody.querySelector("#spPlayBtn"), trayEl = gameModalBody.querySelector("#spTray");
@@ -1592,35 +1872,64 @@
       window.WB.playAudioFile(item.aex, item.ex, playBtn);
 
       function paintBubbles() {
+        trayEl.classList.toggle("wrong", Boolean(checkMarks && !solved));
+        trayEl.classList.toggle("correct", solved);
         trayEl.innerHTML = "";
-        if (!placed.length) trayEl.innerHTML = `<span class="sp-placeholder">…</span>`;
+        if (!placed.length) trayEl.innerHTML = `<span class="sp-placeholder">Wortblasen antippen…</span>`;
         else placed.forEach((b, pos) => {
-          const btn = document.createElement("button"); btn.className = "sp-bubble placed"; btn.textContent = b.text;
-          btn.addEventListener("click", () => { if (solved) return; window.WB.playSfx("tap"); placed.splice(pos, 1); pool.push(b); paintBubbles(); });
+          const markClass = checkMarks && checkMarks[pos] ? (checkMarks[pos] === "ok" ? "bubble-ok" : "bubble-bad") : "";
+          const btn = document.createElement("button");
+          btn.className = `sp-bubble placed ${markClass}`;
+          btn.textContent = b.text;
+          btn.addEventListener("click", () => {
+            if (solved) return;
+            window.WB.playSfx("tap");
+            checkMarks = null;
+            placed.splice(pos, 1); pool.push(b); paintBubbles();
+          });
           trayEl.appendChild(btn);
         });
         poolEl.innerHTML = "";
         pool.forEach((b, pos) => {
           const btn = document.createElement("button"); btn.className = "sp-bubble"; btn.textContent = b.text;
-          btn.addEventListener("click", () => { if (solved) return; window.WB.playSfx("tap"); pool.splice(pos, 1); placed.push(b); paintBubbles(); });
+          btn.addEventListener("click", () => {
+            if (solved) return;
+            window.WB.playSfx("tap");
+            checkMarks = null;
+            pool.splice(pos, 1); placed.push(b); paintBubbles();
+          });
           poolEl.appendChild(btn);
         });
         checkBtn.disabled = placed.length !== targetChunks.length || solved;
       }
 
-      resetBtn.addEventListener("click", () => { if (solved) return; window.WB.playSfx("tap"); pool = shuffleNotSolved(targetChunks); placed = []; paintBubbles(); });
+      resetBtn.addEventListener("click", () => {
+        if (solved) return;
+        window.WB.playSfx("tap");
+        checkMarks = null; pool = shuffleNotSolved(targetChunks); placed = []; paintBubbles();
+      });
+
       checkBtn.addEventListener("click", () => {
         if (solved) return;
-        if (placed.map((x) => x.text).join(" ") === targetStr) {
-          solved = true; score++; combo = hadMistake ? 1 : combo + 1;
-          window.WB.playSfx("correct"); window.WB.haptic(16); window.WB.recordDailyPractice();
+        const isRight = placed.map((x) => x.text).join(" ") === targetStr;
+        if (isRight) {
+          solved = true;
+          checkMarks = placed.map(() => "ok");
+          score++; combo = hadMistake ? 1 : combo + 1;
+          window.WB.playSfx("correct"); window.WB.haptic(16);
+          applyLearningOutcome(item, !hadMistake, "🫧");
+          paintBubbles();
           gameModalBody.querySelector("#spActions").classList.add("hidden");
-          fbEl.innerHTML = `<div class="quiz-feedback"><div style="font-size:0.95rem;margin-bottom:7px;">${window.WB.highlightInExample(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;color:var(--das);margin-bottom:5px;">✅ Richtig!</div><div style="font-size:0.96rem;margin-bottom:7px;">${window.WB.highlightInExample(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           fbEl.querySelector("#nextSpBtn").addEventListener("click", () => { idx++; renderQ(); });
+          fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         } else {
-          hadMistake = true; combo = 0; window.WB.playSfx("wrong");
+          hadMistake = true; combo = 0; window.WB.playSfx("wrong"); window.WB.haptic([20, 30, 20]);
+          checkMarks = placed.map((b, pos) => (b.text === targetChunks[pos] ? "ok" : "bad"));
+          paintBubbles();
           trayEl.classList.remove("wiggle"); void trayEl.offsetWidth; trayEl.classList.add("wiggle");
-          fbEl.innerHTML = `<div class="quiz-feedback" style="color:var(--die);font-weight:700;font-size:0.84rem;">💡 Start: <strong>„${window.WB.escapeHtml(targetChunks[0])}…“</strong></div>`;
+          fbEl.innerHTML = `<div class="quiz-feedback"><div style="color:var(--die);font-weight:800;font-size:0.84rem;margin-bottom:4px;">❌ Rot = falsche Position · Richtige Lösung:</div><div style="font-weight:800;font-size:0.95rem;">${window.WB.highlightInExample(item)}</div></div>`;
+          fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       });
       paintBubbles();
@@ -1628,10 +1937,257 @@
     gameModal.classList.remove("hidden"); renderQ();
   }
 
+  // 5. ✍️ Buchstabier-Duell (Character-by-Character Mistake Diffing + Clean Input/Tile Sync!)
+  function startSpellingGame() {
+    window.WB.pausePodcastIfRunning();
+    const eligible = prioritizeFading(getGamePool().filter((v) => {
+      const { head } = window.WB.parseGermanWord(v);
+      const core = (head.split(/[\s,/()]+/)[0] || "").trim();
+      return core.length >= 3 && core.length <= 16 && /^[A-Za-zÄÖÜäöüß-]+$/.test(core);
+    }));
+    if (eligible.length < 3) { window.WB.showToast("⚠️ Mindestens 3 Wörter nötig!"); return; }
+
+    const questions = eligible.slice(0, Math.min(6, eligible.length));
+    let idx = 0, score = 0, combo = 0;
+
+    function renderQ() {
+      if (idx >= questions.length) { showGameFinish("spell", "✍️ Buchstabier-Duell", score, questions.length, 3, 3, startSpellingGame); return; }
+      const item = questions[idx];
+      preloadQuestionPair(item, questions[idx + 1]);
+      const { art, head } = window.WB.parseGermanWord(item);
+      const target = (head.split(/[\s,/()]+/)[0] || "").trim();
+      const letters = shuffleArr(target.split("").map((ch, i) => ({ ch, i })));
+      let picked = [], done = false;
+
+      setModalHeader("✍️ Buchstabieren", idx, questions.length, combo);
+      gameModalBody.innerHTML = `
+        <div class="quiz-prompt-box">
+          <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px;">
+            ${art ? `<span class="art-badge ${item.g}">${art}</span>` : ""}
+            <span class="quiz-sub-zh"><strong>${window.WB.escapeHtml(item.zh)}</strong></span>
+          </div>
+          <button class="audio-btn primary ico-only" id="spWPlay"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
+        </div>
+
+        <div class="spell-slots" id="spellSlots"></div>
+        <div class="spell-pool" id="spellPool"></div>
+
+        <div class="spell-input-row">
+          <input type="text" id="spellTextInput" class="spell-input" placeholder="Oder eintippen…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <button class="next-q-btn" id="spellCheckBtn" style="margin-top:0;width:auto;padding:0 16px;">✅</button>
+        </div>
+        <div class="umlaut-bar">
+          <button type="button" class="umlaut-key" data-ch="ä">ä</button>
+          <button type="button" class="umlaut-key" data-ch="ö">ö</button>
+          <button type="button" class="umlaut-key" data-ch="ü">ü</button>
+          <button type="button" class="umlaut-key" data-ch="ß">ß</button>
+          <button type="button" class="umlaut-key" id="spellResetBtn">↩️</button>
+        </div>
+        <div id="spellFb"></div>
+      `;
+
+      const playBtn = gameModalBody.querySelector("#spWPlay");
+      const slotsEl = gameModalBody.querySelector("#spellSlots");
+      const poolEl = gameModalBody.querySelector("#spellPool");
+      const textInput = gameModalBody.querySelector("#spellTextInput");
+      const checkBtn = gameModalBody.querySelector("#spellCheckBtn");
+      const resetBtn = gameModalBody.querySelector("#spellResetBtn");
+      const fbEl = gameModalBody.querySelector("#spellFb");
+
+      playBtn.addEventListener("click", () => window.WB.playAudioFile(item.aw, item.w, playBtn));
+      window.WB.playAudioFile(item.aw, item.w, playBtn);
+
+      function syncSlots() {
+        if (done) return;
+        const typedVal = textInput.value || "";
+        const pickedVal = picked.map((x) => x.ch).join("");
+        const usingTypedOnly = typedVal && typedVal !== pickedVal;
+
+        slotsEl.innerHTML = "";
+        if (usingTypedOnly) {
+          typedVal.split("").forEach((ch) => {
+            const s = document.createElement("span"); s.className = "spell-char-btn"; s.textContent = ch;
+            slotsEl.appendChild(s);
+          });
+        } else if (!picked.length) {
+          slotsEl.innerHTML = `<span class="sp-placeholder">${target.length} Buchstaben…</span>`;
+        } else {
+          picked.forEach((p, pos) => {
+            const b = document.createElement("button"); b.className = "spell-char-btn"; b.textContent = p.ch;
+            b.addEventListener("click", () => {
+              if (done) return; window.WB.playSfx("tap");
+              picked.splice(pos, 1); letters.push(p);
+              textInput.value = picked.map((x) => x.ch).join("");
+              syncSlots();
+            });
+            slotsEl.appendChild(b);
+          });
+        }
+
+        poolEl.innerHTML = "";
+        letters.forEach((l, pos) => {
+          const b = document.createElement("button"); b.className = "spell-tile"; b.textContent = l.ch;
+          b.addEventListener("click", () => {
+            if (done) return; window.WB.playSfx("tap");
+            // If user typed manually first, append cleanly rather than overwriting
+            const curTyped = textInput.value || "";
+            if (curTyped && curTyped !== picked.map((x) => x.ch).join("")) {
+              letters.splice(pos, 1);
+              textInput.value = curTyped + l.ch;
+              syncSlots();
+              return;
+            }
+            letters.splice(pos, 1); picked.push(l);
+            textInput.value = picked.map((x) => x.ch).join("");
+            syncSlots();
+          });
+          poolEl.appendChild(b);
+        });
+      }
+
+      textInput.addEventListener("input", syncSlots);
+
+      gameModalBody.querySelectorAll(".umlaut-key[data-ch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (done) return;
+          window.WB.playSfx("tap");
+          textInput.value += btn.dataset.ch;
+          syncSlots();
+          textInput.focus();
+        });
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (done) return;
+        window.WB.playSfx("tap");
+        letters.push(...picked); picked = [];
+        textInput.value = "";
+        syncSlots();
+      });
+
+      function renderLetterDiff(guessStr) {
+        slotsEl.innerHTML = "";
+        const maxLen = Math.max(guessStr.length, target.length);
+        for (let i = 0; i < maxLen; i++) {
+          const gCh = guessStr[i];
+          const tCh = target[i];
+          const span = document.createElement("span");
+          if (gCh !== undefined && tCh !== undefined && gCh.toLowerCase() === tCh.toLowerCase()) {
+            span.className = "spell-char-btn ok";
+            span.textContent = tCh;
+          } else if (gCh !== undefined) {
+            span.className = "spell-char-btn bad";
+            span.textContent = gCh;
+          } else {
+            span.className = "spell-char-btn miss";
+            span.textContent = "_";
+          }
+          slotsEl.appendChild(span);
+        }
+      }
+
+      function submitAnswer() {
+        if (done) return;
+        const guess = (textInput.value || picked.map((x) => x.ch).join("")).trim();
+        if (!guess) return;
+        done = true;
+
+        const isRight = guess.toLowerCase() === target.toLowerCase();
+        textInput.disabled = true; checkBtn.disabled = true; resetBtn.disabled = true;
+        textInput.classList.add(isRight ? "correct" : "wrong");
+        slotsEl.classList.add(isRight ? "correct" : "wrong");
+        renderLetterDiff(guess);
+
+        if (isRight) {
+          score++; combo++;
+          window.WB.playSfx("correct"); window.WB.haptic(16);
+        } else {
+          combo = 0;
+          window.WB.playSfx("wrong"); window.WB.haptic([20, 30, 20]);
+          slotsEl.classList.remove("wiggle"); void slotsEl.offsetWidth; slotsEl.classList.add("wiggle");
+        }
+        applyLearningOutcome(item, isRight, "✍️");
+
+        fbEl.innerHTML = `
+          <div class="quiz-feedback g-${item.g}">
+            <div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">
+              ${isRight ? `✅ Perfekt! „${window.WB.escapeHtml(target)}“` : `❌ Deine Eingabe: „${window.WB.escapeHtml(guess)}“ → Richtig: „${window.WB.escapeHtml(target)}“`}
+            </div>
+            <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
+            ${window.WB.renderAnatomyHtml(item)}
+          </div>
+          <button class="next-q-btn" id="nextSpellBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+        `;
+        fbEl.querySelector("#nextSpellBtn").addEventListener("click", () => { idx++; renderQ(); });
+        fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      checkBtn.addEventListener("click", submitAnswer);
+      textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitAnswer(); });
+      syncSlots();
+    }
+    gameModal.classList.remove("hidden"); renderQ();
+  }
+
+  // 🧠 Gedächtnis-Rettung (Ebbinghaus Forgetting-Curve Rescue Sprint!)
+  function startMemoryRescue() {
+    window.WB.pausePodcastIfRunning();
+    const vocab = window.WB.state.vocab;
+    if (vocab.length < 4) return;
+    const dueWords = vocab.filter((v) => window.WB.isWordDue(v.id) || window.WB.state.progress.again[v.id])
+      .sort((a, b) => (window.WB.getMemoryRetention(a.id) ?? 0) - (window.WB.getMemoryRetention(b.id) ?? 0));
+    const pool = dueWords.length >= 4 ? dueWords : shuffleArr(vocab);
+    const questions = pool.slice(0, Math.min(8, pool.length));
+    let idx = 0, score = 0, combo = 0;
+
+    function renderQ() {
+      if (idx >= questions.length) { showGameFinish("rescue", "🧠 Gedächtnis-Rettung", score, questions.length, 3, 3, startMemoryRescue); return; }
+      const item = questions[idx];
+      preloadQuestionPair(item, questions[idx + 1]);
+      setModalHeader("🧠 Rettung", idx, questions.length, combo);
+      const ret = window.WB.getMemoryRetention(item.id);
+      const distractors = shuffleArr(vocab.filter((v) => v.zh !== item.zh)).slice(0, 3);
+      const options = shuffleArr([item, ...distractors]);
+
+      gameModalBody.innerHTML = `
+        <div class="quiz-prompt-box">
+          ${ret !== null ? `<div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:4px;">Erinnerungskraft: ${ret}%</div>` : ""}
+          <div style="display:flex;justify-content:center;margin-bottom:8px;">${window.WB.renderGermanWordHtml(item)}</div>
+          <button class="audio-btn primary ico-only" id="rsPlayW"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
+        </div>
+        <div class="quiz-options" id="rsOpts"></div>
+        <div id="rsFb"></div>
+      `;
+      const pw = gameModalBody.querySelector("#rsPlayW");
+      pw.addEventListener("click", () => window.WB.playAudioFile(item.aw, item.w, pw));
+      window.WB.playAudioFile(item.aw, item.w, pw);
+
+      const optsEl = gameModalBody.querySelector("#rsOpts");
+      let answered = false;
+      options.forEach((opt) => {
+        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
+        btn.addEventListener("click", () => {
+          if (answered) return; answered = true;
+          const isRight = opt.id === item.id;
+          if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
+          else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
+          applyLearningOutcome(item, isRight, "🧠");
+          const fbEl = gameModalBody.querySelector("#rsFb");
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}">${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);">${window.WB.highlightInExample(item)}</div>` : ""}${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextRsBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.querySelector("#nextRsBtn").addEventListener("click", () => { idx++; renderQ(); });
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+    gameModal.classList.remove("hidden"); renderQ();
+  }
+
+  document.getElementById("launchRescueBtn").addEventListener("click", startMemoryRescue);
   document.getElementById("launchClozeBtn").addEventListener("click", startClozeGame);
   document.getElementById("launchGenderBtn").addEventListener("click", startGenderGame);
   document.getElementById("launchListenBtn").addEventListener("click", startListenGame);
   document.getElementById("launchSentenceBtn").addEventListener("click", startSentencePuzzleGame);
+  document.getElementById("launchSpellBtn").addEventListener("click", startSpellingGame);
 
   window.initGardenModule = function () {
     syncCanvasResolution();

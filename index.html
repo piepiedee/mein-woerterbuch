@@ -7,12 +7,29 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" id="themeColorMeta" content="#1a5840" />
   <title>Mein Wörterbuch · A1–B1 🇩🇪</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='r'%3E%3Crect width='64' height='64' rx='16'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23r)'%3E%3Crect width='64' height='21.5' y='0' fill='%23222222'/%3E%3Crect width='64' height='21.5' y='21.3' fill='%23d63638'/%3E%3Crect width='64' height='22' y='42.5' fill='%23f4c430'/%3E%3C/g%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='900' font-size='25' fill='%23ffffff' stroke='%23000000' stroke-opacity='0.35' stroke-width='2' paint-order='stroke'%3EDE%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" id="appleTouchIcon" href="" />
+  <script>
+    try {
+      var c = document.createElement("canvas");
+      c.width = 180; c.height = 180;
+      var x = c.getContext("2d");
+      x.fillStyle = "#222222"; x.fillRect(0, 0, 180, 60);
+      x.fillStyle = "#d63638"; x.fillRect(0, 60, 180, 60);
+      x.fillStyle = "#f4c430"; x.fillRect(0, 120, 180, 60);
+      x.font = "900 74px -apple-system, BlinkMacSystemFont, sans-serif";
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = "rgba(0,0,0,0.45)"; x.fillText("DE", 90, 95);
+      x.fillStyle = "#ffffff"; x.fillText("DE", 90, 91);
+      document.getElementById("appleTouchIcon").href = c.toDataURL("image/png");
+    } catch (_) {}
+  </script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
   <div class="app">
-    <!-- Global Top Bar: 🎮 Games + 📻 Podcast + 🐇 Speed + 🌗/☀️/🌙 Theme -->
+    <!-- Global Top Bar: 📻 Podcast + 🐇/🐢 Speed + 🌗/☀️/🌙 Theme -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">DE</span>
@@ -23,18 +40,13 @@
       </div>
 
       <div class="top-actions">
-        <button class="icon-circle-btn" id="topGamesBtn" aria-label="Mini-Spiele">
-          🎮<i class="notif-dot hidden" id="gamesGiftDot"></i>
-        </button>
         <button class="icon-circle-btn" id="topPodcastBtn" aria-label="Podcast an/aus">📻</button>
-        <button class="pill-toggle" id="speedToggle" aria-label="Tempo">
-          <span>🐇</span><span id="speedLabel">1.0×</span>
-        </button>
+        <button class="icon-circle-btn" id="speedToggle" aria-label="Tempo">🐇</button>
         <button class="icon-circle-btn" id="themeToggle" aria-label="Tag / Nacht / Auto">🌗</button>
       </div>
     </header>
 
-    <!-- 📢 Sleek Scrolling Header Bulletin Broadcast (Replaces Fixed Alerts & Toasts!) -->
+    <!-- 📢 Sleek Scrolling Header Bulletin Broadcast -->
     <div class="bulletin-bar hidden" id="bulletinBar" title="Tippen zum Ausblenden">
       <div class="bulletin-track" id="bulletinTrack"></div>
     </div>
@@ -52,17 +64,20 @@
       </div>
     </div>
 
-    <!-- Smooth Internal Scroll Viewport -->
+    <!-- Scroll Viewport -->
     <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
       <section class="tab-view active" id="view-dict">
         <div class="sticky-controls">
           <div class="search-row">
-            <div class="search-wrap">
-              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                <circle cx="11" cy="11" r="7"></circle>
-                <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-              </svg>
+            <div class="search-wrap" id="searchWrap">
+              <button type="button" class="search-scope-btn" id="searchScopeBtn" aria-label="Suchbereich">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+                </svg>
+                <i class="sub-arrow">▾</i>
+              </button>
               <input
                 type="search"
                 id="searchInput"
@@ -71,13 +86,30 @@
                 autocorrect="off"
                 spellcheck="false"
               />
-              <button class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
+              <button type="button" class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
+
+              <!-- Scrollable Recent 30 Searches Dropdown -->
+              <div class="search-history-dd hidden" id="searchHistoryDropdown">
+                <div class="sh-head">
+                  <span>🕒 Letzte Suchen (30)</span>
+                  <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
+                </div>
+                <div class="sh-list" id="searchHistoryList"></div>
+              </div>
             </div>
             <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
           </div>
 
+          <!-- Search Scope Dropdown Strip (Alle | Nur Wort | Nur Satz | Bedeutung) -->
+          <div class="unit-strip hidden" id="searchScopeRow">
+            <button class="unit-chip active" data-sscope="ALL">Alles</button>
+            <button class="unit-chip" data-sscope="WORD">Nur Wort</button>
+            <button class="unit-chip" data-sscope="EX">Nur Satz</button>
+            <button class="unit-chip" data-sscope="ZH">Nur Bedeutung</button>
+          </div>
+
           <div class="chip-row" id="dictFilterRow">
-            <button class="chip active" data-filter="ALL">Alle</button>
+            <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
             <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
             <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
             <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
@@ -85,7 +117,12 @@
             <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
           </div>
 
+          <div class="unit-strip hidden" id="dictPosRow"></div>
           <div class="unit-strip hidden" id="dictUnitRow"></div>
+
+          <div class="search-temp-banner hidden" id="searchTempBanner">
+            <span>🔍 Durchsucht alle Wörter (Filter pausiert)</span>
+          </div>
         </div>
 
         <div class="spotlight-card hidden" id="spotlightCard">
@@ -101,7 +138,7 @@
           <div class="spot-anatomy" id="spotAnatomy"></div>
           <div class="spot-zh" id="spotZh"></div>
           <div class="spot-ex" id="spotEx"></div>
-          <div class="spot-actions">
+          <div class="spot-actions handed-actions">
             <button class="audio-btn primary ico-only" id="spotPlayWord" aria-label="Wort hören">
               <span class="wave-bars"><i></i><i></i><i></i></span>
               <span>🔊</span>
@@ -118,18 +155,22 @@
         <button class="load-more-btn hidden" id="loadMoreBtn">Mehr laden…</button>
       </section>
 
-      <!-- ==================== TAB 2: LAUT LESEN (CONSISTENT TOP FILTERS!) ==================== -->
+      <!-- ==================== TAB 2: LAUT LESEN ==================== -->
       <section class="tab-view" id="view-practice">
         <div class="sticky-controls practice-sticky">
-          <div class="chip-row" id="practiceFilterRow">
-            <button class="chip active" data-deck="ALL">Alle</button>
-            <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">▾</i></button>
-            <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
-            <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
+          <div class="practice-top-row">
+            <div class="chip-row" id="practiceFilterRow">
+              <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">▾</i></button>
+              <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
+              <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
+            </div>
+            <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
           </div>
 
+          <div class="unit-strip hidden" id="practicePosRow"></div>
           <div class="unit-strip hidden" id="practiceUnitRow"></div>
 
           <div class="practice-tools icon-bar">
@@ -137,7 +178,6 @@
             <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
             <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
             <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-            <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
             <span class="deck-counter-inline" id="deckCounter">0/0</span>
           </div>
         </div>
@@ -168,6 +208,7 @@
               <span class="unit-pill hidden" id="cardUnitPill"></span>
               <span class="gender-tag" id="cardGender">das</span>
               <span class="srs-dot" id="cardSrsDot" title="Lernstufe">🌱</span>
+              <span class="mem-pill hidden" id="cardMemoryPill" title="Erinnerungskraft">🧠 100%</span>
               <button class="star-btn" id="cardStarBtn" aria-label="Merken">☆</button>
             </div>
 
@@ -176,7 +217,7 @@
               <div id="cardAnatomy"></div>
               <p class="blind-hint hidden" id="blindHint">🎧</p>
 
-              <div class="card-audio-row compact-icons">
+              <div class="card-audio-row compact-icons handed-actions">
                 <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Wort hören">
                   <span class="wave-bars"><i></i><i></i><i></i></span>
                   <span>🔊</span>
@@ -219,7 +260,116 @@
         </button>
       </section>
 
-      <!-- ==================== TAB 3: TALL FULL-HEIGHT PANORAMIC GARTEN ==================== -->
+      <!-- ==================== TAB 3: SPIELE (CENTER LEARN CORE!) ==================== -->
+      <section class="tab-view" id="view-games">
+        <div class="sticky-controls practice-sticky">
+          <div class="practice-top-row">
+            <div class="chip-row" id="gameLevelRow">
+              <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
+              <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
+              <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
+            </div>
+            <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
+          </div>
+          <div class="unit-strip hidden" id="gamePosRow"></div>
+          <div class="unit-strip hidden" id="gameUnitRow"></div>
+        </div>
+
+        <!-- Ebbinghaus Forgetting-Curve Rescue -->
+        <button class="quick-mix-btn rescue-banner" id="launchRescueBtn">
+          <span class="qm-left">
+            <strong>🧠 Gedächtnis-Rettung</strong>
+            <span id="fadingCountBadge">Vergessenskurve · Fällige Wörter retten</span>
+          </span>
+          <span class="qm-go">▶</span>
+        </button>
+
+        <!-- Daily Micro-Quests -->
+        <div class="stats-card quests-card">
+          <div class="quests-head">
+            <strong>🎯 Tages-Missionen</strong>
+            <span class="quests-sub" id="questsProgressTxt">0/3</span>
+          </div>
+          <div class="quest-list" id="dailyQuestsList"></div>
+        </div>
+
+        <!-- 5 Mini-Games Chooser (Persistent Hub!) -->
+        <div class="game-grid" style="margin-bottom: var(--gap-sm);">
+          <button class="game-tile" id="launchClozeBtn">
+            <span class="gt-ico">🧩</span>
+            <div class="gt-body">
+              <div class="gt-title-line">
+                <strong>Lückentext</strong>
+                <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️ +1 🐟</span>
+              </div>
+              <span>Satz verstehen · +2 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchGenderBtn">
+            <span class="gt-ico">🎨</span>
+            <div class="gt-body">
+              <div class="gt-title-line">
+                <strong>Der / Die / Das</strong>
+                <span class="daily-reward-tag" id="badgeGender">🎁 +1 ❤️ +1 🐟</span>
+              </div>
+              <span>Artikel-Reflex · +2 🌱 +2 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchListenBtn">
+            <span class="gt-ico">🎧</span>
+            <div class="gt-body">
+              <div class="gt-title-line">
+                <strong>Hör-Blitz</strong>
+                <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️ +1 🐟</span>
+              </div>
+              <span>Ohren-Training · +2 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchSentenceBtn">
+            <span class="gt-ico">🫧</span>
+            <div class="gt-body">
+              <div class="gt-title-line">
+                <strong>Satz-Puzzle</strong>
+                <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️ +1 🐟</span>
+              </div>
+              <span>Wortstellung · +3 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+
+          <button class="game-tile" id="launchSpellBtn">
+            <span class="gt-ico">✍️</span>
+            <div class="gt-body">
+              <div class="gt-title-line">
+                <strong>Buchstabier-Duell</strong>
+                <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️ +1 🐟</span>
+              </div>
+              <span>Schreiben & Umlaute · +3 🌱 +3 💧</span>
+            </div>
+            <span class="gt-go">›</span>
+          </button>
+        </div>
+
+        <!-- Centralized Achievements -->
+        <div class="stats-card">
+          <div class="quests-head">
+            <strong>🏆 Abzeichen</strong>
+            <span class="quests-sub" id="achieveCountTxt">0/8</span>
+          </div>
+          <div id="achieveBody"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: LEBENDIGER GARTEN ==================== -->
       <section class="tab-view garden-tab" id="view-garden">
         <div class="garden-card full-garden" id="gardenCardWrap">
           <div class="garden-top-bar">
@@ -230,22 +380,23 @@
               <span class="res-pill water" id="waterCountPill">💧 3</span>
               <span class="res-pill harmony" id="harmonyPill">✨ 100%</span>
             </div>
+            <button class="info-dot-btn" data-info="garden" aria-label="Info">ⓘ</button>
+          </div>
 
+          <div class="garden-sub-bar">
+            <span class="season-pill" id="gardenSeasonPill">🍂 Herbst</span>
             <div class="garden-header-icons">
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Katzen-Haus">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
               </button>
-              <button class="gh-ico-btn" id="openAchieveBtn" aria-label="Abzeichen">🏆</button>
               <button class="gh-ico-btn" id="weatherToggleBtn" aria-label="Wetter">🌤️</button>
               <button class="gh-ico-btn clean hidden" id="cleanAllMessBtn" aria-label="Sauber machen">
                 🧹<em class="mini-cnt" id="messCountBadge">0</em>
               </button>
               <button class="gh-ico-btn" id="gardenFullscreenBtn" aria-label="Vollbild">⛶</button>
-              <button class="info-dot-btn" data-info="garden" aria-label="Info">ⓘ</button>
             </div>
           </div>
 
-          <!-- Expanded Full-Height Panoramic Canvas Viewport -->
           <div class="garden-viewport" id="gardenViewport">
             <canvas id="gardenCanvas" width="960" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Es ist sonnig</span>
@@ -257,7 +408,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: STAND (FULL LABELS SETTINGS) ==================== -->
+      <!-- ==================== TAB 5: STAND (SETTINGS & HISTORY) ==================== -->
       <section class="tab-view" id="view-stats">
         <div class="stats-hero">
           <div class="hero-metric">
@@ -281,6 +432,7 @@
           </div>
           <div class="heatmap-grid" id="heatmapGrid"></div>
           <div class="heatmap-legend">
+            <button class="audit-link-btn" id="openAuditBtn">📜 Verlauf</button>
             <span>Weniger</span>
             <i class="hm-cell l0"></i>
             <i class="hm-cell l1"></i>
@@ -292,7 +444,7 @@
 
         <div class="stats-card">
           <h2>📊 Fortschritt nach Niveau</h2>
-          <p class="stats-sub">Smart SRS Lernstufen (🌱 Neu → 🌿 1 T. → 🌸 3 T. → 🌳 7 T.) werden lokal gespeichert.</p>
+          <p class="stats-sub">Vergessenskurve (🌱 Neu → 🌿 1 T. → 🌸 3 T. → 🌳 7 T. → 🌲 14 T. → 👑 30 T.).</p>
           <div id="statsBars" class="stats-bars"></div>
         </div>
 
@@ -300,11 +452,11 @@
           <h3>✨ Design, Dichte, Schrift & Sound</h3>
 
           <div class="theme-grid five-cols" id="themeSeg">
-            <button class="theme-swatch" data-theme="auto">
+            <button class="theme-swatch active" data-theme="auto">
               <span class="sw-dot" style="background:linear-gradient(135deg,#ffe066 50%,#1b263b 50%)"></span>
               <span>🌗 Auto</span>
             </button>
-            <button class="theme-swatch active" data-theme="forest">
+            <button class="theme-swatch" data-theme="forest">
               <span class="sw-dot" style="background:linear-gradient(135deg,#1e6248,#f6f2ea)"></span>
               <span>🌿 Wald</span>
             </button>
@@ -332,7 +484,7 @@
           </div>
 
           <div class="display-row">
-            <span class="disp-lbl">Textgröße</span>
+            <span class="disp-lbl">Basis-Größe</span>
             <div class="seg-group" id="sizeSeg">
               <button class="seg-btn" data-size="sm">A- Klein</button>
               <button class="seg-btn active" data-size="md">Normal</button>
@@ -358,13 +510,71 @@
           </div>
         </div>
 
+        <!-- Granular Typography, Handedness & Garden Limit -->
+        <details class="stats-card adv-details">
+          <summary class="adv-summary">⚙️ Feintuning (Größen, Hand & Garten-Limit)</summary>
+          <div class="adv-body">
+            <div class="display-row">
+              <span class="disp-lbl">Bedien-Hand (🔊/💬)</span>
+              <div class="seg-group" id="handSeg">
+                <button class="seg-btn" data-hand="left">👈 Links</button>
+                <button class="seg-btn active" data-hand="right">👉 Rechts</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">Wort-Größe</span>
+              <div class="seg-group" id="fsWordSeg">
+                <button class="seg-btn" data-fsw="sm">Klein</button>
+                <button class="seg-btn active" data-fsw="md">Normal</button>
+                <button class="seg-btn" data-fsw="lg">Groß</button>
+                <button class="seg-btn" data-fsw="xl">XL</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">Artikel-Größe (der/die/das)</span>
+              <div class="seg-group" id="fsArtSeg">
+                <button class="seg-btn" data-fsa="md">Normal</button>
+                <button class="seg-btn active" data-fsa="lg">Groß</button>
+                <button class="seg-btn" data-fsa="xl">XL</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">Satz-Größe</span>
+              <div class="seg-group" id="fsExSeg">
+                <button class="seg-btn" data-fse="sm">Klein</button>
+                <button class="seg-btn" data-fse="md">Normal</button>
+                <button class="seg-btn active" data-fse="lg">Groß</button>
+                <button class="seg-btn" data-fse="xl">XL</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">Hinweis-Größe (💡)</span>
+              <div class="seg-group" id="fsHintSeg">
+                <button class="seg-btn" data-fsh="sm">Klein</button>
+                <button class="seg-btn active" data-fsh="md">Normal</button>
+                <button class="seg-btn" data-fsh="lg">Groß</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">🐾 Max. Katzen im Garten: <strong id="maxCatsVal">5</strong></span>
+              <input type="range" id="maxCatsRange" min="1" max="10" value="5" class="cat-range" />
+            </div>
+            <p class="adv-note">Hinweis: Über 6 Katzen wird die Wiese auf kleinen Bildschirmen lebendig voll.</p>
+          </div>
+        </details>
+
         <div class="stats-card">
           <h3>🎨 Artikel-Farbcodes</h3>
           <div class="legend-row">
             <span class="gender-tag der">der · maskulin</span>
             <span class="gender-tag die">die · feminin</span>
             <span class="gender-tag das">das · neutrum</span>
-            <span class="gender-tag other">Verb / Adj.</span>
+            <span class="gender-tag other">Verben & Adj.</span>
           </div>
         </div>
 
@@ -387,7 +597,7 @@
               <span class="sd-day-badge" id="cheatDayStatus">Tag: Heute</span>
             </div>
             <p class="sd-note">
-              Zum Testen aller 10 Katzen, Persönlichkeiten, Spielzeuge, Wetter, Abzeichen & hungriger Katzen!
+              Zum Testen aller 10 Katzen, Jahreszeiten, Feiertage, Wetter, Abzeichen & Zeitmaschine!
             </p>
             <div class="cheat-grid">
               <button class="cheat-btn" id="cheatAddHearts">❤️ +30 Herzen</button>
@@ -396,6 +606,7 @@
               <button class="cheat-btn accent" id="cheatUnlockAllCats">🐱 Alle 10 Katzen</button>
               <button class="cheat-btn" id="cheatUnlockAchieve">🏆 Alle Abzeichen</button>
               <button class="cheat-btn" id="cheatToggleRain">🌧️ Regen an/aus</button>
+              <button class="cheat-btn" id="cheatCycleSeason">🍂 Saison: Auto</button>
               <button class="cheat-btn warn" id="cheatNextDay">⏩ +1 Tag testen</button>
               <button class="cheat-btn" id="cheatResetDay">🔄 Zeit zurück</button>
             </div>
@@ -404,7 +615,7 @@
       </section>
     </main>
 
-    <!-- Transparent Floating Bottom Navigation (Stays clickable to exit Garden Fullscreen!) -->
+    <!-- 5-Tab Floating Bottom Navigation (Spiele centered!) -->
     <nav class="bottom-nav" id="bottomNav">
       <button class="nav-btn active" data-tab="dict" aria-label="Wörterbuch">
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
@@ -416,6 +627,14 @@
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
           <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"></path>
+        </svg>
+      </button>
+      <button class="nav-btn center-tab" data-tab="games" aria-label="Spiele">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="6.5" width="19" height="11" rx="5.5"></rect>
+          <path d="M8 10v4M6 12h4"></path>
+          <circle cx="15.5" cy="10.8" r="0.9" fill="currentColor"></circle>
+          <circle cx="17.8" cy="13.2" r="0.9" fill="currentColor"></circle>
         </svg>
       </button>
       <button class="nav-btn" data-tab="garden" aria-label="Garten">
@@ -435,7 +654,7 @@
 
   <!-- ==================== POP-UP SHEETS ==================== -->
 
-  <!-- 📻 Podcast Playlist & Scope Pop-Up -->
+  <!-- 📻 Podcast Playlist & Scope Pop-Up (Defaults: Alle + +Satz + Alle!) -->
   <div class="game-modal hidden" id="podcastModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -455,86 +674,18 @@
 
       <div class="pod-opts-row">
         <div class="seg-group" id="podModeSeg">
-          <button class="seg-btn active" data-pmode="word">Nur Wort</button>
-          <button class="seg-btn" data-pmode="both">+ Satz</button>
+          <button class="seg-btn" data-pmode="word">Nur Wort</button>
+          <button class="seg-btn active" data-pmode="both">+ Satz</button>
         </div>
         <div class="seg-group" id="podLenSeg">
-          <button class="seg-btn active" data-plen="15">15</button>
+          <button class="seg-btn" data-plen="15">15</button>
           <button class="seg-btn" data-plen="30">30</button>
-          <button class="seg-btn" data-plen="0">Alle</button>
+          <button class="seg-btn active" data-plen="0">Alle</button>
         </div>
         <button class="tool-ico-btn" id="podShuffleBtn" aria-label="Mischen">🔀</button>
       </div>
 
       <div class="pod-queue-list" id="podQueueList"></div>
-    </div>
-  </div>
-
-  <!-- 🎮 Mini-Games Pop-Up Sheet -->
-  <div class="game-modal hidden" id="gamesSheetModal">
-    <div class="game-sheet">
-      <div class="gs-top">
-        <strong>🎮 Mini-Spiele</strong>
-        <button class="gs-close" id="closeGamesSheetBtn" aria-label="Schließen">✕</button>
-      </div>
-      <div class="chip-row" id="gameLevelRow" style="margin-bottom:8px;">
-        <button class="chip active" data-glvl="ALL">Alle</button>
-        <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
-        <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
-        <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
-        <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
-      </div>
-      <div class="unit-strip hidden" id="gameUnitRow" style="margin-bottom:10px;"></div>
-
-      <div class="game-grid">
-        <button class="game-tile" id="launchClozeBtn">
-          <span class="gt-ico">🧩</span>
-          <div class="gt-body">
-            <div class="gt-title-line">
-              <strong>Lückentext</strong>
-              <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️ +1 🐟</span>
-            </div>
-            <span>+2 🌱 +3 💧</span>
-          </div>
-          <span class="gt-go">›</span>
-        </button>
-
-        <button class="game-tile" id="launchGenderBtn">
-          <span class="gt-ico">🎨</span>
-          <div class="gt-body">
-            <div class="gt-title-line">
-              <strong>Der / Die / Das</strong>
-              <span class="daily-reward-tag" id="badgeGender">🎁 +1 ❤️ +1 🐟</span>
-            </div>
-            <span>+2 🌱 +2 💧</span>
-          </div>
-          <span class="gt-go">›</span>
-        </button>
-
-        <button class="game-tile" id="launchListenBtn">
-          <span class="gt-ico">🎧</span>
-          <div class="gt-body">
-            <div class="gt-title-line">
-              <strong>Hör-Blitz</strong>
-              <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️ +1 🐟</span>
-            </div>
-            <span>+2 🌱 +3 💧</span>
-          </div>
-          <span class="gt-go">›</span>
-        </button>
-
-        <button class="game-tile" id="launchSentenceBtn">
-          <span class="gt-ico">🫧</span>
-          <div class="gt-body">
-            <div class="gt-title-line">
-              <strong>Satz-Puzzle</strong>
-              <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️ +1 🐟</span>
-            </div>
-            <span>+3 🌱 +3 💧</span>
-          </div>
-          <span class="gt-go">›</span>
-        </button>
-      </div>
     </div>
   </div>
 
@@ -549,18 +700,18 @@
     </div>
   </div>
 
-  <!-- 🏆 Achievements Pop-Up Sheet -->
-  <div class="game-modal hidden" id="achieveModal">
+  <!-- 📜 Lern-Verlauf Audit Trail Pop-Up Sheet -->
+  <div class="game-modal hidden" id="auditModal">
     <div class="game-sheet">
       <div class="gs-top">
-        <strong>🏆 Garten-Abzeichen</strong>
-        <button class="gs-close" id="closeAchieveBtn" aria-label="Schließen">✕</button>
+        <strong>📜 Lern-Verlauf (Letzte 150)</strong>
+        <button class="gs-close" id="closeAuditBtn" aria-label="Schließen">✕</button>
       </div>
-      <div id="achieveBody"></div>
+      <div class="audit-list" id="auditBody"></div>
     </div>
   </div>
 
-  <!-- Active Mini-Game Play Sheet -->
+  <!-- Active Mini-Game Play Sheet (Closing returns cleanly to Tab 3 Spiele!) -->
   <div class="game-modal hidden" id="gameModal">
     <div class="game-sheet">
       <div class="gs-top">
