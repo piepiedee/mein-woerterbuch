@@ -256,6 +256,7 @@ body.safari-doc-scroll .content,
 body.safari-doc-scroll .tab-view.active,
 body.safari-doc-scroll .tab-scroll { overflow: visible; }
 body.safari-doc-scroll .tab-header { position: sticky; top: 0; }
+body.safari-doc-scroll .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 90; }
 
 .app {
   max-width: 660px;
