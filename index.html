@@ -122,6 +122,14 @@
       <!-- ==================== TAB 2: LAUT LESEN ==================== -->
       <section class="tab-view" id="view-practice">
         <div class="tab-scroll">
+          <div class="practice-tools icon-bar">
+            <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
+            <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
+            <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
+            <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+            <span class="deck-counter-inline" id="deckCounter">0/0</span>
+          </div>
+
           <div class="daily-strip compact">
             <div class="daily-strip-top">
               <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
@@ -221,13 +229,6 @@
             </div>
             <div class="unit-strip hidden" id="practicePosRow"></div>
             <div class="unit-strip hidden" id="practiceUnitRow"></div>
-            <div class="practice-tools icon-bar">
-              <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
-              <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
-              <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
-              <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-              <span class="deck-counter-inline" id="deckCounter">0/0</span>
-            </div>
           </div>
         </div>
       </section>
@@ -604,8 +605,11 @@
       <div class="nav-search-popups" id="searchPopups">
         <div class="search-history-dd hidden" id="searchHistoryDropdown">
           <div class="sh-head">
-            <span>🕒 Letzte Suchen (30)</span>
-            <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
+            <span>🕒 Letzte Suchen</span>
+            <div class="sh-head-actions">
+              <button type="button" class="sh-expand-btn hidden" id="expandSearchHistBtn">Alle ▾</button>
+              <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
+            </div>
           </div>
           <div class="sh-list" id="searchHistoryList"></div>
         </div>
