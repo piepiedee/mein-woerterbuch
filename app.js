@@ -1,7 +1,8 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v4.0 Core App
-   Zero-Flicker Flex Shell + Clean 2-Resource Economy (❤️ & 🌱)
-   Leak-Free iOS Audio + Full Filter Persistence + Pure Artikel
+   MEIN WÖRTERBUCH (A1–B1) — v5.0 Core App
+   6-Tier Ranked Search + Auto-Top + Joined Search Tab Pill
+   Icon-Only Stand Quick Menu + Bottom Collapsible Filter Docks
+   Safari Full-Screen Scroll (Tabs 1/2/3/5) + 2-Resource Economy
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -15,6 +16,9 @@ const THEME_META_COLORS = {
   sakura: "#9c3856",
   night: "#182229",
 };
+
+const LIGHT_SKINS = ["forest", "cafe", "sakura"];
+const SKIN_ICONS = { forest: "🌿", cafe: "☕", sakura: "🌸" };
 
 const SRS_ICONS = ["🌱", "🌿", "🌸", "🌳", "🌲", "👑"];
 const SRS_DAYS = [0, 1, 3, 7, 14, 30];
@@ -51,18 +55,17 @@ const INFO_GUIDES = {
   dict: {
     title: "ⓘ Wörterbuch",
     rows: [
-      ["🔍 ▾", "Unten rechts über der Leiste suchen! Tippe die Lupe für <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong>. Doppelklick auf 🔍 unten öffnet direkt die Tastatur!"],
-      ["Alle ▾", "Filtert gezielt nach <strong>der</strong>, <strong>die</strong> oder <strong>das</strong>. Alle Filter bleiben gespeichert!"],
-      ["A1 ▾", "Antippen wählt das Niveau. Nochmal tippen öffnet die <strong>Einheit</strong>-Auswahl!"],
-      ["🔊 / 💬", "Katja liest Wort oder Satz vor. Links/Rechts-Ausrichtung einstellbar unter <strong>Stand → Feintuning</strong>."],
+      ["🔍 ▾", "Unten im Such-Tab direkt eintippen! Tippe <strong>🔍 ▾</strong> im Wörterbuch für <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong>."],
+      ["🎚️", "Tippe die <strong>Filter-Pille</strong> über der Leiste für Niveau, Einheit, <strong>der/die/das</strong>, ⭐ oder 🔁. Beim Scrollen klappt sie automatisch ein!"],
+      ["⚙️", "Oben rechts öffnet <strong>Schnell-Optionen</strong> (Tempo, Tag/Nacht, Hand, Skin) und <strong>📊 Stand</strong>."],
+      ["🔊 / 💬", "Katja liest Wort oder Satz vor. Links/Rechts-Ausrichtung umschaltbar über <strong>⚙️ → 👉/👈</strong>."],
     ],
   },
   practice: {
     title: "ⓘ Laut lesen & Nachsprechen",
     rows: [
       ["👈 / 👉", "Auf der ganzen Karte nach <strong>rechts</strong> wischen = ✅ Kann ich · nach <strong>links</strong> = 🔁 Noch mal."],
-      ["⚡ / 🎧", "<strong>Auto-Ton</strong> (⚡) liest automatisch vor · <strong>Hör-Modus</strong> (🎧) versteckt Text."],
-      ["🔀 / ▶️", "<strong>Mischen</strong> (🔀) oder <strong>Auto-Lautlesen</strong> (▶️) mit Nachsprechpause."],
+      ["🎚️", "Tippe die <strong>Filter-Pille</strong> unten für Niveau/Einheit sowie ⚡ Auto-Ton, 🎧 Hör-Modus, 🔀 Mischen & ▶️ Auto-Lautlesen."],
       ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> Erst 🔊 (Wort) oder 💬 (Satz) antippen → 🎤 aufnehmen → 🔁 vergleichen!"],
       ["🧠 %", "<strong>Vergessenskurve:</strong> Zeigt, wie frisch das Wort im Gedächtnis ist (🌱 → 👑)."],
     ],
@@ -72,14 +75,14 @@ const INFO_GUIDES = {
     rows: [
       ["❤️", "Jedes Mini-Spiel schenkt 1× täglich <strong>+1 ❤️ Herz</strong> (ab 50%) zum Adoptieren der 10 Katzen!"],
       ["🎯", "<strong>Tages-Missionen</strong> schenken je <strong>+2 ❤️ & +2 🌱 Samen</strong> — der exklusive Weg für neue Samen!"],
-      ["🧠", "<strong>Gedächtnis-Rettung</strong> fischt gezielt Wörter heraus, die laut Vergessenskurve verblassen!"],
-      ["🏆", "Alle deine <strong>Garten-Abzeichen</strong> findest du zentral hier unten gesammelt."],
+      ["✍️", "<strong>Buchstabier-Duell</strong> prüft jetzt echte <strong>Groß-/Kleinschreibung</strong> (z. B. <em>Pampa</em> statt <em>pampa</em>)!"],
+      ["🎚️", "Tippe die <strong>Filter-Pille</strong> unten, um gezielt A1/A2/B1, eine Einheit, ⭐ oder 🔁 zu trainieren."],
     ],
   },
   garden: {
     title: "ⓘ Der Lebendige Wörter-Garten",
     rows: [
-      ["🎓", "<strong>Gießen & Füttern durch Lernen:</strong> Tippe auf Blumen oder Katzen und löse 1 kurze Quiz-Frage (Frage wechselbar; nach 3 Fehlversuchen klappt es trotzdem mit Ermutigung!)."],
+      ["🎓", "<strong>Gießen & Füttern im Garten:</strong> Tippe auf eine Pflanze oder Katze → direkt über dem Garten erscheint eine Schnell-Blase für das 1-Frage-Quiz (nach 3 Versuchen klappt es trotzdem!)."],
       ["❤️ / 🌱", "<strong>❤️ Herzen</strong> adoptieren neue Katzen (30 ❤️) · <strong>🌱 Samen</strong> aus Tages-Missionen pflanzen Blumen & Spielzeug."],
       ["⇆", "Ziehe nach <strong>links (Teich & Enten)</strong> und <strong>rechts (Katzen-Veranda)</strong>!"],
       ["⛶", "<strong>Vollbild:</strong> Tippe <strong>✕</strong> oben rechts oder ein beliebiges Icon unten zum Beenden."],
@@ -160,13 +163,18 @@ let bulletinTimer = null;
 let persistentBulletin = null;
 let persistentDismissed = false;
 
-// Elements
-const dictScrollEl = document.querySelector("#view-dict .tab-scroll");
+// Elements — Top Bar & Quick Stand Menu
 const themeColorMeta = document.getElementById("themeColorMeta");
 const totalCountEl = document.getElementById("totalCount");
 const topPodcastBtn = document.getElementById("topPodcastBtn");
-const speedToggleBtn = document.getElementById("speedToggle");
-const themeToggleBtn = document.getElementById("themeToggle");
+const standMenuWrap = document.getElementById("standMenuWrap");
+const standMenuBtn = document.getElementById("standMenuBtn");
+const standQuickMenu = document.getElementById("standQuickMenu");
+const qsSpeedBtn = document.getElementById("qsSpeedBtn");
+const qsThemeBtn = document.getElementById("qsThemeBtn");
+const qsHandBtn = document.getElementById("qsHandBtn");
+const qsSkinBtn = document.getElementById("qsSkinBtn");
+const qsOpenStatsBtn = document.getElementById("qsOpenStatsBtn");
 
 const bulletinBar = document.getElementById("bulletinBar");
 const bulletinTrack = document.getElementById("bulletinTrack");
@@ -183,6 +191,9 @@ const closePodcastModalBtn = document.getElementById("closePodcastModalBtn");
 const podUnitRow = document.getElementById("podUnitRow");
 const podQueueList = document.getElementById("podQueueList");
 
+// Bottom Nav & Joined Search Pill
+const navSearchPill = document.getElementById("navSearchPill");
+const searchPopups = document.getElementById("searchPopups");
 const searchWrapEl = document.getElementById("searchWrap");
 const searchScopeBtn = document.getElementById("searchScopeBtn");
 const searchScopeRow = document.getElementById("searchScopeRow");
@@ -192,8 +203,28 @@ const searchHistoryDropdown = document.getElementById("searchHistoryDropdown");
 const searchHistoryList = document.getElementById("searchHistoryList");
 const clearSearchHistBtn = document.getElementById("clearSearchHistBtn");
 const searchTempBanner = document.getElementById("searchTempBanner");
+
+// Collapsible Filter Docks (Tabs 1, 2, 3)
+const dictFilterDock = document.getElementById("dictFilterDock");
+const dictFilterToggle = document.getElementById("dictFilterToggle");
+const dictFilterLabel = document.getElementById("dictFilterLabel");
+const dictFilterClose = document.getElementById("dictFilterClose");
 const dictPosRow = document.getElementById("dictPosRow");
 const dictUnitRow = document.getElementById("dictUnitRow");
+
+const practiceFilterDock = document.getElementById("practiceFilterDock");
+const practiceFilterToggle = document.getElementById("practiceFilterToggle");
+const practiceFilterLabel = document.getElementById("practiceFilterLabel");
+const practiceFilterClose = document.getElementById("practiceFilterClose");
+const practicePosRow = document.getElementById("practicePosRow");
+const practiceUnitRow = document.getElementById("practiceUnitRow");
+
+const gameFilterDock = document.getElementById("gameFilterDock");
+const gameFilterToggle = document.getElementById("gameFilterToggle");
+const gameFilterLabel = document.getElementById("gameFilterLabel");
+const gameFilterClose = document.getElementById("gameFilterClose");
+
+// Tab 1 Content
 const spotlightCardEl = document.getElementById("spotlightCard");
 const spotLevelEl = document.getElementById("spotLevel");
 const spotUnitEl = document.getElementById("spotUnit");
@@ -208,11 +239,10 @@ const resultMetaEl = document.getElementById("resultMeta");
 const wordListEl = document.getElementById("wordList");
 const loadMoreBtn = document.getElementById("loadMoreBtn");
 
+// Tab 2 Content
 const dailyCountTextEl = document.getElementById("dailyCountText");
 const streakBadgeEl = document.getElementById("streakBadge");
 const dailyFillEl = document.getElementById("dailyFill");
-const practicePosRow = document.getElementById("practicePosRow");
-const practiceUnitRow = document.getElementById("practiceUnitRow");
 const quickMixBtn = document.getElementById("quickMixBtn");
 const dueCountBadge = document.getElementById("dueCountBadge");
 const deckCounterEl = document.getElementById("deckCounter");
@@ -244,6 +274,7 @@ const blindToggleBtn = document.getElementById("blindToggle");
 const shuffleBtn = document.getElementById("shuffleBtn");
 const autoShadowBtn = document.getElementById("autoShadowBtn");
 
+// Tab 3 & View 5 Elements
 const fadingCountBadge = document.getElementById("fadingCountBadge");
 const questsProgressTxt = document.getElementById("questsProgressTxt");
 const dailyQuestsList = document.getElementById("dailyQuestsList");
@@ -271,17 +302,8 @@ const closeInfoModalBtn = document.getElementById("closeInfoModalBtn");
 const confettiLayerEl = document.getElementById("confettiLayer");
 
 /* =========================================================
-   0. iOS DOUBLE-TAP GUARD & SAFARI FULLSCREEN SCROLL
+   0. iOS DOUBLE-TAP GUARD + SAFARI FULL-SCREEN SCROLL (TABS 1/2/3/5)
    ========================================================= */
-function isStandalonePwa() {
-  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-}
-
-function updateSafariDocScroll() {
-  const enable = !isStandalonePwa();
-  document.body.classList.toggle("safari-doc-scroll", enable);
-}
-
 let lastTouchEndTs = 0;
 document.addEventListener("touchend", (e) => {
   const now = Date.now();
@@ -294,6 +316,25 @@ document.addEventListener("touchend", (e) => {
 document.addEventListener("dblclick", (e) => {
   if (!e.target.closest("input, textarea")) e.preventDefault();
 }, { passive: false });
+
+function isStandalonePwa() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function updateSafariDocScroll() {
+  // Enable native Safari full-screen scroll on Dict, Practice, Games & Stand (keep Garden locked for canvas!)
+  const enable = !isStandalonePwa() && state.activeTab !== "garden";
+  document.body.classList.toggle("safari-doc-scroll", enable);
+}
+
+function scrollActiveToTop() {
+  window.scrollTo({ top: 0, behavior: "auto" });
+  const activeView = document.getElementById(`view-${state.activeTab}`);
+  if (activeView) {
+    const scroller = activeView.querySelector(".tab-scroll") || activeView;
+    scroller.scrollTop = 0;
+  }
+}
 
 /* =========================================================
    1. 📢 SCROLLING HEADER BULLETIN MARQUEE ENGINE
@@ -565,8 +606,7 @@ function loadProgress() {
         };
       }
 
-      // Restore all filters across Dictionary, Practice, Games, Search Scope & Podcast
-      // (Note: dictQuery / search results are strictly one-time!)
+      // Restore all filters everywhere (dictQuery / search results remain strictly one-time!)
       if (["ALL", "WORD", "EX", "ZH"].includes(p.searchScope)) state.searchScope = p.searchScope;
 
       if (p.dictFilter) state.dictFilter = p.dictFilter;
@@ -587,7 +627,6 @@ function loadProgress() {
       if (p.podcastMode === "word" || p.podcastMode === "both") state.podcastMode = p.podcastMode;
       if (p.podcastLen === 0 || p.podcastLen === 15 || p.podcastLen === 30) state.podcastLen = p.podcastLen;
 
-      // Option A auto-heal: Artikel sub-filter only applies under "ALL"
       if (state.dictFilter !== "ALL") state.dictPos = "ALL";
       if (state.deckFilter !== "ALL") state.deckPos = "ALL";
       if (state.gameFilter !== "ALL") state.gamePos = "ALL";
@@ -595,12 +634,13 @@ function loadProgress() {
       if (p.themeMode) state.themeMode = p.themeMode;
       else if (p.theme) state.themeMode = p.theme;
       else if (p.darkMode) state.themeMode = "night";
-      if (p.lastLightTheme && p.lastLightTheme !== "night" && p.lastLightTheme !== "auto") state.lastLightTheme = p.lastLightTheme;
+      if (p.lastLightTheme && LIGHT_SKINS.includes(p.lastLightTheme)) state.lastLightTheme = p.lastLightTheme;
       if (p.density) state.density = p.density;
       if (p.size) state.size = p.size;
       if (p.font) state.font = p.font;
       if (typeof p.sfx === "boolean") state.sfx = p.sfx;
       if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
+      if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
 
       if (p.hand === "left" || p.hand === "right") state.hand = p.hand;
       if (p.fsWord) state.fsWord = p.fsWord;
@@ -650,6 +690,7 @@ function saveProgress() {
         font: state.font,
         sfx: state.sfx,
         autoPlay: state.autoPlay,
+        slowMode: state.slowMode,
         hand: state.hand,
         fsWord: state.fsWord,
         fsArt: state.fsArt,
@@ -675,7 +716,21 @@ function applyAppearance() {
   doc.setAttribute("data-fsh", state.fsHint);
   themeColorMeta.setAttribute("content", THEME_META_COLORS[eff] || "#1a5840");
 
-  themeToggleBtn.textContent = state.themeMode === "auto" ? "🌗" : state.themeMode === "night" ? "🌙" : "☀️";
+  // Sync Top-Right Icon-Only Stand Quick Menu
+  if (qsSpeedBtn) {
+    qsSpeedBtn.textContent = state.slowMode ? "🐢" : "🐇";
+    qsSpeedBtn.classList.toggle("slow", state.slowMode);
+  }
+  if (qsThemeBtn) {
+    qsThemeBtn.textContent = state.themeMode === "auto" ? "🌗" : state.themeMode === "night" ? "🌙" : "☀️";
+  }
+  if (qsHandBtn) {
+    qsHandBtn.textContent = state.hand === "left" ? "👈" : "👉";
+  }
+  if (qsSkinBtn) {
+    const activeSkin = LIGHT_SKINS.includes(state.themeMode) ? state.themeMode : (state.lastLightTheme || "forest");
+    qsSkinBtn.textContent = SKIN_ICONS[activeSkin] || "🌿";
+  }
 
   document.querySelectorAll("#themeSeg .theme-swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.themeMode));
   document.querySelectorAll("#densitySeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.density === state.density));
@@ -886,15 +941,20 @@ function escapeHtml(str) {
   return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function foldGerman(str) {
-  const low = (str || "").toLowerCase();
-  const simple = low.replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
-  const expanded = low.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
-  return `${low} ${simple} ${expanded}`;
+function escapeRegExp(str) {
+  return (str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function foldSimple(str) {
+  return (str || "").toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
+}
+
+function foldExpanded(str) {
+  return (str || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 }
 
 /* =========================================================
-   4. FILTERS, EINHEIT, ARTIKEL & MULTI-VARIANT HIGHLIGHTER
+   4. FILTERS, EINHEIT, ARTIKEL & SMART GERMAN WORD PARSER
    ========================================================= */
 function formatUnitLabel(u) {
   if (!u) return "";
@@ -958,9 +1018,37 @@ function matchesPos(item, pos) {
   return item.g === pos;
 }
 
+function formatFilterSummary(filter, unit, pos) {
+  if (filter === "STAR") return { text: "⭐", active: true };
+  if (filter === "AGAIN") return { text: "🔁", active: true };
+  if (["A1", "A2", "B1"].includes(filter)) {
+    return { text: unit && unit !== "ALL" ? `${filter}·${formatUnitLabel(unit)}` : filter, active: true };
+  }
+  if (pos && pos !== "ALL") return { text: pos, active: true };
+  return { text: "Alle", active: false };
+}
+
+function updateAllFilterLabels() {
+  const apply = (toggleBtn, lblEl, f, u, p) => {
+    if (!toggleBtn || !lblEl) return;
+    const info = formatFilterSummary(f, u, p);
+    lblEl.textContent = info.text;
+    toggleBtn.classList.toggle("filtered", info.active);
+  };
+  apply(dictFilterToggle, dictFilterLabel, state.dictFilter, state.dictUnit, state.dictPos);
+  apply(practiceFilterToggle, practiceFilterLabel, state.deckFilter, state.deckUnit, state.deckPos);
+  apply(gameFilterToggle, gameFilterLabel, state.gameFilter, state.gameUnit, state.gamePos);
+}
+
+function collapseAllFilterDocks() {
+  if (dictFilterDock) dictFilterDock.classList.add("collapsed");
+  if (practiceFilterDock) practiceFilterDock.classList.add("collapsed");
+  if (gameFilterDock) gameFilterDock.classList.add("collapsed");
+}
+
 function parseGermanWord(item) {
   const raw = (item.w || "").trim();
-  const match = raw.match(/^(der|die|das)\s+(.+)$/i);
+  const match = raw.match(/^(der\/die|die\/der|der|die|das)\s+(.+)$/i);
   if (match && item.g !== "other") {
     const art = match[1].toLowerCase();
     const rest = match[2];
@@ -969,6 +1057,15 @@ function parseGermanWord(item) {
     return { art, head: rest.trim(), plural: "" };
   }
   return { art: "", head: raw, plural: "" };
+}
+
+// Extracts clean base word for Search & Buchstabier-Duell:
+// "der/die Bühnenmaler/in, die Bühnenmaler / die Bühnenmalerinnen" -> "Bühnenmaler"
+function getCoreHeadword(item) {
+  const { head } = parseGermanWord(item);
+  const beforeSlash = (head.split(/\s*\/\s*/)[0] || head).trim();
+  const beforeComma = (beforeSlash.split(/[,(]/)[0] || beforeSlash).trim();
+  return beforeComma.replace(/-$/, "").trim();
 }
 
 function umlautStem(word) {
@@ -989,10 +1086,10 @@ function addVerbStems(verb, tokens) {
 }
 
 function extractWordVariants(item) {
-  const raw = (item.w || "").replace(/^(der|die|das)\s+/i, "");
+  const raw = (item.w || "").replace(/^(der\/die|die\/der|der|die|das)\s+/i, "");
   const parts = raw.split(/[,/;()]+/);
   const tokens = new Set();
-  const baseHead = (parseGermanWord(item).head.split(/[\s,/()]+/)[0] || "").trim();
+  const baseHead = (getCoreHeadword(item).split(/\s+/)[0] || "").trim();
 
   for (let p of parts) {
     p = p.replace(/\b(der|die|das|ist|hat|sich|ein|eine)\b/gi, "").trim();
@@ -1029,7 +1126,7 @@ function highlightInExample(item) {
   const variants = extractWordVariants(item);
   if (!variants.length) return escapeHtml(ex);
 
-  const escapedAlts = variants.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escapedAlts = variants.map((v) => escapeRegExp(v));
   const re = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])((?:${escapedAlts.join("|")})[a-zäöüß]{0,3})(?=$|[^A-Za-zÄÖÜäöüß])`, "gi");
 
   let result = "";
@@ -1048,8 +1145,7 @@ function highlightInExample(item) {
 }
 
 function getWordAnatomy(item) {
-  const { head } = parseGermanWord(item);
-  const w = head.split(/[\s,/()]+/)[0] || "";
+  const w = (getCoreHeadword(item).split(/\s+/)[0] || "");
   const low = w.toLowerCase();
   if (w.length < 4) return "";
   if (item.g === "die") {
@@ -1483,18 +1579,17 @@ function openPodUnits(lvl) {
 }
 
 /* =========================================================
-   7. TAB 1: SEARCH HISTORY (30), SAVED SCOPE & DICTIONARY
+   7. TAB 1: 6-TIER SMART RANKED SEARCH, HISTORY & DICTIONARY
    ========================================================= */
 function updateSearchScopeIndicator() {
   const active = state.searchScope !== "ALL";
-  searchScopeBtn.style.background = active ? "var(--accent-soft)" : "";
-  searchScopeBtn.style.color = active ? "var(--accent-ink)" : "";
+  searchScopeBtn.classList.toggle("scoped", active);
   searchScopeBtn.title = `Suchbereich: ${SEARCH_SCOPE_LABELS[state.searchScope] || "Alles"}`;
   const bannerSpan = searchTempBanner.querySelector("span");
   if (bannerSpan) {
     bannerSpan.textContent = active
       ? `🔍 ${SEARCH_SCOPE_LABELS[state.searchScope]} · Alle Niveaus (Filter pausiert)`
-      : "🔍 Durchsucht alle Wörter (Filter pausiert)";
+      : "🔍 Beste Treffer zuerst · Wort → Satz";
   }
 }
 
@@ -1523,11 +1618,12 @@ function renderSearchHistoryDropdown() {
     row.querySelector(".sh-pick").addEventListener("mousedown", (e) => e.preventDefault());
     row.querySelector(".sh-pick").addEventListener("click", () => {
       playSfx("tap");
+      if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
       searchInput.value = term; state.dictQuery = term; state.dictVisibleCount = PAGE_SIZE;
       clearSearchBtn.classList.remove("hidden");
       searchHistoryDropdown.classList.add("hidden");
       addSearchHistory(term);
-      if (dictScrollEl) dictScrollEl.scrollTop = 0;
+      scrollActiveToTop();
       renderDictionary();
     });
     row.querySelector(".sh-del").addEventListener("mousedown", (e) => e.preventDefault());
@@ -1579,34 +1675,64 @@ function renderSpotlight() {
   spotPlayExBtn.classList.toggle("hidden", !item.ex);
 }
 
+function scoreWordField(item, qRaw, qFold, wordRe, prefixRe) {
+  if (item._headLow === qRaw || item._headFold === qFold || item._headExp === qFold) return 120;
+  if (item._wLow === qRaw || item._wFold === qFold) return 115;
+  if (item._headLow.startsWith(qRaw) || item._headFold.startsWith(qFold) || item._headExp.startsWith(qFold)) return 92;
+  if (wordRe.test(item._wLow) || wordRe.test(item._wFold) || wordRe.test(item._wExp)) return 84;
+  if (prefixRe.test(item._wLow) || prefixRe.test(item._wFold)) return 72;
+  if (item._wLow.includes(qRaw) || item._wFold.includes(qFold) || item._wExp.includes(qFold)) return 55;
+  return 0;
+}
+
+function scoreZhField(item, qRaw) {
+  if (!item._zhLow) return 0;
+  if (item._zhLow === qRaw) return 110;
+  if (item._zhParts.some((seg) => seg === qRaw)) return 98;
+  if (item._zhParts.some((seg) => seg.startsWith(qRaw))) return 80;
+  if (item._zhLow.includes(qRaw)) return 52;
+  return 0;
+}
+
+function scoreExField(item, qRaw, qFold, wordRe) {
+  if (!item._exLow) return 0;
+  if (wordRe.test(item._exLow) || wordRe.test(item._exFold) || wordRe.test(item._exExp)) return 38;
+  if (item._exLow.includes(qRaw) || item._exFold.includes(qFold) || item._exExp.includes(qFold)) return 18;
+  return 0;
+}
+
 function getFilteredDict() {
   const qRaw = state.dictQuery.trim().toLowerCase();
-  const q = qRaw.replace(/ß/g, "ss");
-  const hasSearch = q.length > 0;
+  const qFold = foldSimple(qRaw);
+  const hasSearch = qRaw.length > 0;
   searchTempBanner.classList.toggle("hidden", !hasSearch);
 
   if (hasSearch) {
-    const results = state.vocab.filter((item) => {
-      if (state.searchScope === "WORD") return item._searchW.includes(q);
-      if (state.searchScope === "EX") return item._searchEx.includes(q);
-      if (state.searchScope === "ZH") return item._searchZh.includes(qRaw);
-      return item._search.includes(q);
-    });
+    const esc = escapeRegExp(qFold);
+    const wordRe = new RegExp(`(^|[^a-zäöüß0-9])${esc}($|[^a-zäöüß0-9])`);
+    const prefixRe = new RegExp(`(^|[^a-zäöüß0-9])${esc}`);
+    const scored = [];
 
-    // Smart Search Sorting (Exact > Prefix > Substring > Sentence)
-    results.sort((a, b) => {
-      const aW = a.w.toLowerCase().replace(/^(der|die|das)\s+/, "");
-      const bW = b.w.toLowerCase().replace(/^(der|die|das)\s+/, "");
-      const aFold = foldGerman(aW).split(" ")[0];
-      const bFold = foldGerman(bW).split(" ")[0];
+    for (const item of state.vocab) {
+      let s = 0;
+      if (state.searchScope === "WORD") {
+        s = scoreWordField(item, qRaw, qFold, wordRe, prefixRe);
+      } else if (state.searchScope === "EX") {
+        s = scoreExField(item, qRaw, qFold, wordRe);
+      } else if (state.searchScope === "ZH") {
+        s = scoreZhField(item, qRaw);
+      } else {
+        const sw = scoreWordField(item, qRaw, qFold, wordRe, prefixRe);
+        const sz = scoreZhField(item, qRaw);
+        const se = scoreExField(item, qRaw, qFold, wordRe);
+        s = Math.max(sw, sz, se);
+        if (s === 0 && item._uLow && item._uLow.includes(qRaw)) s = 10;
+      }
+      if (s > 0) scored.push({ item, s });
+    }
 
-      const aEx = (aFold === q || a._searchZh === qRaw) ? 3 : (aFold.startsWith(q) ? 2 : (a._searchW.includes(q) ? 1 : 0));
-      const bEx = (bFold === q || b._searchZh === qRaw) ? 3 : (bFold.startsWith(q) ? 2 : (b._searchW.includes(q) ? 1 : 0));
-      
-      if (aEx !== bEx) return bEx - aEx;
-      return aW.length - bW.length; // TIE-BREAKER: shorter words first
-    });
-    return results;
+    scored.sort((a, b) => (b.s - a.s) || (a.item._headLow.length - b.item._headLow.length));
+    return scored.map((x) => x.item);
   }
 
   const f = state.dictFilter;
@@ -1727,6 +1853,9 @@ function startQuickMix() {
   document.querySelectorAll("#practiceFilterRow .chip").forEach((c) => c.classList.remove("active"));
   practiceUnitRow.classList.add("hidden");
   practicePosRow.classList.add("hidden");
+  if (practiceFilterLabel) practiceFilterLabel.textContent = "⚡ Mix";
+  if (practiceFilterToggle) practiceFilterToggle.classList.add("filtered");
+  collapseAllFilterDocks();
   renderPracticeCard(true);
   showToast(`⚡ Smart 5-Min-Mix (${state.deck.length} Wörter)!`);
 }
@@ -1747,6 +1876,7 @@ function buildPracticeDeck(shouldShuffle = false) {
   });
   if (shouldShuffle) list = shuffleList(list);
   state.deck = list; state.cardIdx = 0; state.revealed = false;
+  updateAllFilterLabels();
   renderPracticeCard(false);
 }
 
@@ -1937,7 +2067,7 @@ async function startAutoShadow() {
 }
 
 /* =========================================================
-   9. TAB 5: HEATMAP, AUDIT TRAIL, STATS & ⓘ INFO TOOLTIP
+   9. VIEW 5: HEATMAP, AUDIT TRAIL, STATS & ⓘ INFO TOOLTIP
    ========================================================= */
 function renderHeatmap() {
   heatmapGridEl.innerHTML = "";
@@ -2051,6 +2181,7 @@ window.WB = {
   renderPosStrip,
   matchesPos,
   parseGermanWord,
+  getCoreHeadword,
   extractWordVariants,
   getWordAnatomy,
   renderAnatomyHtml,
@@ -2061,10 +2192,11 @@ window.WB = {
   stopAudio,
   pausePodcastIfRunning,
   renderStats,
+  updateAllFilterLabels,
 };
 
 /* =========================================================
-   11. FILTER UI SYNC, RESTORE ON BOOT, EVENTS & BOOTSTRAP
+   11. NAVIGATION, COLLAPSIBLE FILTER DOCKS, EVENTS & BOOTSTRAP
    ========================================================= */
 function syncSavedFiltersUI() {
   document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => {
@@ -2092,6 +2224,7 @@ function syncSavedFiltersUI() {
   document.querySelectorAll("#podLenSeg .seg-btn").forEach((b) => {
     b.classList.toggle("active", Number(b.dataset.plen) === state.podcastLen);
   });
+  updateAllFilterLabels();
 }
 
 function validateSavedUnit(lvl, unit) {
@@ -2140,8 +2273,163 @@ function restoreOpenSubStripsOnBoot() {
   }
 
   if (window.restoreSavedGameStrips) window.restoreSavedGameStrips();
+  updateAllFilterLabels();
 }
 
+function switchTab(tab, opts = {}) {
+  const prevTab = state.activeTab;
+  if (window.exitGardenFullscreen) window.exitGardenFullscreen();
+  stopAutoShadow();
+  resetEchoState();
+  collapseAllFilterDocks();
+  standQuickMenu.classList.add("hidden");
+  searchScopeRow.classList.add("hidden");
+  searchScopeBtn.classList.remove("open");
+
+  if (prevTab === "dict" && tab !== "dict" && state.dictQuery && !opts.keepSearch) {
+    if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
+    clearTempSearch();
+  }
+
+  state.activeTab = tab;
+  updateSafariDocScroll();
+
+  navSearchPill.classList.toggle("active", tab === "dict");
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  standMenuBtn.classList.toggle("active", tab === "stats");
+  document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+
+  scrollActiveToTop();
+  if (window.onGardenTabActiveChange) window.onGardenTabActiveChange(tab === "garden");
+
+  if (tab === "dict") {
+    renderDictionary();
+  } else if (tab === "practice") {
+    updateDueBadge();
+    if (!state.deck.length) buildPracticeDeck(false);
+    else renderPracticeCard(false);
+  } else if (tab === "games") {
+    updateDueBadge();
+    renderDailyQuests();
+    renderAchievements();
+    if (window.refreshGardenHud) window.refreshGardenHud();
+  } else if (tab === "garden") {
+    if (window.refreshGardenHud) window.refreshGardenHud();
+  } else if (tab === "stats") {
+    renderStats();
+  }
+}
+
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    playSfx("tap");
+    switchTab(btn.dataset.tab);
+  });
+});
+
+// Top-Right ⚙️ Stand Icon-Only Quick Settings Menu
+standMenuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  playSfx("tap");
+  searchHistoryDropdown.classList.add("hidden");
+  searchScopeRow.classList.add("hidden");
+  searchScopeBtn.classList.remove("open");
+  standQuickMenu.classList.toggle("hidden");
+});
+
+qsSpeedBtn.addEventListener("click", () => {
+  playSfx("tap");
+  state.slowMode = !state.slowMode;
+  if (!audioPlayer.dataset.isEcho) audioPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
+  podcastPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
+  applyAppearance(); saveProgress();
+  showToast(state.slowMode ? "🐢 Tempo 0.8×" : "🐇 Tempo 1.0×");
+});
+
+qsThemeBtn.addEventListener("click", () => {
+  playSfx("tap");
+  if (state.themeMode === "auto") {
+    state.themeMode = state.lastLightTheme || "forest";
+    showToast("☀️ Tagmodus aktiv");
+  } else if (state.themeMode !== "night") {
+    state.lastLightTheme = state.themeMode;
+    state.themeMode = "night";
+    showToast("🌙 Nachtmodus aktiv");
+  } else {
+    state.themeMode = "auto";
+    showToast("🌗 Auto-Modus (Handy-Uhrzeit)");
+  }
+  applyAppearance(); saveProgress();
+});
+
+qsHandBtn.addEventListener("click", () => {
+  playSfx("tap");
+  state.hand = state.hand === "right" ? "left" : "right";
+  applyAppearance(); saveProgress();
+  showToast(state.hand === "left" ? "👈 Links-Hand aktiv" : "👉 Rechts-Hand aktiv");
+});
+
+qsSkinBtn.addEventListener("click", () => {
+  playSfx("tap");
+  const cur = LIGHT_SKINS.includes(state.themeMode) ? state.themeMode : (state.lastLightTheme || "forest");
+  const next = LIGHT_SKINS[(LIGHT_SKINS.indexOf(cur) + 1) % LIGHT_SKINS.length];
+  state.lastLightTheme = next;
+  state.themeMode = next;
+  applyAppearance(); saveProgress();
+  const names = { forest: "🌿 Wald", cafe: "☕ Café", sakura: "🌸 Sakura" };
+  showToast(`Design: ${names[next]}`);
+});
+
+qsOpenStatsBtn.addEventListener("click", () => {
+  playSfx("tap");
+  standQuickMenu.classList.add("hidden");
+  switchTab("stats");
+});
+
+// Collapsible Bottom Filter Docks (Start Collapsed + Auto-Collapse on Scroll!)
+let dockOpenScrollY = 0;
+
+function bindFilterDock(dockEl, toggleBtn, closeBtn) {
+  if (!dockEl || !toggleBtn) return;
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    playSfx("tap");
+    standQuickMenu.classList.add("hidden");
+    searchHistoryDropdown.classList.add("hidden");
+    searchScopeRow.classList.add("hidden");
+    searchScopeBtn.classList.remove("open");
+    dockEl.classList.remove("collapsed");
+    dockOpenScrollY = window.scrollY;
+  });
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+      playSfx("tap");
+      dockEl.classList.add("collapsed");
+    });
+  }
+}
+
+bindFilterDock(dictFilterDock, dictFilterToggle, dictFilterClose);
+bindFilterDock(practiceFilterDock, practiceFilterToggle, practiceFilterClose);
+bindFilterDock(gameFilterDock, gameFilterToggle, gameFilterClose);
+
+function handleAutoCollapseOnScroll() {
+  const openDocks = [dictFilterDock, practiceFilterDock, gameFilterDock].filter((d) => d && !d.classList.contains("collapsed"));
+  if (!openDocks.length) return;
+  if (Math.abs(window.scrollY - dockOpenScrollY) > 22) {
+    openDocks.forEach((d) => d.classList.add("collapsed"));
+  }
+}
+
+window.addEventListener("scroll", handleAutoCollapseOnScroll, { passive: true });
+document.querySelectorAll(".tab-scroll").forEach((el) => {
+  el.addEventListener("scroll", () => {
+    const openDocks = [dictFilterDock, practiceFilterDock, gameFilterDock].filter((d) => d && !d.classList.contains("collapsed"));
+    if (openDocks.length) openDocks.forEach((d) => d.classList.add("collapsed"));
+  }, { passive: true });
+});
+
+// Modal & Outside-Click Dismissals
 document.querySelectorAll(".info-dot-btn").forEach((btn) => btn.addEventListener("click", () => openInfoModal(btn.dataset.info)));
 closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidden"));
 if (openAuditBtn) openAuditBtn.addEventListener("click", openAuditModal);
@@ -2153,61 +2441,21 @@ if (closeAuditBtn) closeAuditBtn.addEventListener("click", () => auditModal.clas
   });
 });
 
-let lastDictNavTapTs = 0;
-
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    playSfx("tap");
-    if (window.exitGardenFullscreen) window.exitGardenFullscreen();
-    stopAutoShadow();
-    resetEchoState();
-
-    const tab = btn.dataset.tab;
-    const prevTab = state.activeTab;
-    const now = Date.now();
-    const isDoubleDictTap = tab === "dict" && (prevTab === "dict" || now - lastDictNavTapTs < 420);
-    if (tab === "dict") lastDictNavTapTs = now;
-
-    if (prevTab === "dict" && tab !== "dict" && state.dictQuery) {
-      if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
-      clearTempSearch();
+document.addEventListener("pointerdown", (e) => {
+  if (standMenuWrap && !standMenuWrap.contains(e.target)) standQuickMenu.classList.add("hidden");
+  if (!navSearchPill.contains(e.target) && !searchPopups.contains(e.target)) {
+    searchHistoryDropdown.classList.add("hidden");
+    searchScopeRow.classList.add("hidden");
+    searchScopeBtn.classList.remove("open");
+  }
+  for (const d of [dictFilterDock, practiceFilterDock, gameFilterDock]) {
+    if (d && !d.classList.contains("collapsed") && !d.contains(e.target)) {
+      d.classList.add("collapsed");
     }
-
-    state.activeTab = tab;
-    updateSafariDocScroll();
-
-    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
-
-    const activeView = document.getElementById(`view-${tab}`);
-    if (activeView) {
-      const scroller = activeView.querySelector(".tab-scroll") || activeView;
-      scroller.scrollTop = 0;
-    }
-
-    if (window.onGardenTabActiveChange) window.onGardenTabActiveChange(tab === "garden");
-
-    if (tab === "dict") {
-      renderDictionary();
-      if (isDoubleDictTap) searchInput.focus();
-    } else if (tab === "practice") {
-      updateDueBadge();
-      if (!state.deck.length) buildPracticeDeck(false);
-      else renderPracticeCard(false);
-    } else if (tab === "games") {
-      updateDueBadge();
-      renderDailyQuests();
-      renderAchievements();
-      if (window.refreshGardenHud) window.refreshGardenHud();
-    } else if (tab === "garden") {
-      if (window.refreshGardenHud) window.refreshGardenHud();
-    } else if (tab === "stats") {
-      renderStats();
-    }
-  });
+  }
 });
 
-// Global Podcast Events (All filter choices saved!)
+// Global Podcast Events
 topPodcastBtn.addEventListener("click", toggleGlobalPodcast);
 podOpenListBtn.addEventListener("click", openPodcastModal);
 podInfoTap.addEventListener("click", openPodcastModal);
@@ -2285,37 +2533,12 @@ document.getElementById("podShuffleBtn").addEventListener("click", () => {
   showToast("🔀 Podcast-Playlist gemischt!");
 });
 
-speedToggleBtn.addEventListener("click", () => {
-  playSfx("tap");
-  state.slowMode = !state.slowMode;
-  speedToggleBtn.textContent = state.slowMode ? "🐢" : "🐇";
-  speedToggleBtn.classList.toggle("slow", state.slowMode);
-  if (!audioPlayer.dataset.isEcho) audioPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
-  podcastPlayer.playbackRate = state.slowMode ? 0.8 : 1.0;
-  showToast(state.slowMode ? "🐢 Tempo 0.8×" : "🐇 Tempo 1.0×");
-});
-
-themeToggleBtn.addEventListener("click", () => {
-  playSfx("tap");
-  if (state.themeMode === "auto") {
-    state.themeMode = state.lastLightTheme || "forest";
-    showToast("☀️ Tagmodus aktiv");
-  } else if (state.themeMode !== "night") {
-    state.lastLightTheme = state.themeMode;
-    state.themeMode = "night";
-    showToast("🌙 Nachtmodus aktiv");
-  } else {
-    state.themeMode = "auto";
-    showToast("🌗 Auto-Modus (Handy-Uhrzeit)");
-  }
-  applyAppearance(); saveProgress();
-});
-
+// Stand Full Settings Page Controls
 document.querySelectorAll("#themeSeg .theme-swatch").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap");
     state.themeMode = btn.dataset.theme;
-    if (state.themeMode !== "night" && state.themeMode !== "auto") state.lastLightTheme = state.themeMode;
+    if (LIGHT_SKINS.includes(state.themeMode)) state.lastLightTheme = state.themeMode;
     applyAppearance(); saveProgress();
   });
 });
@@ -2361,8 +2584,14 @@ if (maxCatsRange) {
   });
 }
 
+// Joined Search Pill & Scope Controls
 searchScopeBtn.addEventListener("click", () => {
   playSfx("tap");
+  if (state.activeTab !== "dict") {
+    switchTab("dict");
+    return;
+  }
+  collapseAllFilterDocks();
   searchHistoryDropdown.classList.add("hidden");
   const open = searchScopeRow.classList.toggle("hidden") === false;
   searchScopeBtn.classList.toggle("open", open);
@@ -2375,9 +2604,11 @@ document.querySelectorAll("#searchScopeRow .unit-chip").forEach((btn) => {
     document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => b.classList.toggle("active", b === btn));
     updateSearchScopeIndicator();
     saveProgress();
+    searchScopeRow.classList.add("hidden");
+    searchScopeBtn.classList.remove("open");
     if (state.dictQuery.trim()) {
       state.dictVisibleCount = PAGE_SIZE;
-      if (dictScrollEl) dictScrollEl.scrollTop = 0;
+      scrollActiveToTop();
       renderDictionary();
     }
   });
@@ -2388,9 +2619,12 @@ spotPlayWordBtn.addEventListener("click", (e) => { if (state.spotlightItem) play
 spotPlayExBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAudioFile(state.spotlightItem.aex, state.spotlightItem.ex, e.currentTarget); });
 
 searchInput.addEventListener("focus", () => {
+  if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
+  collapseAllFilterDocks();
+  searchScopeRow.classList.add("hidden");
+  searchScopeBtn.classList.remove("open");
+  scrollActiveToTop();
   if (!searchInput.value.trim()) renderSearchHistoryDropdown();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  if (dictScrollEl) dictScrollEl.scrollTop = 0;
 });
 
 searchInput.addEventListener("blur", () => {
@@ -2398,11 +2632,12 @@ searchInput.addEventListener("blur", () => {
 });
 
 searchInput.addEventListener("input", () => {
+  if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
   state.dictQuery = searchInput.value; state.dictVisibleCount = PAGE_SIZE;
   clearSearchBtn.classList.toggle("hidden", !state.dictQuery);
   if (state.dictQuery.trim()) searchHistoryDropdown.classList.add("hidden");
   else renderSearchHistoryDropdown();
-  if (dictScrollEl) dictScrollEl.scrollTop = 0;
+  scrollActiveToTop();
   renderDictionary();
 });
 
@@ -2416,7 +2651,7 @@ searchInput.addEventListener("keydown", (e) => {
 clearSearchBtn.addEventListener("click", () => {
   if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
-  if (dictScrollEl) dictScrollEl.scrollTop = 0;
+  scrollActiveToTop();
   renderDictionary();
   searchInput.focus();
   renderSearchHistoryDropdown();
@@ -2429,14 +2664,12 @@ clearSearchHistBtn.addEventListener("click", () => {
   searchHistoryDropdown.classList.add("hidden");
 });
 
-document.addEventListener("pointerdown", (e) => {
-  if (!searchWrapEl.contains(e.target)) searchHistoryDropdown.classList.add("hidden");
-});
-
+// Tab 1 Filter Chips
 function openDictUnits(lvl) {
   return renderUnitStrip(dictUnitRow, lvl, state.dictUnit, (u) => {
     state.dictUnit = u; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictUnits(lvl);
-    if (dictScrollEl) dictScrollEl.scrollTop = 0;
+    updateAllFilterLabels();
+    scrollActiveToTop();
     renderDictionary();
   });
 }
@@ -2444,7 +2677,8 @@ function openDictUnits(lvl) {
 function openDictPos() {
   renderPosStrip(dictPosRow, state.dictPos, (pos) => {
     state.dictPos = pos; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictPos();
-    if (dictScrollEl) dictScrollEl.scrollTop = 0;
+    updateAllFilterLabels();
+    scrollActiveToTop();
     renderDictionary();
   });
 }
@@ -2480,13 +2714,15 @@ document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
       state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
     }
     saveProgress();
-    if (dictScrollEl) dictScrollEl.scrollTop = 0;
+    updateAllFilterLabels();
+    scrollActiveToTop();
     renderDictionary();
   });
 });
 
 loadMoreBtn.addEventListener("click", () => { state.dictVisibleCount += PAGE_SIZE; renderDictionary(); });
 
+// Tab 2 Filter Chips
 function openPracticeUnits(lvl) {
   return renderUnitStrip(practiceUnitRow, lvl, state.deckUnit, (u) => {
     state.deckUnit = u; saveProgress(); openPracticeUnits(lvl); buildPracticeDeck(false);
@@ -2576,6 +2812,7 @@ document.getElementById("nextCardBtn").addEventListener("click", () => { playSfx
 document.getElementById("markAgainBtn").addEventListener("click", () => markCard("again"));
 document.getElementById("markKnownBtn").addEventListener("click", () => markCard("known"));
 
+// Backup, Reload & Reset
 document.getElementById("exportProgressBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(state.progress)); playSfx("correct"); showToast("📋 Backup kopiert!"); }
   catch (_) { showToast("⚠️ Kopieren nicht möglich."); }
@@ -2651,21 +2888,30 @@ async function init() {
   syncPracticeToggles();
   syncSavedFiltersUI();
   updateDailyUI();
+  updateSafariDocScroll();
 
   try {
     const res = await fetch("./vocab.json", { cache: "no-cache" });
     if (!res.ok) throw new Error("vocab.json not found");
     const data = await res.json();
     state.vocab = data.map((item) => {
-      const wFold = foldGerman(item.w);
-      const exFold = foldGerman(item.ex);
+      const core = getCoreHeadword(item);
+      const wRaw = (item.w || "").replace(/^(der\/die|die\/der|der|die|das)\s+/i, "");
       const zhLow = (item.zh || "").toLowerCase();
       return {
         ...item,
-        _searchW: wFold,
-        _searchEx: exFold,
-        _searchZh: zhLow,
-        _search: `${wFold} ${zhLow} ${exFold} ${(item.u || "").toLowerCase()}`,
+        _headLow: core.toLowerCase(),
+        _headFold: foldSimple(core),
+        _headExp: foldExpanded(core),
+        _wLow: wRaw.toLowerCase(),
+        _wFold: foldSimple(wRaw),
+        _wExp: foldExpanded(wRaw),
+        _exLow: (item.ex || "").toLowerCase(),
+        _exFold: foldSimple(item.ex),
+        _exExp: foldExpanded(item.ex),
+        _zhLow: zhLow,
+        _zhParts: zhLow.split(/[;,/，；、\s]+/).filter(Boolean),
+        _uLow: (item.u || "").toLowerCase(),
       };
     });
     totalCountEl.textContent = `${state.vocab.length} Wörter`;

@@ -15,7 +15,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- Frozen Global Top Bar: 📻 Podcast + 🐇/🐢 Speed + 🌗/☀️/🌙 Theme -->
+    <!-- Frozen Top Bar: 📻 Podcast + ⚙️ Stand Quick-Settings Dropdown -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">DE</span>
@@ -27,8 +27,17 @@
 
       <div class="top-actions">
         <button class="icon-circle-btn" id="topPodcastBtn" aria-label="Podcast an/aus">📻</button>
-        <button class="icon-circle-btn" id="speedToggle" aria-label="Tempo">🐇</button>
-        <button class="icon-circle-btn" id="themeToggle" aria-label="Tag / Nacht / Auto">🌗</button>
+        <div class="stand-menu-wrap" id="standMenuWrap">
+          <button class="icon-circle-btn" id="standMenuBtn" aria-label="Stand & Schnell-Optionen">⚙️</button>
+          <!-- Icon-Only Quick Settings Dropdown (No Text Labels!) -->
+          <div class="stand-quick-menu hidden" id="standQuickMenu">
+            <button type="button" class="qs-ico-btn" id="qsSpeedBtn" aria-label="Tempo">🐇</button>
+            <button type="button" class="qs-ico-btn" id="qsThemeBtn" aria-label="Tag / Nacht / Auto">🌗</button>
+            <button type="button" class="qs-ico-btn" id="qsHandBtn" aria-label="Links / Rechts">👉</button>
+            <button type="button" class="qs-ico-btn" id="qsSkinBtn" aria-label="Design-Skin">🌿</button>
+            <button type="button" class="qs-ico-btn accent" id="qsOpenStatsBtn" aria-label="Stand & Einstellungen">📊</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -50,28 +59,10 @@
       </div>
     </div>
 
-    <!-- Main Flex Stage (Each tab owns its own frozen header + scroll container!) -->
+    <!-- Main Stage -->
     <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
       <section class="tab-view active" id="view-dict">
-        <!-- Frozen Top Filter Bar (100% same spot as Tabs 2 & 3!) -->
-        <div class="tab-header practice-sticky">
-          <div class="practice-top-row">
-            <div class="chip-row" id="dictFilterRow">
-              <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
-              <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
-            </div>
-            <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
-          </div>
-          <div class="unit-strip hidden" id="dictPosRow"></div>
-          <div class="unit-strip hidden" id="dictUnitRow"></div>
-        </div>
-
-        <!-- Smooth Isolated Word List Scroller -->
         <div class="tab-scroll dict-scroll">
           <div class="spotlight-card hidden" id="spotlightCard">
             <div class="spot-top">
@@ -103,79 +94,33 @@
           <button class="load-more-btn hidden" id="loadMoreBtn">Mehr laden…</button>
         </div>
 
-        <!-- Frozen Bottom Search Dock (Right above the Tab Footer — zero flicker!) -->
-        <div class="dict-search-dock">
-          <div class="search-temp-banner hidden" id="searchTempBanner">
-            <span>🔍 Durchsucht alle Wörter (Filter pausiert)</span>
-          </div>
-
-          <!-- Search Scope Strip opens cleanly ABOVE the search input -->
-          <div class="unit-strip hidden" id="searchScopeRow">
-            <button class="unit-chip active" data-sscope="ALL">Alles</button>
-            <button class="unit-chip" data-sscope="WORD">Nur Wort</button>
-            <button class="unit-chip" data-sscope="EX">Nur Satz</button>
-            <button class="unit-chip" data-sscope="ZH">Nur Bedeutung</button>
-          </div>
-
-          <div class="search-row">
-            <div class="search-wrap" id="searchWrap">
-              <button type="button" class="search-scope-btn" id="searchScopeBtn" aria-label="Suchbereich">
-                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                  <circle cx="11" cy="11" r="7"></circle>
-                  <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-                </svg>
-                <i class="sub-arrow">▾</i>
-              </button>
-              <input
-                type="search"
-                id="searchInput"
-                placeholder="Deutsch, 中文, Beispiel…"
-                autocomplete="off"
-                autocorrect="off"
-                spellcheck="false"
-              />
-              <button type="button" class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
-
-              <!-- Upward-Opening Scrollable Recent 30 Searches Dropdown -->
-              <div class="search-history-dd hidden" id="searchHistoryDropdown">
-                <div class="sh-head">
-                  <span>🕒 Letzte Suchen (30)</span>
-                  <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
-                </div>
-                <div class="sh-list" id="searchHistoryList"></div>
+        <!-- Bottom Thumb-Reach Collapsible Filter Dock (Starts Collapsed!) -->
+        <div class="filter-dock collapsed" id="dictFilterDock">
+          <button type="button" class="filter-fab" id="dictFilterToggle" aria-label="Filter öffnen">
+            <span class="fd-ico">🎚️</span>
+            <span class="fd-lbl" id="dictFilterLabel">Alle</span>
+          </button>
+          <div class="filter-dock-panel">
+            <div class="practice-top-row">
+              <div class="chip-row" id="dictFilterRow">
+                <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
+                <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
+                <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
               </div>
+              <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
+              <button class="info-dot-btn" id="dictFilterClose" aria-label="Filter schließen">✕</button>
             </div>
+            <div class="unit-strip hidden" id="dictPosRow"></div>
+            <div class="unit-strip hidden" id="dictUnitRow"></div>
           </div>
         </div>
       </section>
 
       <!-- ==================== TAB 2: LAUT LESEN ==================== -->
       <section class="tab-view" id="view-practice">
-        <div class="tab-header practice-sticky">
-          <div class="practice-top-row">
-            <div class="chip-row" id="practiceFilterRow">
-              <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
-              <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
-            </div>
-            <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
-          </div>
-
-          <div class="unit-strip hidden" id="practicePosRow"></div>
-          <div class="unit-strip hidden" id="practiceUnitRow"></div>
-
-          <div class="practice-tools icon-bar">
-            <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
-            <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
-            <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
-            <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-            <span class="deck-counter-inline" id="deckCounter">0/0</span>
-          </div>
-        </div>
-
         <div class="tab-scroll">
           <div class="daily-strip compact">
             <div class="daily-strip-top">
@@ -254,26 +199,41 @@
             <span class="qm-go">▶</span>
           </button>
         </div>
+
+        <!-- Bottom Thumb-Reach Collapsible Filter & Tools Dock (Starts Collapsed!) -->
+        <div class="filter-dock collapsed" id="practiceFilterDock">
+          <button type="button" class="filter-fab" id="practiceFilterToggle" aria-label="Deck & Optionen öffnen">
+            <span class="fd-ico">🎚️</span>
+            <span class="fd-lbl" id="practiceFilterLabel">Alle</span>
+          </button>
+          <div class="filter-dock-panel">
+            <div class="practice-top-row">
+              <div class="chip-row" id="practiceFilterRow">
+                <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">▾</i></button>
+                <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
+                <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
+              </div>
+              <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
+              <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✕</button>
+            </div>
+            <div class="unit-strip hidden" id="practicePosRow"></div>
+            <div class="unit-strip hidden" id="practiceUnitRow"></div>
+            <div class="practice-tools icon-bar">
+              <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
+              <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
+              <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
+              <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+              <span class="deck-counter-inline" id="deckCounter">0/0</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== TAB 3: SPIELE (LEARN CORE!) ==================== -->
       <section class="tab-view" id="view-games">
-        <div class="tab-header practice-sticky">
-          <div class="practice-top-row">
-            <div class="chip-row" id="gameLevelRow">
-              <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
-              <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
-            </div>
-            <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
-          </div>
-          <div class="unit-strip hidden" id="gamePosRow"></div>
-          <div class="unit-strip hidden" id="gameUnitRow"></div>
-        </div>
-
         <div class="tab-scroll">
           <!-- Ebbinghaus Forgetting-Curve Rescue -->
           <button class="quick-mix-btn rescue-banner" id="launchRescueBtn">
@@ -341,7 +301,7 @@
                   <strong>Buchstabier-Duell</strong>
                   <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️</span>
                 </div>
-                <span>Schreiben & Umlaute · max. +1 ❤️ täglich</span>
+                <span>Schreiben & Groß/Klein · max. +1 ❤️ täglich</span>
               </div>
               <span class="gt-go">›</span>
             </button>
@@ -365,6 +325,30 @@
             <div id="achieveBody"></div>
           </div>
         </div>
+
+        <!-- Bottom Thumb-Reach Collapsible Filter Dock (Starts Collapsed!) -->
+        <div class="filter-dock collapsed" id="gameFilterDock">
+          <button type="button" class="filter-fab" id="gameFilterToggle" aria-label="Spiel-Filter öffnen">
+            <span class="fd-ico">🎚️</span>
+            <span class="fd-lbl" id="gameFilterLabel">Alle</span>
+          </button>
+          <div class="filter-dock-panel">
+            <div class="practice-top-row">
+              <div class="chip-row" id="gameLevelRow">
+                <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
+                <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
+                <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
+                <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
+              </div>
+              <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
+              <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✕</button>
+            </div>
+            <div class="unit-strip hidden" id="gamePosRow"></div>
+            <div class="unit-strip hidden" id="gameUnitRow"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== TAB 4: LEBENDIGER GARTEN ==================== -->
@@ -380,7 +364,7 @@
           </div>
 
           <div class="garden-sub-bar">
-            <span class="garden-care-hint">🎓 Gießen & Füttern per 1-Frage-Quiz</span>
+            <span class="garden-care-hint">🎓 Pflanze/Katze antippen → Quiz</span>
             <div class="garden-header-icons">
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Katzen-Haus">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
@@ -397,6 +381,8 @@
             <canvas id="gardenCanvas" width="960" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Es ist sonnig</span>
             <span class="pan-hint-pill" id="panHintPill">⇆ ziehen</span>
+            <!-- In-Canvas Floating Quick-Action Bubble for Feed / Water (Stays Inside Garden!) -->
+            <div class="garden-quick-bubble hidden" id="gardenQuickBubble"></div>
             <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Vollbild schließen">✕</button>
           </div>
 
@@ -404,7 +390,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 5: STAND (SETTINGS & HISTORY) ==================== -->
+      <!-- ==================== VIEW 5: STAND (OPENED FROM TOP-RIGHT ⚙️ → 📊) ==================== -->
       <section class="tab-view" id="view-stats">
         <div class="tab-scroll">
           <div class="stats-hero">
@@ -512,7 +498,7 @@
             <summary class="adv-summary">⚙️ Feintuning (Größen, Hand & Garten-Limit)</summary>
             <div class="adv-body">
               <div class="display-row">
-                <span class="disp-lbl">Bedien-Hand (🔊/💬)</span>
+                <span class="disp-lbl">Bedien-Hand (🔊/💬 & Suche)</span>
                 <div class="seg-group" id="handSeg">
                   <button class="seg-btn" data-hand="left">👈 Links</button>
                   <button class="seg-btn active" data-hand="right">👉 Rechts</button>
@@ -612,41 +598,79 @@
       </section>
     </main>
 
-    <!-- 5-Tab Floating Bottom Navigation (Spiele centered with red nudge dot!) -->
+    <!-- 4-Item Full-Width Floating Bottom Bar (Joined Search Pill aligns Left/Right by Hand!) -->
     <nav class="bottom-nav" id="bottomNav">
-      <button class="nav-btn active" data-tab="dict" aria-label="Wörterbuch">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-        </svg>
-      </button>
-      <button class="nav-btn" data-tab="practice" aria-label="Laut lesen">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"></path>
-        </svg>
-      </button>
-      <button class="nav-btn center-tab" data-tab="games" aria-label="Spiele">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2.5" y="6.5" width="19" height="11" rx="5.5"></rect>
-          <path d="M8 10v4M6 12h4"></path>
-          <circle cx="15.5" cy="10.8" r="0.9" fill="currentColor"></circle>
-          <circle cx="17.8" cy="13.2" r="0.9" fill="currentColor"></circle>
-        </svg>
-        <i class="nav-dot hidden" id="gamesNavDot"></i>
-      </button>
-      <button class="nav-btn" data-tab="garden" aria-label="Garten">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22V11"></path>
-          <path d="M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z"></path>
-          <path d="M12 11c4.5 0 7-2.5 7-7-4.5 0-7 2.5-7 7z"></path>
-        </svg>
-      </button>
-      <button class="nav-btn" data-tab="stats" aria-label="Stand">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"></path>
-        </svg>
-      </button>
+      <!-- Full-Width Upward Popups for Search (Temp Banner, Scope Strip, Recent 30 History) -->
+      <div class="nav-search-popups" id="searchPopups">
+        <div class="search-history-dd hidden" id="searchHistoryDropdown">
+          <div class="sh-head">
+            <span>🕒 Letzte Suchen (30)</span>
+            <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
+          </div>
+          <div class="sh-list" id="searchHistoryList"></div>
+        </div>
+
+        <div class="unit-strip nav-scope-strip hidden" id="searchScopeRow">
+          <button class="unit-chip active" data-sscope="ALL">Alles</button>
+          <button class="unit-chip" data-sscope="WORD">Nur Wort</button>
+          <button class="unit-chip" data-sscope="EX">Nur Satz</button>
+          <button class="unit-chip" data-sscope="ZH">Nur Bedeutung</button>
+        </div>
+
+        <div class="search-temp-banner hidden" id="searchTempBanner">
+          <span>🔍 Durchsucht alle Wörter (Filter pausiert)</span>
+        </div>
+      </div>
+
+      <div class="bottom-nav-row" id="bottomNavRow">
+        <!-- Joined Search Tab + Search Bar Pill (moves Left or Right per hand setting!) -->
+        <div class="nav-search-pill active" id="navSearchPill">
+          <div class="search-wrap" id="searchWrap">
+            <button type="button" class="search-scope-btn" id="searchScopeBtn" aria-label="Wörterbuch / Suchbereich">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+              </svg>
+              <i class="sub-arrow">▾</i>
+            </button>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Suche…"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button type="button" class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
+          </div>
+        </div>
+
+        <button class="nav-btn" data-tab="practice" aria-label="Laut lesen">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" stroke-linecap="round"></path>
+          </svg>
+        </button>
+
+        <button class="nav-btn center-tab" data-tab="games" aria-label="Spiele">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="6.5" width="19" height="11" rx="5.5"></rect>
+            <path d="M8 10v4M6 12h4"></path>
+            <circle cx="15.5" cy="10.8" r="0.9" fill="currentColor"></circle>
+            <circle cx="17.8" cy="13.2" r="0.9" fill="currentColor"></circle>
+          </svg>
+          <!-- Always-visible red click nudge dot! -->
+          <i class="nav-dot" id="gamesNavDot"></i>
+        </button>
+
+        <button class="nav-btn" data-tab="garden" aria-label="Garten">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22V11"></path>
+            <path d="M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z"></path>
+            <path d="M12 11c4.5 0 7-2.5 7-7-4.5 0-7 2.5-7 7z"></path>
+          </svg>
+        </button>
+      </div>
     </nav>
   </div>
 
