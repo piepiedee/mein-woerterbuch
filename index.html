@@ -2,28 +2,13 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" id="themeColorMeta" content="#1a5840" />
   <title>Mein Wörterbuch · A1–B1 🇩🇪</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='r'%3E%3Crect width='64' height='64' rx='16'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23r)'%3E%3Crect width='64' height='21.5' y='0' fill='%23222222'/%3E%3Crect width='64' height='21.5' y='21.3' fill='%23d63638'/%3E%3Crect width='64' height='22' y='42.5' fill='%23f4c430'/%3E%3C/g%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='900' font-size='25' fill='%23ffffff' stroke='%23000000' stroke-opacity='0.35' stroke-width='2' paint-order='stroke'%3EDE%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" id="appleTouchIcon" href="" />
-  <script>
-    try {
-      var c = document.createElement("canvas");
-      c.width = 180; c.height = 180;
-      var x = c.getContext("2d");
-      x.fillStyle = "#222222"; x.fillRect(0, 0, 180, 60);
-      x.fillStyle = "#d63638"; x.fillRect(0, 60, 180, 60);
-      x.fillStyle = "#f4c430"; x.fillRect(0, 120, 180, 60);
-      x.font = "900 74px -apple-system, BlinkMacSystemFont, sans-serif";
-      x.textAlign = "center"; x.textBaseline = "middle";
-      x.fillStyle = "rgba(0,0,0,0.45)"; x.fillText("DE", 90, 95);
-      x.fillStyle = "#ffffff"; x.fillText("DE", 90, 91);
-      document.getElementById("appleTouchIcon").href = c.toDataURL("image/png");
-    } catch (_) {}
-  </script>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -61,6 +46,7 @@
       <div class="pod-controls">
         <button class="pod-btn play" id="podPlayPauseBtn" aria-label="Pause/Play">⏸</button>
         <button class="pod-btn" id="podOpenListBtn" aria-label="Playlist & Filter">🎛️</button>
+        <button class="pod-btn" id="podCloseBtn" aria-label="Podcast schließen">✕</button>
       </div>
     </div>
 

@@ -1,6 +1,7 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v3.1 Core App
-   Race-Safe iOS Audio + Umlaut Variants + Restored Sub-Filters
+   MEIN WÖRTERBUCH (A1–B1) — v3.2 Core App
+   Leak-Free iOS Audio + Echo AudioSession + Separable Verbs
+   Option-A Filter Reset + Overnight PWA Rollover
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -17,6 +18,16 @@ const THEME_META_COLORS = {
 
 const SRS_ICONS = ["🌱", "🌿", "🌸", "🌳", "🌲", "👑"];
 const SRS_DAYS = [0, 1, 3, 7, 14, 30];
+
+const SEARCH_SCOPE_LABELS = {
+  ALL: "Alles",
+  WORD: "Nur Wort",
+  EX: "Nur Satz",
+  ZH: "Nur Bedeutung",
+};
+
+const SEP_PREFIX_RE = /^(zurück|zusammen|weiter|vorbei|heraus|herein|hinauf|hinaus|hinein|ab|an|auf|aus|bei|ein|fern|fest|her|hin|los|mit|nach|vor|weg|zu)([a-zäöüß]{5,})$/i;
+const STRONG_A_UMLAUT_RE = /^(fahren|fallen|fangen|graben|halten|laden|lassen|laufen|raten|schlafen|schlagen|tragen|wachsen|waschen)$/i;
 
 const ACHIEVEMENTS = [
   { id: "first_10", ico: "🌱", title: "Erste Wurzeln", desc: "10 Wörter gekonnt", reward: "+3 🌱 Samen" },
@@ -136,6 +147,7 @@ let activeAudioBtn = null;
 let audioPlaySeq = 0;
 let podcastPlaySeq = 0;
 let audioSessionPrimed = false;
+let lastCheckedDay = "";
 
 // Echo-Studio State
 let mediaRecorder = null, recStream = null, recChunks = [], recMimeType = "";
@@ -165,6 +177,7 @@ const podWordEl = document.getElementById("podWord");
 const podZhEl = document.getElementById("podZh");
 const podPlayPauseBtn = document.getElementById("podPlayPauseBtn");
 const podOpenListBtn = document.getElementById("podOpenListBtn");
+const podCloseBtn = document.getElementById("podCloseBtn");
 const podcastModal = document.getElementById("podcastModal");
 const closePodcastModalBtn = document.getElementById("closePodcastModalBtn");
 const podUnitRow = document.getElementById("podUnitRow");
@@ -300,6 +313,7 @@ function renderBulletin(text, level = "info", loop = false) {
   clearTimeout(bulletinTimer);
   if (!loop) {
     bulletinTimer = setTimeout(() => {
+      bulletinTimer = null;
       if (persistentBulletin && !persistentDismissed) {
         renderBulletin(persistentBulletin.text, persistentBulletin.level, true);
       } else bulletinBar.classList.add("hidden");
@@ -330,6 +344,14 @@ bulletinBar.addEventListener("click", () => {
    2. RACE-SAFE iOS PWA AUDIO UNLOCK + TACTILE MICRO-SFX
    ========================================================= */
 let sfxCtx = null;
+
+function setAudioSessionType(type) {
+  try {
+    if (navigator.audioSession && "type" in navigator.audioSession) {
+      navigator.audioSession.type = type;
+    }
+  } catch (_) {}
+}
 
 function ensureSfxContext() {
   if (!sfxCtx) {
@@ -367,6 +389,7 @@ function unlockAudioSession(fromGesture = false) {
     if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
     if (fromGesture && !audioSessionPrimed) {
       audioSessionPrimed = true;
+      setAudioSessionType("playback");
       primeSilentMedia(audioPlayer);
       primeSilentMedia(podcastPlayer);
     }
@@ -376,15 +399,40 @@ function unlockAudioSession(fromGesture = false) {
 document.addEventListener("touchstart", () => unlockAudioSession(true), { capture: true, passive: true });
 document.addEventListener("pointerdown", () => unlockAudioSession(true), { capture: true, passive: true });
 
+function checkMidnightRollover() {
+  const today = dateKeyOffset(0);
+  if (!lastCheckedDay) { lastCheckedDay = today; return; }
+  if (today === lastCheckedDay) return;
+  lastCheckedDay = today;
+
+  if (state.progress.daily.date !== today) {
+    state.progress.daily.date = today;
+    state.progress.daily.count = 0;
+    if (state.progress.daily.lastDoneDate && state.progress.daily.lastDoneDate !== dateKeyOffset(1) && state.progress.daily.lastDoneDate !== today) {
+      state.progress.daily.streak = 0;
+    }
+  }
+  ensureTodayQuests();
+  saveProgress();
+  updateDailyUI();
+  updateDueBadge();
+  renderDailyQuests();
+  if (state.activeTab === "stats") renderStats();
+  if (window.syncDailyGardenLifecycle) window.syncDailyGardenLifecycle();
+  else if (window.refreshGardenHud) window.refreshGardenHud();
+}
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     audioSessionPrimed = false;
     if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+    checkMidnightRollover();
   }
 });
 window.addEventListener("pageshow", () => {
   audioSessionPrimed = false;
   if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+  checkMidnightRollover();
 });
 
 function haptic(pattern = 12) {
@@ -476,63 +524,70 @@ function ensureTodayQuests() {
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const p = JSON.parse(raw);
-    state.progress.stars = p.stars || {};
-    state.progress.again = p.again || {};
-    state.progress.known = p.known || {};
-    state.progress.srs = p.srs || {};
-    state.progress.achievements = p.achievements || {};
-    if (p.daily) state.progress.daily = { ...state.progress.daily, ...p.daily };
-    if (p.quests) state.progress.quests = { ...state.progress.quests, ...p.quests, claimed: p.quests.claimed || {} };
-    if (p.history) state.progress.history = p.history;
-    if (Array.isArray(p.auditLog)) state.progress.auditLog = p.auditLog.slice(0, 150);
-    if (Array.isArray(p.searchHistory)) state.progress.searchHistory = p.searchHistory.slice(0, 30);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state.progress.stars = p.stars || {};
+      state.progress.again = p.again || {};
+      state.progress.known = p.known || {};
+      state.progress.srs = p.srs || {};
+      state.progress.achievements = p.achievements || {};
+      if (p.daily) state.progress.daily = { ...state.progress.daily, ...p.daily };
+      if (p.quests) state.progress.quests = { ...state.progress.quests, ...p.quests, claimed: p.quests.claimed || {} };
+      if (p.history) state.progress.history = p.history;
+      if (Array.isArray(p.auditLog)) state.progress.auditLog = p.auditLog.slice(0, 150);
+      if (Array.isArray(p.searchHistory)) state.progress.searchHistory = p.searchHistory.slice(0, 30);
 
-    if (p.garden) {
-      const def = defaultGardenState();
-      state.progress.garden = {
-        ...def, ...p.garden,
-        dailyGameRewards: p.garden.dailyGameRewards || {},
-        plots: p.garden.plots || {},
-        unlockedCats: Array.isArray(p.garden.unlockedCats) ? p.garden.unlockedCats : [],
-        activeCats: Array.isArray(p.garden.activeCats) ? p.garden.activeCats : [],
-        catStates: p.garden.catStates || {},
-        friendships: p.garden.friendships || {},
-        catDiary: p.garden.catDiary || {},
-        messes: Array.isArray(p.garden.messes) ? p.garden.messes : [],
-      };
+      if (p.garden) {
+        const def = defaultGardenState();
+        state.progress.garden = {
+          ...def, ...p.garden,
+          dailyGameRewards: p.garden.dailyGameRewards || {},
+          plots: p.garden.plots || {},
+          unlockedCats: Array.isArray(p.garden.unlockedCats) ? p.garden.unlockedCats : [],
+          activeCats: Array.isArray(p.garden.activeCats) ? p.garden.activeCats : [],
+          catStates: p.garden.catStates || {},
+          friendships: p.garden.friendships || {},
+          catDiary: p.garden.catDiary || {},
+          messes: Array.isArray(p.garden.messes) ? p.garden.messes : [],
+        };
+      }
+
+      if (p.dictFilter) state.dictFilter = p.dictFilter;
+      if (p.dictUnit) state.dictUnit = p.dictUnit;
+      if (p.dictPos) state.dictPos = p.dictPos;
+      if (p.deckFilter) state.deckFilter = p.deckFilter;
+      if (p.deckUnit) state.deckUnit = p.deckUnit;
+      if (p.deckPos) state.deckPos = p.deckPos;
+      if (p.gameFilter) state.gameFilter = p.gameFilter;
+      if (p.gameUnit) state.gameUnit = p.gameUnit;
+      if (p.gamePos) state.gamePos = p.gamePos;
+
+      // Option A auto-heal: POS sub-filter only applies under "ALL"
+      if (state.dictFilter !== "ALL") state.dictPos = "ALL";
+      if (state.deckFilter !== "ALL") state.deckPos = "ALL";
+      if (state.gameFilter !== "ALL") state.gamePos = "ALL";
+
+      if (p.themeMode) state.themeMode = p.themeMode;
+      else if (p.theme) state.themeMode = p.theme;
+      else if (p.darkMode) state.themeMode = "night";
+      if (p.lastLightTheme && p.lastLightTheme !== "night" && p.lastLightTheme !== "auto") state.lastLightTheme = p.lastLightTheme;
+      if (p.density) state.density = p.density;
+      if (p.size) state.size = p.size;
+      if (p.font) state.font = p.font;
+      if (typeof p.sfx === "boolean") state.sfx = p.sfx;
+      if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
+
+      if (p.hand === "left" || p.hand === "right") state.hand = p.hand;
+      if (p.fsWord) state.fsWord = p.fsWord;
+      if (p.fsArt) state.fsArt = p.fsArt;
+      if (p.fsEx) state.fsEx = p.fsEx;
+      if (p.fsHint) state.fsHint = p.fsHint;
+      if (typeof p.maxCats === "number") state.maxCats = Math.max(1, Math.min(10, p.maxCats));
     }
-
-    if (p.dictFilter) state.dictFilter = p.dictFilter;
-    if (p.dictUnit) state.dictUnit = p.dictUnit;
-    if (p.dictPos) state.dictPos = p.dictPos;
-    if (p.deckFilter) state.deckFilter = p.deckFilter;
-    if (p.deckUnit) state.deckUnit = p.deckUnit;
-    if (p.deckPos) state.deckPos = p.deckPos;
-    if (p.gameFilter) state.gameFilter = p.gameFilter;
-    if (p.gameUnit) state.gameUnit = p.gameUnit;
-    if (p.gamePos) state.gamePos = p.gamePos;
-
-    if (p.themeMode) state.themeMode = p.themeMode;
-    else if (p.theme) state.themeMode = p.theme;
-    else if (p.darkMode) state.themeMode = "night";
-    if (p.lastLightTheme && p.lastLightTheme !== "night" && p.lastLightTheme !== "auto") state.lastLightTheme = p.lastLightTheme;
-    if (p.density) state.density = p.density;
-    if (p.size) state.size = p.size;
-    if (p.font) state.font = p.font;
-    if (typeof p.sfx === "boolean") state.sfx = p.sfx;
-    if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
-
-    if (p.hand === "left" || p.hand === "right") state.hand = p.hand;
-    if (p.fsWord) state.fsWord = p.fsWord;
-    if (p.fsArt) state.fsArt = p.fsArt;
-    if (p.fsEx) state.fsEx = p.fsEx;
-    if (p.fsHint) state.fsHint = p.fsHint;
-    if (typeof p.maxCats === "number") state.maxCats = Math.max(1, Math.min(10, p.maxCats));
   } catch (_) {}
 
   const today = dateKeyOffset(0);
+  lastCheckedDay = today;
   if (state.progress.daily.date !== today) {
     state.progress.daily.date = today;
     state.progress.daily.count = 0;
@@ -896,11 +951,21 @@ function parseGermanWord(item) {
 }
 
 function umlautStem(word) {
-  // Converts last stem vowel/diphthong for plural forms like Haus -> Häus, Baum -> Bäum, Buch -> Büch
+  // Converts last stem vowel/diphthong for plural & strong verb forms (Haus -> Häus, fahr -> fähr)
   return word.replace(/(au|a|o|u)(?=[^aouäöü]*$)/i, (m) => {
     const map = { au: "äu", Au: "Äu", a: "ä", A: "Ä", o: "ö", O: "Ö", u: "ü", U: "Ü" };
     return map[m] || m;
   });
+}
+
+function addVerbStems(verb, tokens) {
+  if (!verb || verb.length < 5) return;
+  tokens.add(verb);
+  if (verb.endsWith("en") && verb.length >= 5) {
+    const stem = verb.slice(0, -2);
+    if (stem.length >= 3) tokens.add(stem);
+    if (STRONG_A_UMLAUT_RE.test(verb)) tokens.add(umlautStem(stem));
+  }
 }
 
 function extractWordVariants(item) {
@@ -926,8 +991,12 @@ function extractWordVariants(item) {
       const clean = tok.replace(/[^A-Za-zÄÖÜäöüß-]/g, "");
       if (clean.length >= 3) {
         tokens.add(clean);
-        if (item.g === "other" && clean.endsWith("en") && clean.length >= 5) {
-          tokens.add(clean.slice(0, -2));
+        if (item.g === "other") {
+          addVerbStems(clean, tokens);
+          const sepMatch = SEP_PREFIX_RE.exec(clean);
+          if (sepMatch && sepMatch[2].endsWith("en")) {
+            addVerbStems(sepMatch[2], tokens);
+          }
         }
       }
     }
@@ -981,10 +1050,14 @@ function getWordAnatomy(item) {
     if (low.endsWith("ment")) return "💡 -ment → meist das";
     if (low.endsWith("nis")) return "💡 -nis → oft das";
     if (w.startsWith("Ge") && w.length > 5) return "💡 Ge-… → oft das";
+    if (low.endsWith("ma") && w.length > 4) return "💡 -ma → meist das";
+    if (low.endsWith("o") && w.length > 3) return "💡 -o → oft das";
     if (low.endsWith("en") && w.length > 5) return "💡 Verb-Nomen → das";
   } else if (item.g === "der") {
     if (low.endsWith("ismus")) return "💡 -ismus → der";
     if (low.endsWith("ling")) return "💡 -ling → meist der";
+    if (low.endsWith("ig") || low.endsWith("ich")) return "💡 -ig/-ich → meist der";
+    if (low.endsWith("ant") || low.endsWith("ent")) return "💡 -ant/-ent → meist der";
     if (low.endsWith("ist") && w.length > 4) return "💡 -ist → meist der";
     if (low.endsWith("or") && w.length > 4) return "💡 -or → meist der";
     if (low.endsWith("er") && w.length > 4) return "💡 -er → oft der";
@@ -1009,7 +1082,7 @@ function renderGermanWordHtml(item) {
 }
 
 /* =========================================================
-   5. AUDIO ENGINE & iOS-FIXED ECHO-STUDIO (WORD + SENTENCE)
+   5. LEAK-FREE AUDIO ENGINE & iOS-SAFE ECHO-STUDIO
    ========================================================= */
 function preloadAudio(relPath) {
   if (!relPath || preloadCache.has(relPath)) return;
@@ -1024,6 +1097,14 @@ function clearPlayingBtn() {
   if (activeAudioBtn) { activeAudioBtn.classList.remove("playing"); activeAudioBtn = null; }
 }
 
+function abortElementPlay(playerEl) {
+  if (playerEl && typeof playerEl._abortPlay === "function") {
+    const fn = playerEl._abortPlay;
+    playerEl._abortPlay = null;
+    fn();
+  }
+}
+
 audioPlayer.addEventListener("loadedmetadata", () => {
   audioPlayer.playbackRate = audioPlayer.dataset.isEcho ? 1.0 : (state.slowMode ? 0.8 : 1.0);
 });
@@ -1035,29 +1116,38 @@ audioPlayer.addEventListener("error", clearPlayingBtn);
 
 function stopAudio() {
   audioPlaySeq++;
+  abortElementPlay(audioPlayer);
   audioPlayer.pause();
   clearPlayingBtn();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
 function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
+  abortElementPlay(playerEl);
   return new Promise((resolve) => {
     const seq = playerEl === audioPlayer ? ++audioPlaySeq : ++podcastPlaySeq;
     const isStale = () => seq !== (playerEl === audioPlayer ? audioPlaySeq : podcastPlaySeq);
+    let settled = false;
 
     if (playerEl === audioPlayer) clearPlayingBtn();
     playerEl.pause();
     playerEl.muted = false;
     if (btnEl) { activeAudioBtn = btnEl; btnEl.classList.add("playing"); }
 
-    const cleanup = () => {
+    const finish = (status) => {
+      if (settled) return;
+      settled = true;
       playerEl.removeEventListener("ended", onEnd);
       playerEl.removeEventListener("error", onErr);
+      if (playerEl._abortPlay === abortFn) playerEl._abortPlay = null;
       if (playerEl === audioPlayer && activeAudioBtn === btnEl) clearPlayingBtn();
+      resolve(status);
     };
-    const onEnd = () => { cleanup(); resolve(isStale() ? "aborted" : "ok"); };
-    const onErr = () => { cleanup(); resolve(isStale() ? "aborted" : "error"); };
+    const onEnd = () => finish(isStale() ? "aborted" : "ok");
+    const onErr = () => finish(isStale() ? "aborted" : "error");
+    const abortFn = () => finish("aborted");
 
+    playerEl._abortPlay = abortFn;
     playerEl.addEventListener("ended", onEnd);
     playerEl.addEventListener("error", onErr);
     playerEl.dataset.isEcho = isEcho ? "1" : "";
@@ -1067,14 +1157,16 @@ function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
     const p = playerEl.play();
     if (p && p.catch) {
       p.catch((err) => {
-        cleanup();
-        resolve(err && err.name === "AbortError" ? "aborted" : "error");
+        if (err && err.name === "AbortError") finish("aborted");
+        else if (err && err.name === "NotAllowedError") finish("blocked");
+        else finish("error");
       });
     }
   });
 }
 
 async function playAudioFile(relPath, fallbackText, btnEl = null) {
+  pausePodcastIfRunning();
   unlockAudioSession(false);
   if (!relPath) { await new Promise((r) => fallbackSpeak(fallbackText, r)); return; }
   const status = await playOnElement(audioPlayer, `./${relPath}`, false, btnEl);
@@ -1083,10 +1175,18 @@ async function playAudioFile(relPath, fallbackText, btnEl = null) {
 
 function fallbackSpeak(text, done) {
   if (!("speechSynthesis" in window) || !text) { done(); return; }
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    done();
+  };
+  const timer = setTimeout(finish, Math.max(2500, Math.min(9000, text.length * 140)));
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "de-DE"; u.rate = state.slowMode ? 0.8 : 0.95;
-  u.onend = done; u.onerror = done;
+  u.onend = finish; u.onerror = finish;
   window.speechSynthesis.speak(u);
 }
 
@@ -1100,8 +1200,14 @@ function pickRecorderMime() {
 
 function resetEchoState() {
   clearTimeout(recAutoStopTimer);
-  if (mediaRecorder && isRecording) { try { mediaRecorder.stop(); } catch (_) {} }
+  if (mediaRecorder) {
+    mediaRecorder.onstop = null;
+    mediaRecorder.ondataavailable = null;
+    if (isRecording) { try { mediaRecorder.stop(); } catch (_) {} }
+    mediaRecorder = null;
+  }
   if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+  setAudioSessionType("playback");
   if (lastEchoUrl) { URL.revokeObjectURL(lastEchoUrl); lastEchoUrl = null; }
   isRecording = false;
   lastEchoTarget = "word";
@@ -1112,17 +1218,20 @@ function resetEchoState() {
 async function playSelfVoice() {
   if (!lastEchoUrl) return;
   pausePodcastIfRunning();
+  setAudioSessionType("playback");
   unlockAudioSession(false);
   echoStatusEl.classList.remove("hidden"); echoStatusEl.textContent = "🗣️ Deine Stimme…";
   const status = await playOnElement(audioPlayer, lastEchoUrl, true, echoPlaySelfBtn);
   const label = lastEchoTarget === "ex" ? "Katja (Satz)" : "Katja (Wort)";
   if (status === "ok") echoStatusEl.textContent = `✨ Tippe 🔁 für ${label} → Du!`;
+  else if (status === "blocked") echoStatusEl.textContent = "✅ Fertig! Tippe 🗣️ zum Anhören";
   else if (status === "error") echoStatusEl.textContent = "⚠️ Aufnahme zu leise — probier nochmal!";
 }
 
 async function playEchoComparison() {
   if (!lastEchoUrl || !state.deck.length) return;
   pausePodcastIfRunning();
+  setAudioSessionType("playback");
   unlockAudioSession(false);
   const item = state.deck[state.cardIdx];
   const useSentence = lastEchoTarget === "ex" && Boolean(item.ex);
@@ -1150,15 +1259,18 @@ async function toggleEchoRecording() {
 
   try {
     stopAudio();
+    setAudioSessionType("play-and-record");
     recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recChunks = []; recMimeType = pickRecorderMime();
-    mediaRecorder = recMimeType ? new MediaRecorder(recStream, { mimeType: recMimeType }) : new MediaRecorder(recStream);
-    mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+    const recorder = recMimeType ? new MediaRecorder(recStream, { mimeType: recMimeType }) : new MediaRecorder(recStream);
+    mediaRecorder = recorder;
+    recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
 
-    mediaRecorder.onstop = () => {
+    recorder.onstop = () => {
       isRecording = false; clearTimeout(recAutoStopTimer);
-      const finalMime = mediaRecorder.mimeType || recMimeType || "audio/mp4";
+      const finalMime = recorder.mimeType || recMimeType || "audio/mp4";
       if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+      setAudioSessionType("playback");
       cardRecordBtn.classList.remove("recording"); cardRecordBtn.textContent = "🎤";
       audioSessionPrimed = false;
       if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
@@ -1173,12 +1285,15 @@ async function toggleEchoRecording() {
       } else echoStatusEl.textContent = "⚠️ Zu kurz gesprochen!";
     };
 
-    isRecording = true; mediaRecorder.start(200); haptic(15);
+    isRecording = true; recorder.start(200); haptic(15);
     cardRecordBtn.classList.add("recording"); cardRecordBtn.textContent = "⏹️";
     echoStatusEl.classList.remove("hidden");
     echoStatusEl.textContent = lastEchoTarget === "ex" ? "🎙️ Satz sprechen! (⏹️ Stopp)" : "🎙️ Wort sprechen! (⏹️ Stopp)";
     recAutoStopTimer = setTimeout(() => { if (isRecording && mediaRecorder) mediaRecorder.stop(); }, 6000);
-  } catch (_) { showToast("🎤 Bitte erlaube kurz den Mikrofon-Zugriff!"); }
+  } catch (_) {
+    setAudioSessionType("playback");
+    showToast("🎤 Bitte erlaube kurz den Mikrofon-Zugriff!");
+  }
 }
 
 /* =========================================================
@@ -1186,13 +1301,18 @@ async function toggleEchoRecording() {
    ========================================================= */
 function pausePodcastIfRunning() {
   if (state.podcastRunning && !state.podcastPaused) {
-    state.podcastPaused = true; podcastPlayer.pause(); podPlayPauseBtn.textContent = "▶";
+    state.podcastPaused = true;
+    podcastPlaySeq++;
+    abortElementPlay(podcastPlayer);
+    podcastPlayer.pause();
+    podPlayPauseBtn.textContent = "▶";
   }
 }
 
 function stopPodcast() {
   state.podcastRunning = false; state.podcastPaused = false; state.podcastRunId++;
   podcastPlaySeq++;
+  abortElementPlay(podcastPlayer);
   podcastPlayer.pause();
   podcastBar.classList.add("hidden");
   topPodcastBtn.classList.remove("active");
@@ -1259,6 +1379,7 @@ function renderPodcastQueueUI() {
         state.podcastRunning = true; podcastBar.classList.remove("hidden"); topPodcastBtn.classList.add("active");
       }
       const myRun = ++state.podcastRunId;
+      abortElementPlay(podcastPlayer);
       podcastPlayer.pause();
       runPodcastLoop(myRun);
       syncPodcastActiveRow();
@@ -1287,7 +1408,9 @@ async function runPodcastLoop(myRun) {
 
     if (item.aw) {
       const status = await playOnElement(podcastPlayer, `./${item.aw}`, false, null);
-      if (status === "error" && myRun === state.podcastRunId) await new Promise((r) => fallbackSpeak(item.w, r));
+      if (status === "error" && myRun === state.podcastRunId && !state.podcastPaused) {
+        await new Promise((r) => fallbackSpeak(item.w, r));
+      }
     } else await new Promise((r) => fallbackSpeak(item.w, r));
 
     if (myRun !== state.podcastRunId) break;
@@ -1331,13 +1454,31 @@ function openPodcastModal() {
 function openPodUnits(lvl) {
   return renderUnitStrip(podUnitRow, lvl, state.podcastUnit, (u) => {
     state.podcastUnit = u; openPodUnits(lvl); rebuildPodcastQueue(false);
-    if (state.podcastRunning) { const myRun = ++state.podcastRunId; podcastPlayer.pause(); runPodcastLoop(myRun); }
+    if (state.podcastRunning) {
+      const myRun = ++state.podcastRunId;
+      abortElementPlay(podcastPlayer);
+      podcastPlayer.pause();
+      runPodcastLoop(myRun);
+    }
   });
 }
 
 /* =========================================================
-   7. TAB 1: SEARCH HISTORY (30), SCOPE & DICTIONARY
+   7. TAB 1: SEARCH HISTORY (30), SCOPE INDICATOR & DICTIONARY
    ========================================================= */
+function updateSearchScopeIndicator() {
+  const active = state.searchScope !== "ALL";
+  searchScopeBtn.style.background = active ? "var(--accent-soft)" : "";
+  searchScopeBtn.style.color = active ? "var(--accent-ink)" : "";
+  searchScopeBtn.title = `Suchbereich: ${SEARCH_SCOPE_LABELS[state.searchScope] || "Alles"}`;
+  const bannerSpan = searchTempBanner.querySelector("span");
+  if (bannerSpan) {
+    bannerSpan.textContent = active
+      ? `🔍 ${SEARCH_SCOPE_LABELS[state.searchScope]} · Alle Niveaus (Filter pausiert)`
+      : "🔍 Durchsucht alle Wörter (Filter pausiert)";
+  }
+}
+
 function addSearchHistory(query) {
   const clean = (query || "").trim();
   if (clean.length < 2) return;
@@ -1419,7 +1560,8 @@ function renderSpotlight() {
 }
 
 function getFilteredDict() {
-  const q = state.dictQuery.trim().toLowerCase();
+  const qRaw = state.dictQuery.trim().toLowerCase();
+  const q = qRaw.replace(/ß/g, "ss");
   const hasSearch = q.length > 0;
   searchTempBanner.classList.toggle("hidden", !hasSearch);
 
@@ -1427,7 +1569,7 @@ function getFilteredDict() {
     return state.vocab.filter((item) => {
       if (state.searchScope === "WORD") return item._searchW.includes(q);
       if (state.searchScope === "EX") return item._searchEx.includes(q);
-      if (state.searchScope === "ZH") return item._searchZh.includes(q);
+      if (state.searchScope === "ZH") return item._searchZh.includes(qRaw);
       return item._search.includes(q);
     });
   }
@@ -1660,17 +1802,28 @@ function markCard(kind) {
   stepCard(1);
 }
 
-let swipeStartX = 0, swipeStartY = 0, isSwiping = false, suppressCardTapUntil = 0;
+let swipeStartX = 0, swipeStartY = 0, swipeActive = false, isSwiping = false, suppressCardTapUntil = 0;
+
+function resetSwipeVisual() {
+  studyCardEl.classList.remove("dragging");
+  swipeActive = false;
+  isSwiping = false;
+  studyCardEl.style.transform = "";
+  studyCardEl.style.opacity = "1";
+  stampLeftEl.style.opacity = "0";
+  stampRightEl.style.opacity = "0";
+}
 
 studyCardEl.addEventListener("touchstart", (e) => {
   if (!state.deck.length || e.touches.length !== 1) return;
   swipeStartX = e.touches[0].clientX;
   swipeStartY = e.touches[0].clientY;
+  swipeActive = true;
   isSwiping = false;
 }, { passive: true });
 
 studyCardEl.addEventListener("touchmove", (e) => {
-  if (!swipeStartX || !state.deck.length) return;
+  if (!swipeActive || !state.deck.length || e.touches.length !== 1) return;
   const dx = e.touches[0].clientX - swipeStartX, dy = e.touches[0].clientY - swipeStartY;
   if (!isSwiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.1) {
     isSwiping = true;
@@ -1683,10 +1836,12 @@ studyCardEl.addEventListener("touchmove", (e) => {
 }, { passive: true });
 
 studyCardEl.addEventListener("touchend", (e) => {
-  if (!isSwiping) { swipeStartX = 0; return; }
+  if (!isSwiping) { swipeActive = false; return; }
   suppressCardTapUntil = Date.now() + 260;
   const dx = e.changedTouches[0].clientX - swipeStartX;
-  studyCardEl.classList.remove("dragging"); swipeStartX = 0; isSwiping = false;
+  studyCardEl.classList.remove("dragging");
+  swipeActive = false;
+  isSwiping = false;
 
   if (dx > 80) {
     studyCardEl.style.transform = "translateX(120%) rotate(15deg)"; studyCardEl.style.opacity = "0";
@@ -1698,6 +1853,8 @@ studyCardEl.addEventListener("touchend", (e) => {
     studyCardEl.style.transform = ""; stampLeftEl.style.opacity = "0"; stampRightEl.style.opacity = "0";
   }
 });
+
+studyCardEl.addEventListener("touchcancel", resetSwipeVisual);
 
 studyCardEl.addEventListener("click", (e) => {
   if (Date.now() < suppressCardTapUntil) { e.stopPropagation(); e.preventDefault(); }
@@ -1924,6 +2081,13 @@ closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidde
 if (openAuditBtn) openAuditBtn.addEventListener("click", openAuditModal);
 if (closeAuditBtn) closeAuditBtn.addEventListener("click", () => auditModal.classList.add("hidden"));
 
+["infoModal", "auditModal", "podcastModal", "catRosterModal"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", (e) => {
+    if (e.target === el) { playSfx("tap"); el.classList.add("hidden"); }
+  });
+});
+
 let lastDictNavTapTs = 0;
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -1940,6 +2104,7 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     if (tab === "dict") lastDictNavTapTs = now;
 
     if (prevTab === "dict" && tab !== "dict" && state.dictQuery) {
+      if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
       clearTempSearch();
     }
 
@@ -1950,6 +2115,8 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
     mainScroll.scrollTop = 0;
+
+    if (window.onGardenTabActiveChange) window.onGardenTabActiveChange(tab === "garden");
 
     if (tab === "dict") {
       renderDictionary();
@@ -1975,14 +2142,21 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 topPodcastBtn.addEventListener("click", toggleGlobalPodcast);
 podOpenListBtn.addEventListener("click", openPodcastModal);
 podInfoTap.addEventListener("click", openPodcastModal);
+if (podCloseBtn) podCloseBtn.addEventListener("click", () => { playSfx("tap"); stopPodcast(); });
 closePodcastModalBtn.addEventListener("click", () => podcastModal.classList.add("hidden"));
 
 podPlayPauseBtn.addEventListener("click", () => {
   playSfx("tap");
   state.podcastPaused = !state.podcastPaused;
   podPlayPauseBtn.textContent = state.podcastPaused ? "▶" : "⏸";
-  if (state.podcastPaused) podcastPlayer.pause();
-  else { const myRun = ++state.podcastRunId; runPodcastLoop(myRun); }
+  if (state.podcastPaused) {
+    podcastPlaySeq++;
+    abortElementPlay(podcastPlayer);
+    podcastPlayer.pause();
+  } else {
+    const myRun = ++state.podcastRunId;
+    runPodcastLoop(myRun);
+  }
 });
 
 document.querySelectorAll("#podFilterRow .chip").forEach((chip) => {
@@ -2005,7 +2179,12 @@ document.querySelectorAll("#podFilterRow .chip").forEach((chip) => {
     } else { state.podcastUnit = "ALL"; state.podcastUnitOpen = false; podUnitRow.classList.add("hidden"); }
 
     rebuildPodcastQueue(false);
-    if (state.podcastRunning) { const myRun = ++state.podcastRunId; podcastPlayer.pause(); runPodcastLoop(myRun); }
+    if (state.podcastRunning) {
+      const myRun = ++state.podcastRunId;
+      abortElementPlay(podcastPlayer);
+      podcastPlayer.pause();
+      runPodcastLoop(myRun);
+    }
   });
 });
 
@@ -2026,7 +2205,12 @@ document.querySelectorAll("#podLenSeg .seg-btn").forEach((btn) => {
 
 document.getElementById("podShuffleBtn").addEventListener("click", () => {
   playSfx("tap"); rebuildPodcastQueue(true);
-  if (state.podcastRunning) { const myRun = ++state.podcastRunId; podcastPlayer.pause(); runPodcastLoop(myRun); }
+  if (state.podcastRunning) {
+    const myRun = ++state.podcastRunId;
+    abortElementPlay(podcastPlayer);
+    podcastPlayer.pause();
+    runPodcastLoop(myRun);
+  }
   showToast("🔀 Podcast-Playlist gemischt!");
 });
 
@@ -2101,7 +2285,8 @@ if (maxCatsRange) {
   });
   maxCatsRange.addEventListener("change", () => {
     playSfx("tap"); saveProgress();
-    if (window.refreshGardenHud) window.refreshGardenHud();
+    if (window.syncDailyGardenLifecycle) window.syncDailyGardenLifecycle();
+    else if (window.refreshGardenHud) window.refreshGardenHud();
   });
 }
 
@@ -2117,6 +2302,7 @@ document.querySelectorAll("#searchScopeRow .unit-chip").forEach((btn) => {
     playSfx("tap");
     state.searchScope = btn.dataset.sscope;
     document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => b.classList.toggle("active", b === btn));
+    updateSearchScopeIndicator();
     if (state.dictQuery.trim()) { state.dictVisibleCount = PAGE_SIZE; renderDictionary(); }
   });
 });
@@ -2127,6 +2313,10 @@ spotPlayExBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAu
 
 searchInput.addEventListener("focus", () => {
   if (!searchInput.value.trim()) renderSearchHistoryDropdown();
+});
+
+searchInput.addEventListener("blur", () => {
+  if (searchInput.value.trim().length >= 2) addSearchHistory(searchInput.value);
 });
 
 searchInput.addEventListener("input", () => {
@@ -2145,6 +2335,7 @@ searchInput.addEventListener("keydown", (e) => {
 });
 
 clearSearchBtn.addEventListener("click", () => {
+  if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
   renderDictionary();
   searchInput.focus();
@@ -2187,12 +2378,12 @@ document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
     state.dictFilter = target; state.dictVisibleCount = PAGE_SIZE;
 
     if (isAll) {
-      state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
+      state.dictUnit = "ALL"; state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
       state.dictPosOpen = sameAll ? !state.dictPosOpen : true;
       if (state.dictPosOpen) { openDictPos(); chip.classList.add("sub-open"); }
       else dictPosRow.classList.add("hidden");
     } else if (isLevel) {
-      state.dictPosOpen = false; dictPosRow.classList.add("hidden");
+      state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
       if (sameLevel) state.dictUnitOpen = !state.dictUnitOpen;
       else { state.dictUnit = "ALL"; state.dictUnitOpen = true; }
       if (state.dictUnitOpen) {
@@ -2202,7 +2393,7 @@ document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
       } else dictUnitRow.classList.add("hidden");
     } else {
       state.dictUnit = "ALL"; state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
-      state.dictPosOpen = false; dictPosRow.classList.add("hidden");
+      state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
     }
     saveProgress();
     renderDictionary();
@@ -2236,12 +2427,12 @@ document.querySelectorAll("#practiceFilterRow .chip").forEach((chip) => {
     state.deckFilter = target;
 
     if (isAll) {
-      state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
+      state.deckUnit = "ALL"; state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
       state.deckPosOpen = sameAll ? !state.deckPosOpen : true;
       if (state.deckPosOpen) { openPracticePos(); chip.classList.add("sub-open"); }
       else practicePosRow.classList.add("hidden");
     } else if (isLevel) {
-      state.deckPosOpen = false; practicePosRow.classList.add("hidden");
+      state.deckPos = "ALL"; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
       if (sameLevel) state.deckUnitOpen = !state.deckUnitOpen;
       else { state.deckUnit = "ALL"; state.deckUnitOpen = true; }
       if (state.deckUnitOpen) {
@@ -2251,7 +2442,7 @@ document.querySelectorAll("#practiceFilterRow .chip").forEach((chip) => {
       } else practiceUnitRow.classList.add("hidden");
     } else {
       state.deckUnit = "ALL"; state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
-      state.deckPosOpen = false; practicePosRow.classList.add("hidden");
+      state.deckPos = "ALL"; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
     }
     saveProgress();
     buildPracticeDeck(false);
@@ -2318,8 +2509,10 @@ document.getElementById("importProgressBtn").addEventListener("click", () => {
     if (Array.isArray(parsed.auditLog)) state.progress.auditLog = parsed.auditLog.slice(0, 150);
     if (Array.isArray(parsed.searchHistory)) state.progress.searchHistory = parsed.searchHistory.slice(0, 30);
     if (parsed.garden) state.progress.garden = { ...defaultGardenState(), ...parsed.garden };
+    lastCheckedDay = dateKeyOffset(0);
     saveProgress(); updateDailyUI(); updateDueBadge(); renderStats(); renderDailyQuests(); renderAchievements();
-    if (window.refreshGardenHud) window.refreshGardenHud();
+    if (window.syncDailyGardenLifecycle) window.syncDailyGardenLifecycle();
+    else if (window.refreshGardenHud) window.refreshGardenHud();
     playSfx("fanfare"); showToast("✅ Backup geladen!");
   } catch (_) { showToast("❌ Ungültiger Backup-Text."); }
 });
@@ -2348,8 +2541,10 @@ document.getElementById("resetProgressBtn").addEventListener("click", () => {
       quests: { date: dateKeyOffset(0), play_game: 0, rescue_words: 0, spell_words: 0, claimed: {} },
       history: {}, auditLog: [], searchHistory: [], garden: defaultGardenState(),
     };
+    lastCheckedDay = dateKeyOffset(0);
     saveProgress(); updateDailyUI(); updateDueBadge(); renderStats(); renderDailyQuests(); renderAchievements();
-    if (window.refreshGardenHud) window.refreshGardenHud();
+    if (window.syncDailyGardenLifecycle) window.syncDailyGardenLifecycle();
+    else if (window.refreshGardenHud) window.refreshGardenHud();
     showToast("🗑️ Zurückgesetzt.");
   }
 });
@@ -2359,6 +2554,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 async function init() {
   loadProgress();
   applyAppearance();
+  updateSearchScopeIndicator();
   syncPracticeToggles();
   syncSavedFiltersUI();
   updateDailyUI();
