@@ -53,7 +53,22 @@
     <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: WÖRTERBUCH ==================== -->
       <section class="tab-view active" id="view-dict">
-        <div class="sticky-controls">
+        <div class="sticky-controls practice-sticky">
+          <div class="practice-top-row">
+            <div class="chip-row" id="dictFilterRow">
+              <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
+              <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
+              <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
+            </div>
+            <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
+          </div>
+
+          <div class="unit-strip hidden" id="dictPosRow"></div>
+          <div class="unit-strip hidden" id="dictUnitRow"></div>
+
           <div class="search-row">
             <div class="search-wrap" id="searchWrap">
               <button type="button" class="search-scope-btn" id="searchScopeBtn" aria-label="Suchbereich">
@@ -82,7 +97,6 @@
                 <div class="sh-list" id="searchHistoryList"></div>
               </div>
             </div>
-            <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
           </div>
 
           <!-- Search Scope Dropdown Strip (Alle | Nur Wort | Nur Satz | Bedeutung) -->
@@ -92,18 +106,6 @@
             <button class="unit-chip" data-sscope="EX">Nur Satz</button>
             <button class="unit-chip" data-sscope="ZH">Nur Bedeutung</button>
           </div>
-
-          <div class="chip-row" id="dictFilterRow">
-            <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
-            <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
-            <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
-          </div>
-
-          <div class="unit-strip hidden" id="dictPosRow"></div>
-          <div class="unit-strip hidden" id="dictUnitRow"></div>
 
           <div class="search-temp-banner hidden" id="searchTempBanner">
             <span>🔍 Durchsucht alle Wörter (Filter pausiert)</span>
