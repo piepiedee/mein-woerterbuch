@@ -276,8 +276,9 @@ const confettiLayerEl = document.getElementById("confettiLayer");
 function isStandalonePwa() {
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
+
 function updateSafariDocScroll() {
-  const enable = !isStandalonePwa() && state.activeTab === "dict";
+  const enable = !isStandalonePwa();
   document.body.classList.toggle("safari-doc-scroll", enable);
 }
 
@@ -1585,12 +1586,27 @@ function getFilteredDict() {
   searchTempBanner.classList.toggle("hidden", !hasSearch);
 
   if (hasSearch) {
-    return state.vocab.filter((item) => {
+    const results = state.vocab.filter((item) => {
       if (state.searchScope === "WORD") return item._searchW.includes(q);
       if (state.searchScope === "EX") return item._searchEx.includes(q);
       if (state.searchScope === "ZH") return item._searchZh.includes(qRaw);
       return item._search.includes(q);
     });
+
+    // Smart Search Sorting (Exact > Prefix > Substring > Sentence)
+    results.sort((a, b) => {
+      const aW = a.w.toLowerCase().replace(/^(der|die|das)\s+/, "");
+      const bW = b.w.toLowerCase().replace(/^(der|die|das)\s+/, "");
+      const aFold = foldGerman(aW).split(" ")[0];
+      const bFold = foldGerman(bW).split(" ")[0];
+
+      const aEx = (aFold === q || a._searchZh === qRaw) ? 3 : (aFold.startsWith(q) ? 2 : (a._searchW.includes(q) ? 1 : 0));
+      const bEx = (bFold === q || b._searchZh === qRaw) ? 3 : (bFold.startsWith(q) ? 2 : (b._searchW.includes(q) ? 1 : 0));
+      
+      if (aEx !== bEx) return bEx - aEx;
+      return aW.length - bW.length; // TIE-BREAKER: shorter words first
+    });
+    return results;
   }
 
   const f = state.dictFilter;
@@ -2373,6 +2389,8 @@ spotPlayExBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAu
 
 searchInput.addEventListener("focus", () => {
   if (!searchInput.value.trim()) renderSearchHistoryDropdown();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (dictScrollEl) dictScrollEl.scrollTop = 0;
 });
 
 searchInput.addEventListener("blur", () => {
