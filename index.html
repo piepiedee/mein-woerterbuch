@@ -15,6 +15,7 @@
 </head>
 <body>
   <div class="app">
+    <div class="app-sticky-top">
     <!-- Frozen Top Bar: 📻 Podcast + ⚙️ Stand Quick-Settings Dropdown -->
     <header class="top-bar">
       <div class="brand">
@@ -57,6 +58,7 @@
         <button class="pod-btn play" id="podPlayPauseBtn" aria-label="Pause/Play">⏸</button>
         <button class="pod-btn" id="podOpenListBtn" aria-label="Playlist & Filter">🎛️</button>
       </div>
+    </div>
     </div>
 
     <!-- Main Stage -->
@@ -122,14 +124,6 @@
       <!-- ==================== TAB 2: LAUT LESEN ==================== -->
       <section class="tab-view" id="view-practice">
         <div class="tab-scroll">
-          <div class="practice-tools icon-bar">
-            <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
-            <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
-            <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
-            <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-            <span class="deck-counter-inline" id="deckCounter">0/0</span>
-          </div>
-
           <div class="daily-strip compact">
             <div class="daily-strip-top">
               <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
@@ -208,12 +202,8 @@
           </button>
         </div>
 
-        <!-- Bottom Thumb-Reach Collapsible Filter & Tools Dock (Starts Collapsed!) -->
+        <!-- Bottom Thumb-Reach Bar: Always-Visible Play Tools + Collapsible Filter Pill -->
         <div class="filter-dock collapsed" id="practiceFilterDock">
-          <button type="button" class="filter-fab" id="practiceFilterToggle" aria-label="Deck & Optionen öffnen">
-            <span class="fd-ico">🎚️</span>
-            <span class="fd-lbl" id="practiceFilterLabel">Alle</span>
-          </button>
           <div class="filter-dock-panel">
             <div class="practice-top-row">
               <div class="chip-row" id="practiceFilterRow">
@@ -229,6 +219,19 @@
             </div>
             <div class="unit-strip hidden" id="practicePosRow"></div>
             <div class="unit-strip hidden" id="practiceUnitRow"></div>
+          </div>
+          <div class="practice-dock-row">
+            <div class="practice-tools icon-bar">
+              <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
+              <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
+              <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
+              <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+              <span class="deck-counter-inline" id="deckCounter">0/0</span>
+            </div>
+            <button type="button" class="filter-fab" id="practiceFilterToggle" aria-label="Deck-Filter öffnen">
+              <span class="fd-ico">🎚️</span>
+              <span class="fd-lbl" id="practiceFilterLabel">Alle</span>
+            </button>
           </div>
         </div>
       </section>
