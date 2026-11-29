@@ -1,7 +1,7 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v3.2 Core App
-   Leak-Free iOS Audio + Echo AudioSession + Separable Verbs
-   Option-A Filter Reset + Overnight PWA Rollover
+   MEIN WÖRTERBUCH (A1–B1) — v3.3 Core App
+   Leak-Free iOS Audio + Full Filter Persistence + Pure Artikel POS
+   Separable & Strong Verbs + Overnight PWA Rollover
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -51,7 +51,7 @@ const INFO_GUIDES = {
     title: "ⓘ Wörterbuch",
     rows: [
       ["🔍 ▾", "Tippe die Lupe an, um nur in <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong> zu suchen. Doppelklick auf 🔍 unten öffnet direkt die Tastatur!"],
-      ["Alle ▾", "Filtert gezielt nach <strong>der</strong>, <strong>die</strong>, <strong>das</strong> oder <strong>Verben</strong>. Alle Filter bleiben gespeichert!"],
+      ["Alle ▾", "Filtert gezielt nach <strong>der</strong>, <strong>die</strong> oder <strong>das</strong>. Alle Filter bleiben gespeichert!"],
       ["A1 ▾", "Antippen wählt das Niveau. Nochmal tippen öffnet die <strong>Einheit</strong>-Auswahl!"],
       ["🔊 / 💬", "Katja liest Wort oder Satz vor. Rechts/Links-Ausrichtung einstellbar unter <strong>Stand → Feintuning</strong>."],
     ],
@@ -71,7 +71,7 @@ const INFO_GUIDES = {
     rows: [
       ["🧠", "<strong>Gedächtnis-Rettung</strong> fischt genau die Wörter heraus, die laut Vergessenskurve verblassen!"],
       ["✍️", "<strong>Buchstabier-Duell</strong> trainiert exakte Schreibweise & Umlaute (ä, ö, ü, ß)."],
-      ["🎁", "Jedes der 5 Spiele schenkt 1× täglich <strong>+1 ❤️ & +1 🐟</strong> + jedes Mal 🌱 Samen & 💧 Wasser."],
+      ["🎁", "Jedes der 5 Spiele schenkt 1× täglich <strong>+1 ❤️ & +1 🐟</strong> (ab 50%) + jedes Mal 🌱 Samen & 💧 Wasser."],
       ["🏆", "Hier findest du alle deine <strong>Tages-Missionen</strong> und <strong>Garten-Abzeichen</strong> zentral gesammelt."],
     ],
   },
@@ -177,7 +177,6 @@ const podWordEl = document.getElementById("podWord");
 const podZhEl = document.getElementById("podZh");
 const podPlayPauseBtn = document.getElementById("podPlayPauseBtn");
 const podOpenListBtn = document.getElementById("podOpenListBtn");
-const podCloseBtn = document.getElementById("podCloseBtn");
 const podcastModal = document.getElementById("podcastModal");
 const closePodcastModalBtn = document.getElementById("closePodcastModalBtn");
 const podUnitRow = document.getElementById("podUnitRow");
@@ -521,6 +520,10 @@ function ensureTodayQuests() {
   return state.progress.quests;
 }
 
+function sanitizeArtikelPos(val) {
+  return ["ALL", "der", "die", "das"].includes(val) ? val : "ALL";
+}
+
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -552,17 +555,29 @@ function loadProgress() {
         };
       }
 
+      // Restore all filters across Dictionary, Practice, Games, Search Scope & Podcast
+      // (Note: dictQuery / search results are intentionally never saved — strictly one-time!)
+      if (["ALL", "WORD", "EX", "ZH"].includes(p.searchScope)) state.searchScope = p.searchScope;
+
       if (p.dictFilter) state.dictFilter = p.dictFilter;
       if (p.dictUnit) state.dictUnit = p.dictUnit;
-      if (p.dictPos) state.dictPos = p.dictPos;
+      if (p.dictPos) state.dictPos = sanitizeArtikelPos(p.dictPos);
+
       if (p.deckFilter) state.deckFilter = p.deckFilter;
       if (p.deckUnit) state.deckUnit = p.deckUnit;
-      if (p.deckPos) state.deckPos = p.deckPos;
+      if (p.deckPos) state.deckPos = sanitizeArtikelPos(p.deckPos);
+
       if (p.gameFilter) state.gameFilter = p.gameFilter;
       if (p.gameUnit) state.gameUnit = p.gameUnit;
-      if (p.gamePos) state.gamePos = p.gamePos;
+      if (p.gamePos) state.gamePos = sanitizeArtikelPos(p.gamePos);
 
-      // Option A auto-heal: POS sub-filter only applies under "ALL"
+      if (["ALL", "A1", "A2", "B1", "STAR", "AGAIN"].includes(p.podcastFilter)) state.podcastFilter = p.podcastFilter;
+      if (p.podcastUnit) state.podcastUnit = p.podcastUnit;
+      if (!["A1", "A2", "B1"].includes(state.podcastFilter)) state.podcastUnit = "ALL";
+      if (p.podcastMode === "word" || p.podcastMode === "both") state.podcastMode = p.podcastMode;
+      if (p.podcastLen === 0 || p.podcastLen === 15 || p.podcastLen === 30) state.podcastLen = p.podcastLen;
+
+      // Option A auto-heal: Artikel sub-filter only applies under "ALL"
       if (state.dictFilter !== "ALL") state.dictPos = "ALL";
       if (state.deckFilter !== "ALL") state.deckPos = "ALL";
       if (state.gameFilter !== "ALL") state.gamePos = "ALL";
@@ -604,6 +619,7 @@ function saveProgress() {
       STORAGE_KEY,
       JSON.stringify({
         ...state.progress,
+        searchScope: state.searchScope,
         dictFilter: state.dictFilter,
         dictUnit: state.dictUnit,
         dictPos: state.dictPos,
@@ -613,6 +629,10 @@ function saveProgress() {
         gameFilter: state.gameFilter,
         gameUnit: state.gameUnit,
         gamePos: state.gamePos,
+        podcastFilter: state.podcastFilter,
+        podcastUnit: state.podcastUnit,
+        podcastMode: state.podcastMode,
+        podcastLen: state.podcastLen,
         themeMode: state.themeMode,
         lastLightTheme: state.lastLightTheme,
         density: state.density,
@@ -872,7 +892,7 @@ function foldGerman(str) {
 }
 
 /* =========================================================
-   4. FILTERS, EINHEIT, ARTIKEL/VERBEN, MULTI-VARIANT HIGHLIGHTER
+   4. FILTERS, EINHEIT, ARTIKEL & MULTI-VARIANT HIGHLIGHTER
    ========================================================= */
 function formatUnitLabel(u) {
   if (!u) return "";
@@ -917,7 +937,6 @@ const POS_OPTIONS = [
   { key: "der", label: "der" },
   { key: "die", label: "die" },
   { key: "das", label: "das" },
-  { key: "other", label: "Verben" },
 ];
 
 function renderPosStrip(containerEl, selectedPos, onPick) {
@@ -1297,7 +1316,7 @@ async function toggleEchoRecording() {
 }
 
 /* =========================================================
-   6. GLOBAL 📻 PODCAST (DEFAULTS: WORT+SATZ, ALLE, AUTO-SCROLL)
+   6. GLOBAL 📻 PODCAST (SAVED FILTERS, AUTO-SCROLL)
    ========================================================= */
 function pausePodcastIfRunning() {
   if (state.podcastRunning && !state.podcastPaused) {
@@ -1453,7 +1472,7 @@ function openPodcastModal() {
 
 function openPodUnits(lvl) {
   return renderUnitStrip(podUnitRow, lvl, state.podcastUnit, (u) => {
-    state.podcastUnit = u; openPodUnits(lvl); rebuildPodcastQueue(false);
+    state.podcastUnit = u; saveProgress(); openPodUnits(lvl); rebuildPodcastQueue(false);
     if (state.podcastRunning) {
       const myRun = ++state.podcastRunId;
       abortElementPlay(podcastPlayer);
@@ -1464,7 +1483,7 @@ function openPodUnits(lvl) {
 }
 
 /* =========================================================
-   7. TAB 1: SEARCH HISTORY (30), SCOPE INDICATOR & DICTIONARY
+   7. TAB 1: SEARCH HISTORY (30), SAVED SCOPE & DICTIONARY
    ========================================================= */
 function updateSearchScopeIndicator() {
   const active = state.searchScope !== "ALL";
@@ -1592,7 +1611,7 @@ function renderDictionary() {
   const shown = items.slice(0, state.dictVisibleCount);
 
   const unitSuffix = !state.dictQuery.trim() && state.dictUnit !== "ALL" ? ` · ${formatUnitLabel(state.dictUnit)}` : "";
-  const posLabel = !state.dictQuery.trim() && state.dictPos !== "ALL" ? ` · ${state.dictPos === "other" ? "Verben" : state.dictPos}` : "";
+  const posLabel = !state.dictQuery.trim() && state.dictPos !== "ALL" ? ` · ${state.dictPos}` : "";
   resultMetaEl.textContent = `${items.length} Wörter${unitSuffix}${posLabel}`;
   wordListEl.innerHTML = "";
 
@@ -1746,7 +1765,7 @@ function renderPracticeCard(triggerAutoPlay = false) {
   if (item.u) { cardUnitPillEl.textContent = formatUnitLabel(item.u); cardUnitPillEl.classList.remove("hidden"); }
   else cardUnitPillEl.classList.add("hidden");
 
-  const genderLabels = { der: "der", die: "die", das: "das", other: "Verben" };
+  const genderLabels = { der: "der", die: "die", das: "das", other: "Wort" };
   cardGenderEl.textContent = genderLabels[item.g] || "Wort";
   cardGenderEl.className = `gender-tag ${item.g}`;
   cardSrsDotEl.textContent = SRS_ICONS[getSrsStage(item.id)];
@@ -2032,6 +2051,9 @@ window.WB = {
    11. FILTER UI SYNC, RESTORE ON BOOT, EVENTS & BOOTSTRAP
    ========================================================= */
 function syncSavedFiltersUI() {
+  document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => {
+    b.classList.toggle("active", b.dataset.sscope === state.searchScope);
+  });
   document.querySelectorAll("#dictFilterRow .chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.filter === state.dictFilter);
     c.classList.remove("sub-open");
@@ -2044,9 +2066,29 @@ function syncSavedFiltersUI() {
     c.classList.toggle("active", c.dataset.glvl === state.gameFilter);
     c.classList.remove("sub-open");
   });
+  document.querySelectorAll("#podFilterRow .chip").forEach((c) => {
+    c.classList.toggle("active", c.dataset.pfilter === state.podcastFilter);
+    c.classList.remove("sub-open");
+  });
+  document.querySelectorAll("#podModeSeg .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.pmode === state.podcastMode);
+  });
+  document.querySelectorAll("#podLenSeg .seg-btn").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.plen) === state.podcastLen);
+  });
+}
+
+function validateSavedUnit(lvl, unit) {
+  if (!unit || unit === "ALL" || !["A1", "A2", "B1"].includes(lvl)) return "ALL";
+  return getUnitsForLevel(lvl).includes(unit) ? unit : "ALL";
 }
 
 function restoreOpenSubStripsOnBoot() {
+  state.dictUnit = validateSavedUnit(state.dictFilter, state.dictUnit);
+  state.deckUnit = validateSavedUnit(state.deckFilter, state.deckUnit);
+  state.gameUnit = validateSavedUnit(state.gameFilter, state.gameUnit);
+  state.podcastUnit = validateSavedUnit(state.podcastFilter, state.podcastUnit);
+
   if (state.dictFilter === "ALL" && state.dictPos !== "ALL") {
     state.dictPosOpen = true;
     openDictPos();
@@ -2073,6 +2115,14 @@ function restoreOpenSubStripsOnBoot() {
     }
   }
 
+  if (["A1", "A2", "B1"].includes(state.podcastFilter) && state.podcastUnit !== "ALL") {
+    state.podcastUnitOpen = true;
+    if (openPodUnits(state.podcastFilter)) {
+      const chip = document.querySelector(`#podFilterRow .chip[data-pfilter="${state.podcastFilter}"]`);
+      if (chip) chip.classList.add("sub-open");
+    }
+  }
+
   if (window.restoreSavedGameStrips) window.restoreSavedGameStrips();
 }
 
@@ -2080,7 +2130,6 @@ document.querySelectorAll(".info-dot-btn").forEach((btn) => btn.addEventListener
 closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidden"));
 if (openAuditBtn) openAuditBtn.addEventListener("click", openAuditModal);
 if (closeAuditBtn) closeAuditBtn.addEventListener("click", () => auditModal.classList.add("hidden"));
-
 ["infoModal", "auditModal", "podcastModal", "catRosterModal"].forEach((id) => {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", (e) => {
@@ -2138,11 +2187,10 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
   });
 });
 
-// Global Podcast Events
+// Global Podcast Events (All filter choices saved!)
 topPodcastBtn.addEventListener("click", toggleGlobalPodcast);
 podOpenListBtn.addEventListener("click", openPodcastModal);
 podInfoTap.addEventListener("click", openPodcastModal);
-if (podCloseBtn) podCloseBtn.addEventListener("click", () => { playSfx("tap"); stopPodcast(); });
 closePodcastModalBtn.addEventListener("click", () => podcastModal.classList.add("hidden"));
 
 podPlayPauseBtn.addEventListener("click", () => {
@@ -2178,6 +2226,7 @@ document.querySelectorAll("#podFilterRow .chip").forEach((chip) => {
       } else podUnitRow.classList.add("hidden");
     } else { state.podcastUnit = "ALL"; state.podcastUnitOpen = false; podUnitRow.classList.add("hidden"); }
 
+    saveProgress();
     rebuildPodcastQueue(false);
     if (state.podcastRunning) {
       const myRun = ++state.podcastRunId;
@@ -2192,6 +2241,7 @@ document.querySelectorAll("#podModeSeg .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap"); state.podcastMode = btn.dataset.pmode;
     document.querySelectorAll("#podModeSeg .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    saveProgress();
   });
 });
 
@@ -2199,6 +2249,7 @@ document.querySelectorAll("#podLenSeg .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     playSfx("tap"); state.podcastLen = Number(btn.dataset.plen);
     document.querySelectorAll("#podLenSeg .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    saveProgress();
     rebuildPodcastQueue(false);
   });
 });
@@ -2303,6 +2354,7 @@ document.querySelectorAll("#searchScopeRow .unit-chip").forEach((btn) => {
     state.searchScope = btn.dataset.sscope;
     document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => b.classList.toggle("active", b === btn));
     updateSearchScopeIndicator();
+    saveProgress();
     if (state.dictQuery.trim()) { state.dictVisibleCount = PAGE_SIZE; renderDictionary(); }
   });
 });
