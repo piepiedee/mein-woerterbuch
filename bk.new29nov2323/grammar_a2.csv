@@ -1,0 +1,141 @@
+lvl;unit;title;kind;rule;prompt;answer;extra
+A2;E1;Klassentreffen;redemittel;Einladung;Wir feiern heute Abend in der Goethestraße.;feiern;Verb auf Position 2 || treffen|schreiben|suchen
+A2;E1;Klassentreffen;redemittel;Party organisieren;Ich muss noch die Getränke kaltstellen und einen Salat machen.;kaltstellen;Trennbares Verb im Infinitiv || verschicken|erinnern|anrufen
+A2;E1;Klassentreffen;redemittel;Informationen;In der Einladung steht, dass die Party im Park stattfindet.;stattfindet;Verb im dass-Satz am Ende || stattfindet|findet statt|stattfinden
+A2;E1;Klassentreffen;transform;G1: Nebensatz (dass);Franz sagt: „Paul hat in München studiert.“;Franz sagt, dass || Paul | in München | studiert | hat.;Franz sagt, dass Paul hat in München studiert. || Verb am Ende nach dass!
+A2;E1;Klassentreffen;transform;G1: Nebensatz (dass);Katta meint: „Tobi hat sich nicht verändert.“;Katta meint, dass || Tobi | sich | nicht | verändert hat.;Katta meint, dass Tobi hat sich nicht verändert. || Verb am Ende nach dass!
+A2;E1;Klassentreffen;cloze;G10: Reflexivpronomen;Katta hat ___ noch nicht angemeldet.;sich;mich|dich|uns || 3. Person Singular/Plural -> sich
+A2;E1;Klassentreffen;cloze;G10: Reflexivpronomen;Der Schulausflug war toll! Erinnerst du ___?;dich;sich|mich|euch || du -> dich (Akkusativ)
+A2;E1;Klassentreffen;cloze;G10: Reflexivpronomen;Wir haben ___ lange nicht mehr gesehen!;uns;sich|euch|mich || wir -> uns
+A2;E1;Klassentreffen;cloze;G7.1: Genitiv -s;Kennst du die Eltern von Tobi? -> Kennst du ___ Eltern?;Tobis;Tobi|Tobis'|dem Tobi || Name + -s ohne Apostroph
+A2;E1;Klassentreffen;cloze;G8: noch / schon;Erinnerst du dich ___ an unsere Schule?;noch;schon|erst|bald || noch = bis heute / weiterhin
+A2;E1;Klassentreffen;phonetik;-ch [ç] vs [x];Ich sehe euch doch noch nach dem Kurs, oder?;ich / euch [ç] vs doch / noch [x];Nach i, eu, n -> [ç] (weich) · nach o, au -> [x] (hart)
+A2;E2;Mobil leben;redemittel;Mobilität;Entschuldigung, wann fährt der nächste Zug nach Köln?;fährt;W-Frage: Verb auf Position 2 || fährt|fahren|gefahren
+A2;E2;Mobil leben;redemittel;Reise planen;Ich komme jetzt doch mit dem Bus, weil ich den Zug verpasst habe.;verpasst;Perfekt im Nebensatz: Partizip vor haben || verpassen|verpasste|verpasst
+A2;E2;Mobil leben;redemittel;Reise planen;Die Abfahrt ist um 8 Uhr. Diese Verbindung ist am besten.;am besten;Superlativ von gut -> am besten || am gutesten|am besseren|am besten
+A2;E2;Mobil leben;transform;G2: Nebensatz (weil);Ich fahre mit dem Rad. Das ist am schnellsten.;Ich fahre mit dem Rad, || weil | das | am schnellsten | ist.;Ich fahre mit dem Rad, weil das ist am schnellsten. || Nach weil steht das konjugierte Verb am Ende!
+A2;E2;Mobil leben;transform;G2: Nebensatz (weil);Ich fahre mit dem Auto. Ich habe keine Alternative.;Ich fahre mit dem Auto, || weil | ich | keine Alternative | habe.;Ich fahre mit dem Auto, weil ich habe keine Alternative. || Nach weil geht habe ans Satzende!
+A2;E2;Mobil leben;cloze;G12: Komparation;Bei uns sind die Züge pünktlicher ___ in Deutschland.;als;wie|denn|ob || Ungleichheit (Komparativ) -> als
+A2;E2;Mobil leben;cloze;G12: Komparation;Die Fahrt mit dem Zug ist genauso teuer ___ mit dem Bus.;wie;als|ob|so || Gleichheit (genauso ...) -> wie
+A2;E2;Mobil leben;cloze;G12: Superlativ;In Europa ist der Mont Blanc ___ (hoch).;am höchsten;am hochsten|höher|am mehrsten || hoch -> höher -> am höchsten
+A2;E2;Mobil leben;cloze;G13.1: Komposita;Unsere Stadt hat viele Radwege. Sie ist sehr ___. ;fahrradfreundlich;fahrradfreundlich|freundlichfahrrad|radfahrerfreundlich || Nomen + Adjektiv (Grundwort hinten)
+A2;E2;Mobil leben;phonetik;Satzmelodie (Hauptsatz + Nebensatz);Ich fahre gern nach Leverkusen, weil Alina dort wohnt.;Steigende Melodie am Komma, fallend am Punkt;Nach dem Komma sinkt die Stimme zum Verb am Ende
+A2;E3;Wohnen und Zusammenleben;redemittel;Wohnen;Die Miete ist nicht sehr hoch. Wir fühlen uns hier sehr wohl.;wohl;sich wohlfühlen = sich gut fühlen || hoch|frei|kalt
+A2;E3;Wohnen und Zusammenleben;redemittel;Hausordnung;Mich stört, dass man auf dem Balkon nicht grillen darf.;stört;Verb stören + dass-Satz || wundert|hilft|kostet
+A2;E3;Wohnen und Zusammenleben;transform;G13.2: Verben als Nomen;Die Kinder dürfen im Hof spielen.;Das Spielen || im Hof | ist | hier | erlaubt.;Das Spielen im Hof sind hier erlaubt. || Verb -> Nomen: immer das + Singular (ist)!
+A2;E3;Wohnen und Zusammenleben;cloze;G11.1: Adjektiv ohne Artikel;Große Familie sucht ___ Garten (klein, Mask. Akk.).;kleinen;kleiner|kleines|kleine || Maskulin Akkusativ ohne Artikel -> -en
+A2;E3;Wohnen und Zusammenleben;cloze;G11.1: Adjektiv ohne Artikel;Junges Paar sucht ___ Wohnung (schön, Fem. Akk.).;schöne;schöner|schönes|schönen || Feminin Akkusativ ohne Artikel -> -e
+A2;E3;Wohnen und Zusammenleben;cloze;G11.1: Adjektiv ohne Artikel;Fröhliche Großeltern suchen ___ Haus (groß, Neutr. Akk.).;großes;großer|großen|große || Neutrum Akkusativ ohne Artikel -> -es
+A2;E3;Wohnen und Zusammenleben;cloze;G14: Modalverb dürfen;Das Grillen ist verboten. Die Mieter ___ hier nicht grillen.;dürfen;dürft|darfst|durften || Präsens Plural -> dürfen
+A2;E3;Wohnen und Zusammenleben;cloze;G10: Reflexiv + Präp.;Ich freue mich ___ deinen Besuch am Wochenende (Zukunft).;auf;über|für|von || Vorfreude auf die Zukunft -> auf
+A2;E3;Wohnen und Zusammenleben;phonetik;Das -z- [ts];Ich suche eine Zwei-Zimmer-Wohnung in Zittau. Die Nebenkosten sind zweihundertzweiundzwanzig Euro.;z -> [ts] (wie ts);Das deutsche z klingt immer scharf wie ts
+A2;E4;Hast du Netz?;redemittel;Medien;Viele Menschen schicken lieber Sprachnachrichten als Textnachrichten.;lieber;Komparativ von gern -> lieber || besser|mehr|schneller
+A2;E4;Hast du Netz?;redemittel;Medien;Ich mache mit meinem Handy Online-Banking und nutze es zum Überweisen.;zum Überweisen;zum + großgeschriebenes Verb || zum überweisen|zu Überweisen|für Überweisen
+A2;E4;Hast du Netz?;transform;G4.1: Indirekte Frage (ob);Hast du Netz?;Ich möchte wissen, || ob | du | Netz | hast.;Ich möchte wissen, ob hast du Netz. || Ja/Nein-Frage -> ob + Verb am Ende!
+A2;E4;Hast du Netz?;transform;G4.1: Indirekte Frage (ob);Darf man im Unterricht telefonieren?;Kannst du mir sagen, || ob | man | im Unterricht | telefonieren darf?;Kannst du mir sagen, ob darf man im Unterricht telefonieren? || Modalverb steht ganz am Ende!
+A2;E4;Hast du Netz?;cloze;G3: Zweck (Wozu?);Wozu nutzt du deinen Laptop? — ___ Arbeiten und Recherchieren.;Zum;Für|Um|Bei || Wozu -> Zum + Verb als Nomen
+A2;E4;Hast du Netz?;cloze;G9: Personalpronomen Dativ;Bianca soll Aurel helfen. -> Bianca soll ___ helfen.;ihm;ihn|ihr|ihnen || er -> ihm (Dativ nach helfen)
+A2;E4;Hast du Netz?;cloze;G9: Personalpronomen Dativ;Sie hat Aurore und Dario Bücher geliehen. -> Sie hat ___ Bücher geliehen.;ihnen;sie|euch|ihr || sie (Plural) -> ihnen (Dativ)
+A2;E4;Hast du Netz?;cloze;G9: Personalpronomen Dativ;Gibst du ___ bitte den Kopfhörer? — Hier, bitte!;mir;mich|dir|ich || ich -> mir (Dativ)
+A2;E4;Hast du Netz?;phonetik;Englische Wörter auf Deutsch;Ich möchte das Video liken, posten, scannen und downloaden.;liken · posten · scannen · downloaden;Stamm englisch, Endung deutsch (-en) mit deutschem Wortakzent
+A2;E5;So arbeiten wir heute;redemittel;Meinung & Zustimmen;Das sehe ich ganz anders als du!;anders;Zustimmen vs. ablehnen || auch|recht|so
+A2;E5;So arbeiten wir heute;redemittel;Telefonieren im Beruf;Tut mir leid, Herr Müller ist gerade in einem Termin.;in einem Termin;Höfliche Telefon-Wendung || an einem Termin|auf einem Termin|mit einem Termin
+A2;E5;So arbeiten wir heute;transform;G1: Vorteil / Nachteil;Der flexible Arbeitsplatz ist praktisch.;Es ist ein Vorteil, || dass | der Arbeitsplatz | flexibel | ist.;Es ist ein Vorteil, dass der Arbeitsplatz ist flexibel. || Verb ist am Ende des dass-Satzes!
+A2;E5;So arbeiten wir heute;cloze;G13.3: Nomen mit -ung;Was ist der Artikel? — ___ Ausbildung / ___ Veränderung;die;der|das|den || Nomen auf -ung haben immer den Artikel die
+A2;E5;So arbeiten wir heute;cloze;G28.1: Präposition + Dativ;Ich rufe aus ___ Büro an und fahre zu ___ Kundin.;dem / der;den / die|das / der|dem / die || aus + Dativ (das->dem) · zu + Dativ (die->der)
+A2;E5;So arbeiten wir heute;cloze;G28.1: Präposition + Dativ;Seit ___ Ausbildung arbeite ich gern mit ___ Kolleginnen zusammen.;der / den;die / die|der / die|die / den || seit + Dativ (die->der) · mit + Dativ Plural (-n)
+A2;E5;So arbeiten wir heute;cloze;G11.2: Adjektiv + Artikel;Ich mag den ___ Arbeitsplatz (flexibel, Mask. Akk.).;flexiblen;flexible|flexibler|flexibles || Bestimmter Artikel Mask. Akk. -> -en
+A2;E5;So arbeiten wir heute;cloze;G11.2: Adjektiv + Artikel;Er findet die ___ Nachtschichten anstrengend (lang, Plural).;langen;lange|langer|langes || Plural mit bestimmtem Artikel -> immer -en
+A2;E5;So arbeiten wir heute;cloze;G11.2: Adjektiv + Artikel;Ich habe ein ___ Büro mit großen Fenstern (neu, Neutr. Akk.).;neues;neue|neuer|neuen || Unbestimmter Artikel Neutr. Nom/Akk -> -es
+A2;E5;So arbeiten wir heute;phonetik;Das -ng- [ŋ];Mit der Digitalisierung entstehen viele Veränderungen im Beruf.;Digitalisierung · Veränderungen;[ŋ] klingt weich ohne hartes g am Ende
+A2;E6;Was liest du gerade?;redemittel;Buchtipps;Können Sie mir ein Buch mit Tipps für Blumen empfehlen?;empfehlen;Höfliche Bitte nach Buchtipps || glauben|reduzieren|verfassen
+A2;E6;Was liest du gerade?;redemittel;Bücher vorstellen;In meinem Lieblingsroman geht es um Liebe und Freundschaft.;geht es um;es geht um + Thema || handelt es von|spielt es in|gefällt es um
+A2;E6;Was liest du gerade?;transform;G5.2: Nebensatz mit als (Pos. 1);Christiane Vulpius war 23 Jahre alt, als sie Goethe kennenlernte.;Als Christiane Vulpius Goethe kennenlernte, || war | sie | 23 Jahre | alt.;Als Christiane Vulpius Goethe kennenlernte, sie war 23 Jahre alt. || Nebensatz auf Pos. 1 -> Verb sofort auf Pos. 2 (war sie)!
+A2;E6;Was liest du gerade?;transform;G5.2: Nebensatz mit als (Pos. 1);Goethe war in Italien. Er malte viele Bilder.;Als Goethe in Italien war, || malte | er | viele | Bilder.;Als Goethe in Italien war, er malte viele Bilder. || Nach dem Komma steht das Verb vor dem Subjekt!
+A2;E6;Was liest du gerade?;cloze;G16.2: Präteritum (regelmäßig);Goethe ___ von 1775 bis 1832 in Weimar (leben).;lebte;lebt|gelebt|lebten || Regelmäßig im Präteritum: Stamm + -te
+A2;E6;Was liest du gerade?;cloze;G16.2: Präteritum (regelmäßig);Er ___ dort an vielen Theaterstücken (arbeiten).;arbeitete;arbeite|arbeiteten|gearbeitet || Stamm auf -t/-d braucht ein Extra -e-: arbeitete
+A2;E6;Was liest du gerade?;cloze;G16.2: Präteritum (regelmäßig);1806 ___ Goethe Christiane Vulpius (heiraten).;heiratete;heiratete|heiratet|geheiratet || Stamm auf -t -> heiratete
+A2;E6;Was liest du gerade?;phonetik;Jahreszahlen sprechen;1794 und 1806 waren wichtige Jahre für Goethe.;siebzehnhundertvierundneunzig · achtzehnhundertsechs;Jahre bis 1999 in Hundertern sprechen (siebzehnhundert...)
+A2;E7;Tierisch leben;redemittel;Haustiere;Eine Katze kann 12 bis 16 Jahre alt werden.;alt werden;Alter bei Tieren und Menschen || hoch sein|klein bleiben|groß kosten
+A2;E7;Tierisch leben;redemittel;Haustier beschreiben;Sie hat braune Ohren, weiße Pfoten und einen schwarzen Schwanz.;Pfoten;Tier-Wortschatz || Schnauzen|Flügel|Zähne
+A2;E7;Tierisch leben;transform;G4.2: Indirekte W-Frage;Wo finde ich das Katzenfutter?;Können Sie mir sagen, || wo | ich | das Katzenfutter | finde?;Können Sie mir sagen, wo finde ich das Katzenfutter? || W-Wort bleibt, Verb wandert ans Ende!
+A2;E7;Tierisch leben;transform;G4.2: Indirekte W-Frage;Warum können Papageien sprechen?;Weißt du, || warum | Papageien | sprechen | können?;Weißt du, warum können Papageien sprechen? || Nach warum steht das Verb können am Ende!
+A2;E7;Tierisch leben;cloze;G12: Superlativ vor Nomen;Der ___ Vogel in der Zoohandlung ist ein Papagei (groß).;größte;größer|am größten|große || Maskulin Nominativ -> der größte
+A2;E7;Tierisch leben;cloze;G12: Superlativ vor Nomen;Ein Kaninchen ist das ___ Haustier für Kinder (gut).;beste;gute|bessere|am besten || Neutrum Nominativ -> das beste
+A2;E7;Tierisch leben;cloze;G11.3: Adjektiv + Artikel Dativ;Der Hund mit dem ___ Kopf heißt Mango (schwarz).;schwarzen;schwarzer|schwarze|schwarzes || Adjektiv mit Artikel im Dativ -> immer -en!
+A2;E7;Tierisch leben;cloze;G11.3: Adjektiv + Artikel Dativ;Ich suche einen Hund mit einer ___ Schnauze (hell).;hellen;helle|heller|helles || Auch nach einer im Dativ -> immer -en!
+A2;E7;Tierisch leben;phonetik;Diphthonge au · eu · ei · ai;Paula Seifert aus Mainz ruft Herrn Häussler an: Mein blauer Papagei ist freundlich!;au · ei · ai · eu · äu;ei/ai klingen gleich [aɪ] · eu/äu klingen gleich [ɔʏ]
+A2;E8;Global und regional;redemittel;Stadt vorstellen;Das Städel ist ein bekanntes Museum für Kunst in Frankfurt.;bekanntes;bekannt für / bekanntes Museum || regionales|saisonales|teures
+A2;E8;Global und regional;redemittel;Spezialitäten;Die Grüne Soße besteht aus sieben grünen Kräutern.;besteht aus;bestehen aus + Dativ || kontrolliert|empfiehlt|vergleicht
+A2;E8;Global und regional;transform;G6: Relativsatz (Nominativ);Gemüsebauer ist ein Beruf. Er macht viel Spaß.;Gemüsebauer ist ein Beruf, || der | viel | Spaß | macht.;Gemüsebauer ist ein Beruf, der macht viel Spaß. || Relativpronomen der + Verb am Ende!
+A2;E8;Global und regional;transform;G6: Relativsatz (Akkusativ);Ich liebe den Kaffee. Wir haben ihn jeden Morgen getrunken.;Ich liebe den Kaffee, || den | wir | jeden Morgen | getrunken haben.;Ich liebe den Kaffee, der wir jeden Morgen getrunken haben. || Kaffee ist Maskulin Akkusativ (ihn) -> den!
+A2;E8;Global und regional;cloze;G6: Relativsatz (Nominativ);Handkäse ist ein Gericht, ___ gut schmeckt (das Gericht).;das;der|den|die || Neutrum Nominativ -> das
+A2;E8;Global und regional;cloze;G6: Relativsatz (Akkusativ);Wie findest du die rote Tasse, ___ ich aus New York mitgebracht habe?;die;der|den|das || Feminin Akkusativ -> die
+A2;E8;Global und regional;cloze;G6: Relativsatz (Akkusativ);Am besten finde ich das blaue Kleid, ___ ich im Laden entdeckt habe.;das;der|den|die || Neutrum Akkusativ -> das
+A2;E8;Global und regional;phonetik;Satzakzent in Relativsätzen;Regionale Lebensmittel sind Produkte, die aus der Nähe kommen.;Lebensmittel · Produkte · Nähe;Betonung auf den wichtigen Nomen im Haupt- und Nebensatz
+A2;E9;Alltagsleben;redemittel;Alltag;Ich stehe morgens auf dem Weg zur Arbeit oft im Stau.;im Stau;feste Wendung: im Stau stehen || im Haushalt|im Dienst|im Bett
+A2;E9;Alltagsleben;redemittel;Haushalt;Meine Tochter macht ihr Bett und räumt den Geschirrspüler aus.;räumt;trennbares Verb: ausräumen || bügelt|gießt|wäscht
+A2;E9;Alltagsleben;cloze;G31: Modalverben Präteritum;Es war schon spät. Sie ___ sich beeilen (müssen).;musste;müsste|muss|musst || Modalverb Präteritum: kein Umlaut + -te!
+A2;E9;Alltagsleben;cloze;G31: Modalverben Präteritum;Wir ___ im Garten arbeiten, aber es hat geregnet (wollen).;wollten;willen|wöllten|wollt || wir + wollen (Prät.) -> wollten
+A2;E9;Alltagsleben;cloze;G31: Modalverben Präteritum;Ich habe das Auto nicht gesehen und ___ nicht bremsen (können).;konnte;könnte|kann|konnt || kein Umlaut -> konnte
+A2;E9;Alltagsleben;cloze;G27: Possessivartikel Dativ;Ich bin oft mit ___ Chef bei ___ Direktor (mein / euer).;meinem / eurem;meinen / euren|mein / euer|meiner / eurer || mit / bei + Dativ Maskulin -> -em
+A2;E9;Alltagsleben;cloze;G27: Possessivartikel Dativ;Ich arbeite manchmal mit ___ Kollegin in ___ Werkstatt (mein / unser).;meiner / unserer;meine / unsere|meinem / unserem|meinen / unseren || mit / in + Dativ Feminin -> -er
+A2;E9;Alltagsleben;cloze;G27: Possessivartikel Dativ;Ich esse selten mit ___ Kolleginnen in ___ Kantine (mein / unser).;meinen / unserer;meine / unsere|meiner / unserer|meinem / unserem || Dativ Plural -> -en · Feminin -> -er
+A2;E9;Alltagsleben;phonetik;Endungen -em · -en · -er;In meinem Alltag bin ich oft mit unseren Kunden in unserer Werkstatt.;meinem (-em) · unseren (-en) · unserer (-er);Endung deutlich unterscheiden: Lippen zu bei -m!
+A2;E10;Festival-Sommer;redemittel;Festivals;Wir packen das Zelt, den Schlafsack und die Isomatte ein.;packen;trennbares Verb: einpacken || vertragen|ausbrechen|gratulieren
+A2;E10;Festival-Sommer;redemittel;Wiederholung bitten;Entschuldigung, das habe ich nicht genau verstanden.;verstanden;Höflich nachfragen || gespielt|gesagt|geglaubt
+A2;E10;Festival-Sommer;cloze;G21: Worauf / Worüber;___ freust du dich? — Ich freue mich auf die Pause.;Worauf;Worüber|Woran|Womit || freuen auf -> Frage: Worauf?
+A2;E10;Festival-Sommer;cloze;G21: Worauf / Worüber;___ ärgerst du dich? — Ich ärgere mich über den Regen.;Worüber;Worauf|Wozu|Woran || ärgern über -> Frage: Worüber?
+A2;E10;Festival-Sommer;cloze;G32: Unregelmäßige Verben Prät.;Diane Kate ___ eine tolle Show (geben).;gab;gebte|gibt|gegeben || geben -> gab (Präteritum)
+A2;E10;Festival-Sommer;cloze;G32: Unregelmäßige Verben Prät.;Sie ___ drei Tage auf dem Festival (bleiben).;blieb;bleibte|bleibt|geblieben || bleiben -> blieb
+A2;E10;Festival-Sommer;cloze;G32: Unregelmäßige Verben Prät.;Dort ___ sie bekannte Musiker und ___ mit ihnen (treffen / sprechen).;traf / sprach;treffte / sprechte|trifft / spricht|getroffen / gesprochen || treffen -> traf · sprechen -> sprach
+A2;E10;Festival-Sommer;phonetik;Emotionales Sprechen;Die Musik war mega! Einfach genial! Echt? Das ist ja krass!;Mega! · Genial! · Krass! · Echt?;Stimme hebt sich am Satzende bei Überraschung und Begeisterung
+A2;E11;Natur und Umwelt;redemittel;Umweltschutz;Wir müssen Wasser und Energie sparen sowie Müll trennen.;sparen;Umwelt-Kollokation: Energie sparen || tauschen|werfen|kühlen
+A2;E11;Natur und Umwelt;redemittel;Tausch;Wollen wir tauschen? — Ja, einverstanden!;einverstanden;Einem Tausch zustimmen || unfair|essbar|kaputt
+A2;E11;Natur und Umwelt;transform;G19: Wenn und dann;Es regnet. Ich nehme einen Schirm mit.;Wenn es regnet, || dann | nehme | ich | einen Schirm mit.;Wenn es regnet, dann ich nehme einen Schirm mit. || Nach Nebensatz + dann folgt das Verb sofort!
+A2;E11;Natur und Umwelt;transform;G23: Nebensatz (damit);Wir haben einen Kleingarten. Wir wollen frisches Gemüse anbauen.;Wir haben einen Kleingarten, || damit | wir | frisches Gemüse | anbauen können.;Wir haben einen Kleingarten, damit wir können frisches Gemüse anbauen. || Nach damit steht das Modalverb am Ende!
+A2;E11;Natur und Umwelt;cloze;G20: warum / wann -> weil / wenn;Warum bleibst du hier? — ___ es draußen stark regnet.;Weil;Wenn|Als|Ob || Frage warum? -> Antwort mit weil (Grund)
+A2;E11;Natur und Umwelt;cloze;G20: warum / wann -> weil / wenn;Wann kommst du? — ___ der Regen aufhört.;Wenn;Weil|Denn|Dass || Frage wann? -> Antwort mit wenn (Zeit/Bedingung)
+A2;E11;Natur und Umwelt;cloze;G26.1: Adjektive auf -bar;Ich kann deine Schrift nicht lesen. Sie ist nicht ___. ;lesbar;essbar|trinkbar|brauchbar || lesen + -bar = lesbar
+A2;E11;Natur und Umwelt;cloze;G26.1: Adjektive auf -bar;Die Miete ist nicht teuer, man kann sie bezahlen. Sie ist ___. ;bezahlbar;trinkbar|machbar|waschbar || bezahlen + -bar = bezahlbar
+A2;E11;Natur und Umwelt;phonetik;Endung -bar;Viele Kräuter sind essbar, die Miete ist bezahlbar und das Wasser ist trinkbar.;bewohnbar · bezahlbar · lesbar · essbar;Das a in -bar wird lang gesprochen
+A2;E12;Reparieren und Selbermachen;redemittel;Reklamation;Leider funktioniert die Lampe nicht. Ich möchte sie umtauschen.;umtauschen;Umtausch oder Geld zurück || bohren|streichen|reparieren
+A2;E12;Reparieren und Selbermachen;redemittel;Anleitung;Zuerst werden Löcher gebohrt, als Nächstes werden die Bretter gestrichen.;als Nächstes;Reihenfolge: Zuerst -> Als Nächstes -> Zum Schluss || Zum Schluss|Ohne|Damit
+A2;E12;Reparieren und Selbermachen;transform;G22: Zweck (um ... zu);Wozu brauchst du die Farbe? (die Wand streichen);Ich brauche die Farbe, || um | die Wand | zu | streichen.;Ich brauche die Farbe, um streichen die Wand. || um + ... + zu + Infinitiv am Ende!
+A2;E12;Reparieren und Selbermachen;transform;G22: Zweck (um ... zu);Wozu brauchst du die Bohrmaschine? (das Bild aufhängen);Ich brauche die Bohrmaschine, || um | das Bild | aufzuhängen.;Ich brauche die Bohrmaschine, um zu aufhängen das Bild. || Bei trennbaren Verben steht zu IN DER MITTE: auf-zu-hängen!
+A2;E12;Reparieren und Selbermachen;transform;G30.1: Passiv Präsens;Herr Lindemann repariert den Toaster.;Der Toaster || wird | von Herrn Lindemann | repariert.;Der Toaster wird von Herrn Lindemann reparieren. || Passiv Präsens: wird + Partizip II!
+A2;E12;Reparieren und Selbermachen;cloze;G30.1: Passiv Präsens;Zuerst ___ das Ladekabel angeschlossen (anschließen).;wird;wurde|werden|ist || Passiv Präsens Singular -> wird
+A2;E12;Reparieren und Selbermachen;cloze;G30.1: Passiv Präsens;Die Paletten ___ heute blau gestrichen (streichen).;werden;wird|wurde|sind || Passiv Präsens Plural -> werden
+A2;E12;Reparieren und Selbermachen;phonetik;schr- und str- am Wortanfang;Familie Strubinski hat Stress und streitet sich am Strand über die Schraube.;Schraube · Schreibtisch · Stress · Strand;schr [ʃʁ] vs. str [ʃtʁ] mit spitzem sch!
+A2;E13;Gipfelstürmer;redemittel;Wanderurlaub;Die Aussicht auf die Berge ist traumhaft und wir genießen sie.;traumhaft;Wortfeld Wandern || stinksauer|ängstlich|kaputt
+A2;E13;Gipfelstürmer;redemittel;Beratung;Wie lange dauert die Tour und wo startet die Wanderung?;dauert;Frage nach der Dauer || genießt|gratuliert|übernachtet
+A2;E13;Gipfelstürmer;redemittel;Emotionen;Ich bin total glücklich! — Schön, dass du so glücklich bist.;Schön, dass;Auf Freude reagieren || Tut mir leid, dass|Sei nicht|Warum bist du
+A2;E13;Gipfelstürmer;cloze;G28.2: Präposition + Akkusativ;Wir wandern ___ den Wald und ___ den See (durch / um).;durch / um;mit / bei|aus / nach|gegen / ohne || durch den Wald · um den See (Akkusativ)
+A2;E13;Gipfelstürmer;cloze;G28.2: Präposition + Akkusativ;___ gute Schuhe und Wasser soll man nicht wandern.;Ohne;Mit|Seit|Von || ohne + Akkusativ
+A2;E13;Gipfelstürmer;cloze;G15: Verben mit Dativ;Der Kaiserschmarren schmeckt ___ am besten (ich).;mir;mich|ich|mein || schmecken + Dativ -> mir
+A2;E13;Gipfelstürmer;cloze;G15: Verben mit Dativ;Die Berge gefallen ___ sehr (sie, Singular).;ihr;sie|ihm|ihnen || gefallen + Dativ (sie Sg.) -> ihr
+A2;E13;Gipfelstürmer;phonetik;w- [v] vs. b- [b];Wir möchten wissen, wo wir wandern können. Im Backhaus backen wir Brot.;w [v] (Zähne auf Lippe) vs. b [b] (beide Lippen);Bei w berühren die oberen Zähne leicht die Unterlippe
+A2;E14;Freunde fürs Leben;redemittel;Vertragen;Ich möchte nicht mehr streiten. Komm, vertragen wir uns wieder.;vertragen;sich streiten <-> sich vertragen || unterhalten|verlieben|kümmern
+A2;E14;Freunde fürs Leben;redemittel;Statistik;Fast die Hälfte der Frauen und ein Drittel der Männer feiern gern.;die Hälfte;Statistische Angaben || ein Vorteil|die Rolle|ein Bestseller
+A2;E14;Freunde fürs Leben;transform;G24: Dativ vor Akkusativ;Markus schenkt seiner Mutter oft Blumen.;Markus || schenkt | ihr | oft | Blumen.;Markus schenkt Blumen ihr oft. || Bei Nomen/Pronomen: Dativ (ihr) VOR Akkusativ (Blumen)!
+A2;E14;Freunde fürs Leben;cloze;G24: Dativ + Akkusativ;Er zeigt Pablo und Moni die Wohnung. -> Er zeigt ___ die Wohnung.;ihnen;sie|ihm|euch || Dativ Plural -> ihnen
+A2;E14;Freunde fürs Leben;cloze;G7.2: Genitivartikel des / der;Der Preis ___ Handys und der Name ___ Rose (das Handy / die Rose).;des / der;dem / der|des / die|den / der || Mask/Neutr -> des (+ -s) · Fem/Pl -> der
+A2;E14;Freunde fürs Leben;cloze;G7.2: Genitivartikel des / der;Ein Drittel ___ Deutschen liest am Wochenende ein Buch.;der;die|den|des || Genitiv Plural -> der
+A2;E14;Freunde fürs Leben;phonetik;Hörbares vs. stummes h;Das ist mein Hund und die Zeitung liegt auf dem Stuhl.;Hund [h] vs. Stuhl (langes u:);Vor Vokal hört man h · nach Vokal macht h den Vokal lang!
+A2;E15;Dorfleben;redemittel;Dorfleben;Jeder kennt jeden und alle halten zusammen.;halten zusammen;Dorf-Gemeinschaft || fahren ab|brechen aus|steigen um
+A2;E15;Dorfleben;redemittel;Früher und heute;Ehrlich gesagt, finde ich das Leben im Dorf total ruhig.;Ehrlich gesagt;Meinung einleiten || Zum Schluss|Ohne Frage|Bis 1923
+A2;E15;Dorfleben;transform;G25: Relativsatz (Dativ);Wir fahren in ein Dorf. In dem Dorf leben 582 Leute.;Wir fahren in ein Dorf, || in dem | 582 | Leute | leben.;Wir fahren in ein Dorf, in das 582 Leute leben. || in + Dativ (wo?) + Neutrum -> in dem!
+A2;E15;Dorfleben;transform;G25: Relativsatz (Dativ);Der Dorffunk ist eine Zeitung. In der Zeitung stehen alle Termine.;Der Dorffunk ist eine Zeitung, || in der | alle wichtigen | Termine | stehen.;Der Dorffunk ist eine Zeitung, in die alle wichtigen Termine stehen. || in + Dativ Feminin -> in der!
+A2;E15;Dorfleben;cloze;G25: Relativsatz (Dativ);Das ist der Traktor, ___ dem Herr Altmann arbeitet.;mit;in|auf|für || Werkzeug/Mittel -> mit dem
+A2;E15;Dorfleben;cloze;G25: Relativsatz (Dativ);Die Wettrunger sind die Leute, mit ___ Bernd Interviews macht.;denen;die|dem|der || Dativ Plural Relativpronomen -> denen!
+A2;E15;Dorfleben;cloze;G30.2: Passiv Präteritum;Früher ___ in unserem Backhaus jeden Freitag Brot gebacken.;wurde;wird|war|hat || Passiv Präteritum Singular -> wurde
+A2;E15;Dorfleben;cloze;G30.2: Passiv Präteritum;Früher ___ in der alten Werkstatt Traktoren repariert.;wurden;werden|waren|wurde || Passiv Präteritum Plural -> wurden
+A2;E15;Dorfleben;cloze;G29: Verb werden;Meine Oma hatte Geburtstag. Sie ___ 80 Jahre alt.;wurde;wird|war|wollte || Präteritum von werden -> wurde
+A2;E15;Dorfleben;phonetik;Veränderte Verben im Dorf;Vom Backhaus gehen wir zur Werkstatt. Hier wird Brot gebacken.;Backhaus · Brot · Werkstatt;Deutlicher Kontrast zwischen b (beide Lippen) und w (Zähne-Lippe)
+A2;E16;Glück und Lebensträume;redemittel;Glück und Pech;Ich habe schon wieder die U-Bahn verpasst. So ein Pech!;Pech;Glück <-> Pech || Gefühl|Traum|Schlüssel
+A2;E16;Glück und Lebensträume;redemittel;Ziele & Träume;Ich möchte mich selbstständig machen und einen Laden aufmachen.;selbstständig;Berufswünsche || entspannt|zufrieden|glücklich
+A2;E16;Glück und Lebensträume;transform;G17: Gründe mit denn;Matteo mag seinen Job nicht. Er langweilt sich oft.;Matteo mag seinen Job nicht, || denn | er langweilt sich | oft.;Matteo mag seinen Job nicht, denn er sich oft langweilt. || Nach denn ist Hauptsatz-Stellung (Verb auf Position 2)!
+A2;E16;Glück und Lebensträume;transform;G18: nicht nur ..., sondern auch;Ich habe ein Motorrad und ein Auto.;Ich habe || nicht nur | ein Motorrad, | sondern auch | ein Auto.;Ich habe nicht nur ein Motorrad, aber auch ein Auto. || Paar: nicht nur ..., sondern auch ... (Komma vor sondern)!
+A2;E16;Glück und Lebensträume;cloze;G17: denn vs. weil;Anita will Fotografin werden, ___ sie möchte ihr Hobby zum Beruf machen.;denn;weil|dass|ob || Verb möchte steht auf Pos. 2 -> Konjunktion denn!
+A2;E16;Glück und Lebensträume;cloze;G18: Doppelkonjunktion;Sie unterrichtet nicht nur Deutsch, ___ Mathe.;sondern auch;aber auch|weil auch|und auch || Immer: nicht nur ..., sondern auch ...
+A2;E16;Glück und Lebensträume;phonetik;Langes vs. kurzes ü und i;Ich esse gern Gemüse und bin immer so glücklich, wenn ich Gitarre übe.;Gemüse (lang) vs. glücklich (kurz);Lippen für ü immer rund spitzen wie bei einem Kuss!

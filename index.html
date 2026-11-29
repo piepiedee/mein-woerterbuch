@@ -236,97 +236,191 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: SPIELE (LEARN CORE!) ==================== -->
+      <!-- ==================== TAB 3: SPIELE & KURSBUCH (LEARN CORE!) ==================== -->
       <section class="tab-view" id="view-games">
         <div class="tab-scroll">
-          <!-- Ebbinghaus Forgetting-Curve Rescue -->
-          <button class="quick-mix-btn rescue-banner" id="launchRescueBtn">
-            <span class="qm-left">
-              <strong>🧠 Gedächtnis-Rettung</strong>
-              <span id="fadingCountBadge">Vergessenskurve · Fällige Wörter retten</span>
-            </span>
-            <span class="qm-go">▶</span>
-          </button>
-
-          <!-- 5 Mini-Games Chooser (Max +1 ❤️/day per game!) -->
-          <div class="game-grid" style="margin-bottom: var(--gap-sm);">
-            <button class="game-tile" id="launchClozeBtn">
-              <span class="gt-ico">🧩</span>
-              <div class="gt-body">
-                <div class="gt-title-line">
-                  <strong>Lückentext</strong>
-                  <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️</span>
-                </div>
-                <span>Satz verstehen · max. +1 ❤️ täglich</span>
-              </div>
-              <span class="gt-go">›</span>
-            </button>
-
-            <button class="game-tile" id="launchGenderBtn">
-              <span class="gt-ico">🎨</span>
-              <div class="gt-body">
-                <div class="gt-title-line">
-                  <strong>Der / Die / Das</strong>
-                  <span class="daily-reward-tag" id="badgeGender">🎁 +1 ❤️</span>
-                </div>
-                <span>Artikel-Reflex · max. +1 ❤️ täglich</span>
-              </div>
-              <span class="gt-go">›</span>
-            </button>
-
-            <button class="game-tile" id="launchListenBtn">
-              <span class="gt-ico">🎧</span>
-              <div class="gt-body">
-                <div class="gt-title-line">
-                  <strong>Hör-Blitz</strong>
-                  <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️</span>
-                </div>
-                <span>Ohren-Training · max. +1 ❤️ täglich</span>
-              </div>
-              <span class="gt-go">›</span>
-            </button>
-
-            <button class="game-tile" id="launchSentenceBtn">
-              <span class="gt-ico">🫧</span>
-              <div class="gt-body">
-                <div class="gt-title-line">
-                  <strong>Satz-Puzzle</strong>
-                  <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️</span>
-                </div>
-                <span>Wortstellung · max. +1 ❤️ täglich</span>
-              </div>
-              <span class="gt-go">›</span>
-            </button>
-
-            <button class="game-tile" id="launchSpellBtn">
-              <span class="gt-ico">✍️</span>
-              <div class="gt-body">
-                <div class="gt-title-line">
-                  <strong>Buchstabier-Duell</strong>
-                  <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️</span>
-                </div>
-                <span>Schreiben & Groß/Klein · max. +1 ❤️ täglich</span>
-              </div>
-              <span class="gt-go">›</span>
-            </button>
+          <!-- Mode Switch: 🔤 Wörter | 📚 Kursbuch -->
+          <div class="kb-mode-switch" id="gamesModeSeg">
+            <button type="button" class="kb-mode-btn active" data-gmode="words">🔤 Wörter</button>
+            <button type="button" class="kb-mode-btn" data-gmode="kursbuch">📚 Kursbuch</button>
           </div>
 
-          <!-- Daily Micro-Quests (The ONLY source of 🌱 Seeds + 2 ❤️ each!) -->
-          <div class="stats-card quests-card">
-            <div class="quests-head">
-              <strong>🎯 Tages-Missionen</strong>
-              <span class="quests-sub" id="questsProgressTxt">0/3</span>
+          <!-- Panel A: Existing Word Mini-Games + Quests + Achievements -->
+          <div id="wordsGamesPanel">
+            <!-- Ebbinghaus Forgetting-Curve Rescue -->
+            <button class="quick-mix-btn rescue-banner" id="launchRescueBtn">
+              <span class="qm-left">
+                <strong>🧠 Gedächtnis-Rettung</strong>
+                <span id="fadingCountBadge">Vergessenskurve · Fällige Wörter retten</span>
+              </span>
+              <span class="qm-go">▶</span>
+            </button>
+
+            <!-- 5 Mini-Games Chooser (Max +1 ❤️/day per game!) -->
+            <div class="game-grid" style="margin-bottom: var(--gap-sm);">
+              <button class="game-tile" id="launchClozeBtn">
+                <span class="gt-ico">🧩</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Lückentext</strong>
+                    <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Satz verstehen · max. +1 ❤️ täglich</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="launchGenderBtn">
+                <span class="gt-ico">🎨</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Der / Die / Das</strong>
+                    <span class="daily-reward-tag" id="badgeGender">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Artikel-Reflex · max. +1 ❤️ täglich</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="launchListenBtn">
+                <span class="gt-ico">🎧</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Hör-Blitz</strong>
+                    <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Ohren-Training · max. +1 ❤️ täglich</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="launchSentenceBtn">
+                <span class="gt-ico">🫧</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Satz-Puzzle</strong>
+                    <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Wortstellung · max. +1 ❤️ täglich</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="launchSpellBtn">
+                <span class="gt-ico">✍️</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Buchstabier-Duell</strong>
+                    <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Schreiben & Groß/Klein · max. +1 ❤️ täglich</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
             </div>
-            <div class="quest-list" id="dailyQuestsList"></div>
+
+            <!-- Daily Micro-Quests (The ONLY source of 🌱 Seeds + 2 ❤️ each!) -->
+            <div class="stats-card quests-card">
+              <div class="quests-head">
+                <strong>🎯 Tages-Missionen</strong>
+                <span class="quests-sub" id="questsProgressTxt">0/3</span>
+              </div>
+              <div class="quest-list" id="dailyQuestsList"></div>
+            </div>
+
+            <!-- Centralized Achievements -->
+            <div class="stats-card">
+              <div class="quests-head">
+                <strong>🏆 Abzeichen</strong>
+                <span class="quests-sub" id="achieveCountTxt">0/8</span>
+              </div>
+              <div id="achieveBody"></div>
+            </div>
           </div>
 
-          <!-- Centralized Achievements -->
-          <div class="stats-card">
-            <div class="quests-head">
-              <strong>🏆 Abzeichen</strong>
-              <span class="quests-sub" id="achieveCountTxt">0/8</span>
+          <!-- Panel B: 📚 Kursbuch Super Max Enhancer -->
+          <div id="kursbuchPanel" class="hidden">
+            <div class="stats-card kb-filter-card">
+              <div class="kb-filter-head">
+                <span id="kbUnitMeta" class="kb-meta-txt">📘 Kursbuch</span>
+                <span id="kbMasteredCount" class="quests-sub">0/0 ✅</span>
+              </div>
+              <div class="chip-row" id="kbLevelStrip" style="margin-bottom:6px;"></div>
+              <div class="unit-strip" id="kbUnitGrid"></div>
             </div>
-            <div id="achieveBody"></div>
+
+            <div class="game-grid">
+              <button class="game-tile" id="kbLaunchTransformBtn">
+                <span class="gt-ico">🔀</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Satz-Umbau & Detektiv</strong>
+                    <span class="daily-reward-tag" id="badgeKbTransform">🎁 +1 ❤️</span>
+                  </div>
+                  <span>3 Variationen: dass · weil · ob · als · Passiv · Relativ</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="kbLaunchClozeBtn">
+                <span class="gt-ico">🎯</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Grammatik- & Redemittel-Blitz</strong>
+                    <span class="daily-reward-tag" id="badgeKbCloze">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Adjektivendungen · Kasus · Modalverben · Alltag</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="kbLaunchVerbsBtn">
+                <span class="gt-ico">⚡</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Stammformen-Sprint</strong>
+                    <span class="daily-reward-tag" id="badgeKbVerbs">🎁 +1 ❤️</span>
+                  </div>
+                  <span>3-Formen-Mix: Präsens · Präteritum · Perfekt (hat/ist)</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="kbLaunchPrepBtn">
+                <span class="gt-ico">🔗</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Verben + Präpositionen</strong>
+                    <span class="daily-reward-tag" id="badgeKbPrep">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Präposition & Kasus-Blitz (Akkusativ vs. Dativ)</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="kbLaunchPhonetikBtn">
+                <span class="gt-ico">🎙️</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Phonetik & Echo-Studio</strong>
+                    <span class="daily-reward-tag" id="badgeKbPhonetik">🎁 +1 ❤️</span>
+                  </div>
+                  <span>Aussprache-Kontraste hören & mit 🎤 vergleichen</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+
+              <button class="game-tile" id="kbLaunchRefBtn">
+                <span class="gt-ico">📖</span>
+                <div class="gt-body">
+                  <div class="gt-title-line">
+                    <strong>Kurz-Spickzettel</strong>
+                  </div>
+                  <span>Alle Verben, Präpositionen & Einheiten zum Nachschlagen</span>
+                </div>
+                <span class="gt-go">›</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -740,7 +834,7 @@
     </div>
   </div>
 
-  <!-- Active Mini-Game & 1-Question Care Quiz Sheet -->
+  <!-- Active Mini-Game & Kursbuch Drill Sheet -->
   <div class="game-modal hidden" id="gameModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -774,5 +868,6 @@
   <script src="./app.js"></script>
   <script src="./garden_art.js"></script>
   <script src="./garden.js"></script>
+  <script src="./grammar.js"></script>
 </body>
 </html>

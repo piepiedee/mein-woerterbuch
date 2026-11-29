@@ -1333,8 +1333,13 @@
         const blanked = m
           ? `${window.WB.escapeHtml(item.ex.slice(0, start))}<span class="cloze-blank">_____</span>${window.WB.escapeHtml(item.ex.slice(start + matchedWord.length))}`
           : window.WB.escapeHtml(item.ex);
-        const distractors = pickUniqueDistractors(vocab.filter((v) => v.id !== item.id), matchedWord.toLowerCase(), (v) => window.WB.getCoreHeadword(v).toLowerCase(), 3)
-          .map((v) => window.WB.getCoreHeadword(v).split(/\s+/)[0] || v.w);
+        const getCleanToken = (v) => window.WB.getCoreHeadword(v).replace(/^sich\s+/i, "").split(/\s+/)[0] || v.w;
+        const distractors = pickUniqueDistractors(
+          vocab.filter((v) => v.id !== item.id && getCleanToken(v).length >= 3),
+          matchedWord.toLowerCase(),
+          (v) => getCleanToken(v).toLowerCase(),
+          3
+        ).map(getCleanToken);
         const opts = shuffleArr([matchedWord, ...distractors]);
         promptHtml = `
           <div class="quiz-prompt-box">
