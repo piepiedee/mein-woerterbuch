@@ -992,7 +992,7 @@
     ctx.save();
     ctx.translate(-Math.round(camX * 0.55), 0);
     const pineCol = isDarkSky ? "#12211d" : env.season === "winter" ? "#3b5954" : env.season === "autumn" ? "#6b5d33" : "#428546";
-    for (let tx = -20; tx < 560; tx += 22) {
+    for (let tx = -20; tx < 700; tx += 22) {
       const th = 12 + ((tx * 7) % 10);
       R(ctx, tx, 56 - th, 10, th, pineCol);
       R(ctx, tx + 2, 52 - th, 6, 4, pineCol);
@@ -1001,7 +1001,7 @@
     const hill1 = isDarkSky ? "#1a3027" : env.season === "winter" ? "#c2d6e0" : env.season === "autumn" ? "#918c44" : "#62b555";
     const hill2 = isDarkSky ? "#152920" : env.season === "winter" ? "#adc4d1" : env.season === "autumn" ? "#7a7536" : "#51a146";
     R(ctx, -40, 54, 340, 26, hill1);
-    R(ctx, 220, 48, 380, 32, hill2);
+    R(ctx, 220, 48, 520, 32, hill2);
 
     const drawHorizonHouse = (hx, hy) => {
       R(ctx, hx, hy, 20, 14, isDarkSky ? "#3f4654" : "#f7ecd5");

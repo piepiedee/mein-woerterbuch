@@ -1,10 +1,11 @@
 /* =========================================================
-   GARDEN.JS — v3.1 Learn-Core Games + Seasonal Living World
-   Spelling/Sentence Mistake Diffing | Cloze Variants
-   Max 3 Bubbles | Plant Callouts | Grounded Hops & Safe Bounds
+   GARDEN.JS — v3.2 Learn-Core Games + Seasonal Living World
+   On-Demand RAF Loop | Exact Cloze Slicing | Safe Spell Reset
+   Option-A Filter Reset | Multi-Touch Safe Pan | Smooth Bounds
    ========================================================= */
 (function () {
   const G = window.GART;
+  const gardenViewEl = document.getElementById("view-garden");
   const gardenViewport = document.getElementById("gardenViewport");
   const gardenCanvas = document.getElementById("gardenCanvas");
   const gCtx = gardenCanvas.getContext("2d");
@@ -51,6 +52,8 @@
   let camX = 160;
   let camVel = 0;
   let camInitialized = false;
+  let rafId = null;
+  let lastFrame = performance.now();
 
   let selectedPlotKey = null;
   let selectedCatId = null;
@@ -115,9 +118,10 @@
   function getMaxCats() { return Math.max(1, Math.min(10, window.WB.state.maxCats || 5)); }
 
   /* =========================================================
-     1. SQUARE-PIXEL CANVAS & PANORAMIC CAMERA
+     1. SQUARE-PIXEL CANVAS & PANORAMIC CAMERA (ZERO REFLOW LOOP)
      ========================================================= */
   function syncCanvasResolution() {
+    if (!gardenViewport) return;
     const rect = gardenViewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const aspect = rect.width / rect.height;
@@ -136,13 +140,45 @@
     }
     panHintPill.classList.toggle("hidden", maxCam < 20);
   }
-  window.addEventListener("resize", syncCanvasResolution);
+
+  window.addEventListener("resize", () => {
+    if (gardenViewEl && gardenViewEl.classList.contains("active")) syncCanvasResolution();
+  });
+
+  function startGardenLoop() {
+    if (rafId !== null) return;
+    if (!gardenViewEl || !gardenViewEl.classList.contains("active") || document.visibilityState !== "visible") return;
+    syncCanvasResolution();
+    lastFrame = performance.now();
+    rafId = requestAnimationFrame(gardenLoop);
+  }
+
+  function stopGardenLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  window.onGardenTabActiveChange = function (isActive) {
+    if (isActive) {
+      syncCanvasResolution();
+      startGardenLoop();
+    } else {
+      stopGardenLoop();
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") startGardenLoop();
+    else stopGardenLoop();
+  });
 
   /* =========================================================
      2. SAFE GROUND CLAMPING, GROUNDED HOP & MAX-3 BUBBLES
      ========================================================= */
-  function clampCatPosition(x, y, mode) {
-    const minX = mode === "watch" ? 142 : G.MEADOW_X + 10;
+  function clampCatPosition(x, y) {
+    const minX = 144;
     const maxX = 616;
     const minY = G.MEADOW_Y + 14;
     const maxY = G.WORLD_H - 12;
@@ -385,10 +421,15 @@
       if (!g.activeCats.includes(id)) delete catActors[id];
     }
 
+    if ((selectedPlotKey && !g.plots[selectedPlotKey]) || (selectedCatId && !g.activeCats.includes(selectedCatId))) {
+      closeGardenPanel();
+    }
+
     syncYarnBalls();
     if (changed) window.WB.saveProgress();
     refreshGardenHud();
   }
+  window.syncDailyGardenLifecycle = syncDailyGardenLifecycle;
 
   function refreshGardenHud() {
     const g = getGarden();
@@ -418,7 +459,7 @@
       el.textContent = claimed ? "✅" : "🎁 +1 ❤️ +1 🐟";
       el.classList.toggle("claimed", claimed);
     }
-	
+
     if (gamesNavDot) {
       const hasUnclaimed = ["cloze", "gender", "listen", "sentence", "spell"].some(
         (k) => !window.WB.hasClaimedDailyGame(k)
@@ -680,8 +721,8 @@
 
     if (rainbowT > 0) rainbowT = Math.max(0, rainbowT - dt);
 
-    for (const cl of clouds) cl.x = (cl.x + cl.speed * dt) % (G.WORLD_W + 60);
-    for (const bd of skyBirds) bd.x = (bd.x + bd.speed * dt) % (G.WORLD_W + 40);
+    for (const cl of clouds) cl.x = ((cl.x + cl.speed * dt + 60) % (G.WORLD_W + 120)) - 60;
+    for (const bd of skyBirds) bd.x = ((bd.x + bd.speed * dt + 30) % (G.WORLD_W + 70)) - 30;
     for (const pt of sakuraPetals) {
       pt.x = (pt.x + (pt.sx + Math.sin(gTime * 2 + pt.phase) * 6) * dt) % G.WORLD_W;
       pt.y = (pt.y + pt.sy * dt) % G.WORLD_H;
@@ -935,7 +976,7 @@
           a.mode = "walk";
           const sp = a.goal.speed || 16;
           a.x += (dx / dist) * sp * dt; a.y += (dy / dist) * sp * dt;
-          const clamped = clampCatPosition(a.x, a.y, a.goal.type === "watch_koi" ? "watch" : "walk");
+          const clamped = clampCatPosition(a.x, a.y);
           a.x = clamped.x; a.y = clamped.y;
           a.facing = dx >= 0 ? 1 : -1;
         }
@@ -973,44 +1014,46 @@
     }
   }
 
-  let lastFrame = performance.now();
   function gardenLoop(now) {
+    if (!gardenViewEl || !gardenViewEl.classList.contains("active") || document.visibilityState !== "visible") {
+      rafId = null;
+      return;
+    }
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
-    if (document.getElementById("view-garden").classList.contains("active")) {
-      syncCanvasResolution();
-      gTime += dt;
-      const g = getGarden();
-      const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode || "auto", new Date(window.WB.nowMs()));
-      updateWorld(dt, env);
+    gTime += dt;
+    const g = getGarden();
+    const env = G.resolveEnvironment(g.weatherMode, window.WB.isNight(), g.seasonMode || "auto", new Date(window.WB.nowMs()));
+    updateWorld(dt, env);
 
-      G.drawScenicFrame(gCtx, viewW, camX, gTime, env, {
-        plots: g.plots, messes: g.messes, activeCats: g.activeCats, bowlFood: g.bowlFood,
-        achievements: window.WB.state.progress.achievements, selectedPlotKey, selectedCatId,
-        catActors, getCatMood, clouds, skyBirds, butterflies,
-        dragonflies: lastHarmony >= 65 ? dragonflies : [],
-        sakuraPetals, particles, yarnBalls, frog, bunny, hedgehog,
-        duck, fox, postmanBird, ladybug,
-        plantBubbles, soapBubbles, rainbowT,
-        shootingStar, harmony: lastHarmony,
-      });
-    }
-    requestAnimationFrame(gardenLoop);
+    G.drawScenicFrame(gCtx, viewW, camX, gTime, env, {
+      plots: g.plots, messes: g.messes, activeCats: g.activeCats, bowlFood: g.bowlFood,
+      achievements: window.WB.state.progress.achievements, selectedPlotKey, selectedCatId,
+      catActors, getCatMood, clouds, skyBirds, butterflies,
+      dragonflies: lastHarmony >= 65 ? dragonflies : [],
+      sakuraPetals, particles, yarnBalls, frog, bunny, hedgehog,
+      duck, fox, postmanBird, ladybug,
+      plantBubbles, soapBubbles, rainbowT,
+      shootingStar, harmony: lastHarmony,
+    });
+    rafId = requestAnimationFrame(gardenLoop);
   }
 
   /* =========================================================
-     5. 1-THUMB PANORAMIC DRAG, TAP & FIXED FULLSCREEN
+     5. 1-THUMB PANORAMIC DRAG (MULTI-TOUCH SAFE), TAP & FULLSCREEN
      ========================================================= */
-  let ptrDown = false, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
+  let activePointerId = null, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
 
   gardenCanvas.addEventListener("pointerdown", (e) => {
-    ptrDown = true; isPanning = false; camVel = 0;
+    if (activePointerId !== null) return;
+    activePointerId = e.pointerId;
+    isPanning = false; camVel = 0;
     startClientX = lastClientX = e.clientX; startCamX = camX; lastMoveTime = performance.now();
-    gardenCanvas.setPointerCapture(e.pointerId);
+    try { gardenCanvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
   gardenCanvas.addEventListener("pointermove", (e) => {
-    if (!ptrDown) return;
+    if (e.pointerId !== activePointerId) return;
     const rect = gardenCanvas.getBoundingClientRect();
     const dxPx = e.clientX - startClientX;
     if (!isPanning && Math.abs(dxPx) > 7) { isPanning = true; panHintPill.style.opacity = "0"; }
@@ -1025,8 +1068,8 @@
   });
 
   gardenCanvas.addEventListener("pointerup", (e) => {
-    if (!ptrDown) return;
-    ptrDown = false;
+    if (e.pointerId !== activePointerId) return;
+    activePointerId = null;
     if (isPanning) { isPanning = false; return; }
     const rect = gardenCanvas.getBoundingClientRect();
     const sx = ((e.clientX - rect.left) / rect.width) * viewW;
@@ -1034,7 +1077,9 @@
     handleGardenTap(sx + camX, sy, sx, sy);
   });
 
-  gardenCanvas.addEventListener("pointercancel", () => { ptrDown = false; isPanning = false; });
+  gardenCanvas.addEventListener("pointercancel", (e) => {
+    if (e.pointerId === activePointerId) { activePointerId = null; isPanning = false; }
+  });
 
   function handleGardenTap(lx, ly, sx, sy) {
     const g = getGarden();
@@ -1520,6 +1565,19 @@
     return a;
   }
 
+  function pickUniqueDistractors(list, excludeKey, getKey, count = 3) {
+    const seen = new Set([excludeKey]);
+    const out = [];
+    for (const item of shuffleArr(list)) {
+      const k = getKey(item);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(item);
+      if (out.length >= count) break;
+    }
+    return out;
+  }
+
   function prioritizeFading(list) {
     return shuffleArr(list).sort((a, b) => {
       const aDue = window.WB.isWordDue(a.id) || window.WB.state.progress.again[a.id] ? 0 : 1;
@@ -1595,12 +1653,12 @@
       st.gameFilter = target;
 
       if (isAll) {
-        gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+        st.gameUnit = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
         gamePosOpen = sameAll ? !gamePosOpen : true;
         if (gamePosOpen) { openGamePos(); chip.classList.add("sub-open"); }
         else gamePosRow.classList.add("hidden");
       } else if (isLevel) {
-        gamePosOpen = false; gamePosRow.classList.add("hidden");
+        st.gamePos = "ALL"; gamePosOpen = false; gamePosRow.classList.add("hidden");
         if (sameLevel) gameUnitOpen = !gameUnitOpen;
         else { st.gameUnit = "ALL"; gameUnitOpen = true; }
         if (gameUnitOpen) {
@@ -1610,7 +1668,7 @@
         } else gameUnitRow.classList.add("hidden");
       } else {
         st.gameUnit = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
-        gamePosOpen = false; gamePosRow.classList.add("hidden");
+        st.gamePos = "ALL"; gamePosOpen = false; gamePosRow.classList.add("hidden");
       }
       window.WB.saveProgress();
     });
@@ -1647,25 +1705,31 @@
 
   function showGameFinish(gameKey, title, score, total, seedsWon, waterWon, replayFn) {
     gameModalBar.style.width = "100%"; gameModalProg.textContent = "Fertig!";
-    window.WB.addGardenReward(seedsWon, waterWon, 0, 0);
-    const gotDaily = window.WB.claimDailyGameReward(gameKey);
+    const passed = score >= Math.ceil(total * 0.5);
+    const sWon = passed ? seedsWon : 1;
+    const wWon = passed ? waterWon : 1;
+    window.WB.addGardenReward(sWon, wWon, 0, 0);
+    const gotDaily = passed ? window.WB.claimDailyGameReward(gameKey) : false;
     if (gameKey === "gender" && score === total && total >= 10) window.WB.unlockAchievement("artikel_ass");
     if (gameKey === "spell" && score === total && total >= 6) window.WB.unlockAchievement("spell_champ");
-    if (gameKey === "spell") window.WB.recordQuestProgress("spell_words", 1);
-    window.WB.recordQuestProgress("play_game", 1);
-
-    window.WB.playSfx("fanfare"); window.WB.haptic([20, 45, 25]);
-    if (score >= Math.ceil(total * 0.5)) window.WB.launchConfetti();
+    if (passed) {
+      if (gameKey === "spell") window.WB.recordQuestProgress("spell_words", 1);
+      window.WB.recordQuestProgress("play_game", 1);
+      window.WB.playSfx("fanfare"); window.WB.haptic([20, 45, 25]); window.WB.launchConfetti();
+    } else {
+      window.WB.playSfx("tap");
+    }
 
     gameModalBody.innerHTML = `
       <div style="text-align:center;padding:18px 8px;">
-        <div style="font-size:2.8rem;margin-bottom:8px;">🎉</div>
+        <div style="font-size:2.8rem;margin-bottom:8px;">${passed ? "🎉" : "💪"}</div>
         <h2 style="margin-bottom:6px;">${title}</h2>
-        <p style="font-size:1.05rem;font-weight:800;color:var(--accent);margin-bottom:14px;">${score} / ${total} richtig!</p>
+        <p style="font-size:1.05rem;font-weight:800;color:var(--accent);margin-bottom:10px;">${score} / ${total} richtig!</p>
+        ${!passed ? `<p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Ab 50% gibt’s den Tages-Bonus (❤️ +1 & 🐟 +1) — versuch’s gleich nochmal!</p>` : ""}
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px;">
           ${gotDaily ? `<span class="res-pill heart">❤️ +1</span><span class="res-pill food">🐟 +1</span>` : ""}
-          <span class="res-pill seed">🌱 +${seedsWon}</span>
-          <span class="res-pill water">💧 +${waterWon}</span>
+          <span class="res-pill seed">🌱 +${sWon}</span>
+          <span class="res-pill water">💧 +${wWon}</span>
         </div>
         <button class="next-q-btn" id="replayGameBtn">🔄 Nochmal</button>
         <button class="reveal-btn icon-reveal" id="backGardenBtn" style="margin-top:8px;font-size:0.95rem;">Zurück zu Spielen</button>
@@ -1675,7 +1739,7 @@
     gameModalBody.querySelector("#backGardenBtn").addEventListener("click", closeGameModal);
   }
 
-  // 1. 🧩 Lückentext (Multi-Variant Sentence Cloze!)
+  // 1. 🧩 Lückentext (Exact Match Slicing + Unique Distractors!)
   function startClozeGame() {
     window.WB.pausePodcastIfRunning();
     const pool = prioritizeFading(getGamePool()), eligible = [];
@@ -1685,10 +1749,12 @@
       if (!variants.length) continue;
       const escapedAlts = variants.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
       const re = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])((?:${escapedAlts.join("|")})[a-zäöüß]{0,3})(?=$|[^A-Za-zÄÖÜäöüß])`, "i");
-      const m = item.ex.match(re);
+      const m = re.exec(item.ex);
       if (m) {
         const matchedWord = m[2];
-        const blankedHtml = window.WB.escapeHtml(item.ex).replace(window.WB.escapeHtml(matchedWord), `<span class="cloze-blank">_____</span>`);
+        const start = m.index + m[1].length;
+        const end = start + matchedWord.length;
+        const blankedHtml = `${window.WB.escapeHtml(item.ex.slice(0, start))}<span class="cloze-blank">_____</span>${window.WB.escapeHtml(item.ex.slice(end))}`;
         eligible.push({ item, matchedWord, blankedHtml });
       }
     }
@@ -1702,7 +1768,7 @@
       const q = questions[idx];
       preloadQuestionPair(q.item, questions[idx + 1] && questions[idx + 1].item);
       setModalHeader("🧩 Lückentext", idx, questions.length, combo);
-      const distractors = shuffleArr(eligible.filter((e) => e.matchedWord.toLowerCase() !== q.matchedWord.toLowerCase())).slice(0, 3).map((e) => e.matchedWord);
+      const distractors = pickUniqueDistractors(eligible, q.matchedWord.toLowerCase(), (e) => e.matchedWord.toLowerCase(), 3).map((e) => e.matchedWord);
       const options = shuffleArr([q.matchedWord, ...distractors]);
 
       gameModalBody.innerHTML = `
@@ -1792,7 +1858,7 @@
       const item = questions[idx];
       preloadQuestionPair(item, questions[idx + 1]);
       setModalHeader("🎧 Hör-Blitz", idx, questions.length, combo);
-      const distractors = shuffleArr(pool.filter((v) => v.zh !== item.zh)).slice(0, 3);
+      const distractors = pickUniqueDistractors(pool, item.zh, (v) => v.zh, 3);
       const options = shuffleArr([item, ...distractors]);
 
       gameModalBody.innerHTML = `
@@ -1945,7 +2011,7 @@
     gameModal.classList.remove("hidden"); renderQ();
   }
 
-  // 5. ✍️ Buchstabier-Duell (Character-by-Character Mistake Diffing + Clean Input/Tile Sync!)
+  // 5. ✍️ Buchstabier-Duell (Character-by-Character Diffing + Safe Full-Pool Reset!)
   function startSpellingGame() {
     window.WB.pausePodcastIfRunning();
     const eligible = prioritizeFading(getGamePool().filter((v) => {
@@ -1964,7 +2030,8 @@
       preloadQuestionPair(item, questions[idx + 1]);
       const { art, head } = window.WB.parseGermanWord(item);
       const target = (head.split(/[\s,/()]+/)[0] || "").trim();
-      const letters = shuffleArr(target.split("").map((ch, i) => ({ ch, i })));
+      const initialLetters = target.split("").map((ch, i) => ({ ch, i }));
+      let letters = shuffleArr(initialLetters);
       let picked = [], done = false;
 
       setModalHeader("✍️ Buchstabieren", idx, questions.length, combo);
@@ -2037,16 +2104,11 @@
           const b = document.createElement("button"); b.className = "spell-tile"; b.textContent = l.ch;
           b.addEventListener("click", () => {
             if (done) return; window.WB.playSfx("tap");
-            // If user typed manually first, append cleanly rather than overwriting
             const curTyped = textInput.value || "";
-            if (curTyped && curTyped !== picked.map((x) => x.ch).join("")) {
-              letters.splice(pos, 1);
-              textInput.value = curTyped + l.ch;
-              syncSlots();
-              return;
-            }
-            letters.splice(pos, 1); picked.push(l);
-            textInput.value = picked.map((x) => x.ch).join("");
+            const prevPicked = picked.map((x) => x.ch).join("");
+            letters.splice(pos, 1);
+            picked.push(l);
+            textInput.value = (curTyped && curTyped !== prevPicked) ? (curTyped + l.ch) : picked.map((x) => x.ch).join("");
             syncSlots();
           });
           poolEl.appendChild(b);
@@ -2068,7 +2130,8 @@
       resetBtn.addEventListener("click", () => {
         if (done) return;
         window.WB.playSfx("tap");
-        letters.push(...picked); picked = [];
+        letters = shuffleArr(initialLetters);
+        picked = [];
         textInput.value = "";
         syncSlots();
       });
@@ -2154,7 +2217,7 @@
       preloadQuestionPair(item, questions[idx + 1]);
       setModalHeader("🧠 Rettung", idx, questions.length, combo);
       const ret = window.WB.getMemoryRetention(item.id);
-      const distractors = shuffleArr(vocab.filter((v) => v.zh !== item.zh)).slice(0, 3);
+      const distractors = pickUniqueDistractors(vocab, item.zh, (v) => v.zh, 3);
       const options = shuffleArr([item, ...distractors]);
 
       gameModalBody.innerHTML = `
@@ -2200,7 +2263,6 @@
   window.initGardenModule = function () {
     syncCanvasResolution();
     syncDailyGardenLifecycle();
+    startGardenLoop();
   };
-
-  requestAnimationFrame(gardenLoop);
 })();

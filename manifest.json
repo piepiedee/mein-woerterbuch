@@ -3,7 +3,9 @@
   "short_name": "Wörterbuch",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f7f4ee",
-  "theme_color": "#2f6f4e",
-  "icons": []
+  "background_color": "#f6f2ea",
+  "theme_color": "#1a5840",
+  "icons": [
+    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
 }
