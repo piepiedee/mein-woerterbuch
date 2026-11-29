@@ -271,8 +271,16 @@ const closeInfoModalBtn = document.getElementById("closeInfoModalBtn");
 const confettiLayerEl = document.getElementById("confettiLayer");
 
 /* =========================================================
-   0. iOS DOUBLE-TAP GUARD
+   0. iOS DOUBLE-TAP GUARD & SAFARI FULLSCREEN SCROLL
    ========================================================= */
+function isStandalonePwa() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+function updateSafariDocScroll() {
+  const enable = !isStandalonePwa() && state.activeTab === "dict";
+  document.body.classList.toggle("safari-doc-scroll", enable);
+}
+
 let lastTouchEndTs = 0;
 document.addEventListener("touchend", (e) => {
   const now = Date.now();
@@ -2150,6 +2158,7 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     }
 
     state.activeTab = tab;
+    updateSafariDocScroll();
 
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
