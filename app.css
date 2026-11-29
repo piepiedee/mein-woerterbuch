@@ -264,7 +264,7 @@ html:has(body.safari-doc-scroll),
 body.safari-doc-scroll {
   height: auto;
   min-height: 100%;
-  overflow-y: auto;
+  overflow: visible;
   overflow-x: clip;
   overscroll-behavior-y: auto;
 }
@@ -278,7 +278,8 @@ body.safari-doc-scroll .tab-view.active,
 body.safari-doc-scroll .tab-scroll {
   overflow: visible;
 }
-body.safari-doc-scroll .top-bar {
+.app-sticky-top {
+  flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 50;
@@ -520,6 +521,7 @@ body.safari-doc-scroll .top-bar {
   z-index: 36;
   display: flex;
   flex-direction: column;
+  gap: 6px;
   pointer-events: none;
 }
 html[data-hand="right"] .filter-dock { align-items: flex-end; }
@@ -928,12 +930,33 @@ html[data-hand="right"] .wc-actions.handed-actions .status-dot {
 .status-dot { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
 .load-more-btn { width: 100%; margin-top: 10px; padding: 10px; border: 2px dashed var(--border); background: var(--bg-elev); color: var(--accent); font-weight: 800; font-size: 0.88rem; border-radius: 13px; cursor: pointer; }
 
-/* ==================== TAB 2: LAUT LESEN ==================== */
-.practice-tools.icon-bar { display: flex; align-items: center; gap: 6px; margin-bottom: var(--gap-sm); }
-.tool-ico-btn { width: 35px; height: 32px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-elev); font-size: 0.94rem; cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow); }
+/* ==================== TAB 2: LAUT LESEN (BOTTOM FLOATING TOOLS) ==================== */
+.practice-dock-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+html[data-hand="left"] .practice-dock-row { flex-direction: row-reverse; }
+.practice-tools.icon-bar {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  border: 1.5px solid var(--nav-pill-border);
+  background: var(--nav-pill-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(24, 20, 14, 0.16);
+}
+.tool-ico-btn { width: 31px; height: 30px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg-elev); font-size: 0.88rem; cursor: pointer; display: grid; place-items: center; }
 .tool-ico-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 .tool-ico-btn.running { background: var(--die); border-color: var(--die); color: #fff; }
-.deck-counter-inline { margin-left: auto; font-size: 0.76rem; font-weight: 800; color: var(--muted); }
+.deck-counter-inline { margin-left: 3px; font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 
 .daily-strip.compact { background: var(--bg-elev); border: 1.5px solid var(--border); border-radius: 12px; padding: 6px 10px; margin-bottom: var(--gap-sm); box-shadow: var(--shadow); }
 .daily-strip-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.78rem; }
@@ -1189,6 +1212,7 @@ html[data-hand="right"] .wc-actions.handed-actions .status-dot {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
+body.garden-fs .app-sticky-top,
 body.garden-fs .top-bar,
 body.garden-fs .bulletin-bar,
 body.garden-fs .podcast-bar,
