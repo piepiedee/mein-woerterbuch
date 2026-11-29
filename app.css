@@ -1433,5 +1433,85 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
   100% { transform: translateY(92vh) rotate(540deg); opacity: 0; }
 }
 
+/* ==================== KURSBUCH SUPER MAX ENHANCER ==================== */
+.kb-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  margin-bottom: var(--gap-sm);
+  background: var(--bg-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+}
+.kb-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 7px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.kb-mode-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--shadow);
+}
+.kb-filter-card { padding: 9px 11px; }
+.kb-filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.kb-meta-txt { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+.kb-rule-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.kb-prefix-box {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.94rem;
+  font-weight: 900;
+}
+.verb-trio-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 0 6px;
+}
+.vt-chip {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.vt-chip.blank {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.vt-arrow { font-weight: 900; color: var(--muted); }
+
 .hidden { display: none !important; }
 .empty-state { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }

@@ -6,7 +6,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Optional
+from typing import Dict, List, Optional, Tuple
 
 import edge_tts
 
@@ -15,17 +15,19 @@ import edge_tts
 # ==========================================================
 VOICE = "de-DE-KatjaNeural"
 CONCURRENCY = 4
+CSV_DIR = Path("csv")
 CSV_FILES = [
-    ("A1", Path("csv/a1.csv")),
-    ("A2", Path("csv/a2.csv")),
-    ("B1", Path("csv/b1.csv")),
+    ("A1", CSV_DIR / "a1.csv"),
+    ("A2", CSV_DIR / "a2.csv"),
+    ("B1", CSV_DIR / "b1.csv"),
 ]
 AUDIO_ROOT = Path("audio")
 OUTPUT_JSON = Path("vocab.json")
+OUTPUT_GRAMMAR_JSON = Path("grammar.json")
 
 
 def read_text_auto(path: Path) -> str:
-    """Read CSV safely across UTF-8, UTF-8-BOM, Chinese GB18030, or Windows-1252."""
+    """Read CSV safely across UTF-8-BOM, UTF-8, GB18030, or CP1252."""
     raw = path.read_bytes()
     for enc in ("utf-8-sig", "utf-8", "gb18030", "cp1252"):
         try:
@@ -69,14 +71,27 @@ def clean_for_tts(text: str) -> str:
 
 
 def audio_rel_path(tts_text: str) -> str:
-    """Identical content hash to v1 -> keeps all existing MP3s untouched!"""
+    """MD5 hash path so existing MP3s are reused automatically."""
     h = hashlib.md5(f"{VOICE}::{tts_text}".encode("utf-8")).hexdigest()[:12]
     return f"audio/{h[:2]}/{h}.mp3"
 
 
-def load_all_entries(limit_per_file: Optional[int] = None):
+def register_audio(audio_jobs: Dict[str, str], raw_text: str) -> str:
+    tts_text = clean_for_tts(raw_text)
+    if not tts_text:
+        return ""
+    rel = audio_rel_path(tts_text)
+    audio_jobs[rel] = tts_text
+    return rel
+
+
+# ==========================================================
+# 1. WORD VOCABULARY LOADER (a1.csv / a2.csv / b1.csv)
+# ==========================================================
+def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[Dict[str, str]] = None):
     entries = []
-    audio_jobs = {}
+    if audio_jobs is None:
+        audio_jobs = {}
 
     for level, csv_path in CSV_FILES:
         if not csv_path.exists():
@@ -99,7 +114,6 @@ def load_all_entries(limit_per_file: Optional[int] = None):
             example = row[2].strip() if len(row) > 2 else ""
             einheit = row[3].strip() if len(row) > 3 else ""
 
-            # Skip header row
             low_w = word.lower()
             if row_idx == 0 and ("german" in low_w or "wort" in low_w or "word" in low_w):
                 continue
@@ -113,15 +127,8 @@ def load_all_entries(limit_per_file: Optional[int] = None):
             if einheit:
                 einheiten_seen.add(einheit)
 
-            w_tts = clean_for_tts(word)
-            w_audio = audio_rel_path(w_tts)
-            audio_jobs[w_audio] = w_tts
-
-            ex_audio = ""
-            if example:
-                ex_tts = clean_for_tts(example)
-                ex_audio = audio_rel_path(ex_tts)
-                audio_jobs[ex_audio] = ex_tts
+            w_audio = register_audio(audio_jobs, word)
+            ex_audio = register_audio(audio_jobs, example) if example else ""
 
             item = {
                 "id": f"{level.lower()}_{count_in_file:04d}",
@@ -142,6 +149,241 @@ def load_all_entries(limit_per_file: Optional[int] = None):
         print(f"✅ {level}: {count_in_file} Wörter aus {csv_path} geladen (Trennzeichen: {repr(delim)}{e_note})")
 
     return entries, audio_jobs
+
+
+# ==========================================================
+# 2. TEXTBOOK GRAMMAR / VERB / PREP LOADER -> grammar.json
+# ==========================================================
+def split_double_pipe(val: str) -> Tuple[str, str]:
+    if "||" in val:
+        left, right = val.split("||", 1)
+        return left.strip(), right.strip()
+    return val.strip(), ""
+
+
+def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Optional[Dict[str, str]] = None):
+    if audio_jobs is None:
+        audio_jobs = {}
+
+    units_map: Dict[str, dict] = {}
+    units_order: List[str] = []
+    irregular_verbs: List[dict] = []
+    prep_verbs: List[dict] = []
+
+    if not CSV_DIR.exists():
+        return {"units": [], "irregularVerbs": [], "prepVerbs": []}, audio_jobs
+
+    # 2a. Units, Redemittel, Transforms, Clozes, Phonetik (csv/grammar_*.csv)
+    grammar_files = sorted(CSV_DIR.glob("grammar_*.csv"))
+    for gpath in grammar_files:
+        text = read_text_auto(gpath)
+        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
+        reader = csv.reader(text.splitlines(), delimiter=delim)
+        row_count = 0
+
+        for row_idx, row in enumerate(reader):
+            if not row or all(not c.strip() for c in row):
+                continue
+            lvl = row[0].strip().upper() if len(row) > 0 else ""
+            if row_idx == 0 and lvl in ("LVL", "LEVEL", "NIVEAU"):
+                continue
+            if not lvl:
+                continue
+
+            unit = row[1].strip() if len(row) > 1 else ""
+            title = row[2].strip() if len(row) > 2 else ""
+            kind = row[3].strip().lower() if len(row) > 3 else ""
+            rule = row[4].strip() if len(row) > 4 else ""
+            prompt = row[5].strip() if len(row) > 5 else ""
+            answer = row[6].strip() if len(row) > 6 else ""
+            extra = row[7].strip() if len(row) > 7 else ""
+
+            row_count += 1
+            if limit_per_file and row_count > limit_per_file:
+                break
+
+            uid = f"{lvl}_{unit}"
+            if uid not in units_map:
+                units_map[uid] = {
+                    "id": uid,
+                    "lvl": lvl,
+                    "unit": unit,
+                    "title": title or unit,
+                    "redemittel": [],
+                    "transforms": [],
+                    "clozes": [],
+                    "phonetik": [],
+                }
+                units_order.append(uid)
+            elif title and units_map[uid]["title"] == unit:
+                units_map[uid]["title"] = title
+
+            u_obj = units_map[uid]
+
+            if kind == "redemittel":
+                idx = len(u_obj["redemittel"]) + 1
+                tip, opt_raw = split_double_pipe(extra)
+                opts = [o.strip() for o in opt_raw.split("|") if o.strip()] if opt_raw else []
+                a_path = register_audio(audio_jobs, prompt)
+                rec = {
+                    "id": f"r_{uid.lower()}_{idx:02d}",
+                    "cat": rule,
+                    "de": prompt,
+                    "gap": answer,
+                    "tip": tip,
+                    "a": a_path,
+                }
+                if opts:
+                    rec["opts"] = opts
+                u_obj["redemittel"].append(rec)
+
+            elif kind == "transform":
+                idx = len(u_obj["transforms"]) + 1
+                if "||" in answer:
+                    prefix, chunk_str = split_double_pipe(answer)
+                else:
+                    prefix, chunk_str = "", answer
+                chunks = [c.strip() for c in chunk_str.split("|") if c.strip()]
+                trap, tip = split_double_pipe(extra)
+                full_sent = f"{prefix} {' '.join(chunks)}".strip() if prefix else " ".join(chunks)
+                a_path = register_audio(audio_jobs, full_sent)
+                u_obj["transforms"].append({
+                    "id": f"t_{uid.lower()}_{idx:02d}",
+                    "rule": rule,
+                    "prompt": prompt,
+                    "prefix": prefix,
+                    "chunks": chunks,
+                    "trap": trap,
+                    "tip": tip,
+                    "a": a_path,
+                })
+
+            elif kind == "cloze":
+                idx = len(u_obj["clozes"]) + 1
+                opt_raw, tip = split_double_pipe(extra)
+                opts = [o.strip() for o in opt_raw.split("|") if o.strip()]
+                if answer and answer not in opts:
+                    opts = [answer] + opts
+                full_sent = re.sub(r"_{2,}", answer, prompt)
+                a_path = register_audio(audio_jobs, full_sent)
+                u_obj["clozes"].append({
+                    "id": f"c_{uid.lower()}_{idx:02d}",
+                    "rule": rule,
+                    "s": prompt,
+                    "ans": answer,
+                    "opts": opts,
+                    "tip": tip,
+                    "a": a_path,
+                })
+
+            elif kind == "phonetik":
+                idx = len(u_obj["phonetik"]) + 1
+                a_path = register_audio(audio_jobs, prompt)
+                u_obj["phonetik"].append({
+                    "id": f"p_{uid.lower()}_{idx:02d}",
+                    "focus": rule,
+                    "s": prompt,
+                    "target": answer,
+                    "tip": extra,
+                    "a": a_path,
+                })
+
+        print(f"📘 Kursbuch-Datei {gpath.name}: {row_count} Einträge geladen")
+
+    # 2b. Irregular Verbs (csv/verbs_*.csv)
+    verb_files = sorted(CSV_DIR.glob("verbs_*.csv"))
+    for vpath in verb_files:
+        text = read_text_auto(vpath)
+        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
+        reader = csv.reader(text.splitlines(), delimiter=delim)
+        v_count = 0
+
+        for row_idx, row in enumerate(reader):
+            if not row or all(not c.strip() for c in row):
+                continue
+            lvl = row[0].strip().upper() if len(row) > 0 else ""
+            if row_idx == 0 and lvl in ("LVL", "LEVEL", "NIVEAU"):
+                continue
+            inf = row[1].strip() if len(row) > 1 else ""
+            p3 = row[2].strip() if len(row) > 2 else ""
+            prt = row[3].strip() if len(row) > 3 else ""
+            prf_raw = row[4].strip() if len(row) > 4 else ""
+            if not inf or not prt or not prf_raw:
+                continue
+
+            v_count += 1
+            if limit_per_file and v_count > limit_per_file:
+                break
+
+            is_sein = prf_raw.endswith("*")
+            prf_clean = prf_raw.rstrip("*").strip()
+            if not prf_clean.startswith(("hat ", "ist ")):
+                prf_full = f"{'ist' if is_sein else 'hat'} {prf_clean}"
+            else:
+                prf_full = prf_clean
+                is_sein = prf_full.startswith("ist ")
+
+            slug = re.sub(r"[^a-z0-9]+", "_", inf.lower()).strip("_")
+            tts_forms = f"{inf}, {prt}, {prf_full}"
+            a_path = register_audio(audio_jobs, tts_forms)
+
+            irregular_verbs.append({
+                "id": f"iv_{lvl.lower()}_{slug}_{v_count:03d}",
+                "lvl": lvl,
+                "inf": inf,
+                "p3": p3,
+                "prt": prt,
+                "prf": prf_full,
+                "sein": is_sein,
+                "a": a_path,
+            })
+
+        print(f"⚡ Verben-Datei {vpath.name}: {v_count} unregelmäßige Verben geladen")
+
+    # 2c. Verbs with Prepositions (csv/prep_verbs_*.csv)
+    prep_files = sorted(CSV_DIR.glob("prep_verbs_*.csv"))
+    for ppath in prep_files:
+        text = read_text_auto(ppath)
+        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
+        reader = csv.reader(text.splitlines(), delimiter=delim)
+        p_count = 0
+
+        for row_idx, row in enumerate(reader):
+            if not row or all(not c.strip() for c in row):
+                continue
+            lvl = row[0].strip().upper() if len(row) > 0 else ""
+            if row_idx == 0 and lvl in ("LVL", "LEVEL", "NIVEAU"):
+                continue
+            v = row[1].strip() if len(row) > 1 else ""
+            p = row[2].strip() if len(row) > 2 else ""
+            kasus = row[3].strip() if len(row) > 3 else ""
+            ex = row[4].strip() if len(row) > 4 else ""
+            if not v or not p:
+                continue
+
+            p_count += 1
+            if limit_per_file and p_count > limit_per_file:
+                break
+
+            a_path = register_audio(audio_jobs, ex if ex else f"{v} {p}")
+            prep_verbs.append({
+                "id": f"pv_{lvl.lower()}_{p_count:03d}",
+                "lvl": lvl,
+                "v": v,
+                "p": p,
+                "kasus": kasus,
+                "ex": ex,
+                "a": a_path,
+            })
+
+        print(f"🎯 Präpositions-Datei {ppath.name}: {p_count} Verben geladen")
+
+    units_list = [units_map[uid] for uid in units_order]
+    return {
+        "units": units_list,
+        "irregularVerbs": irregular_verbs,
+        "prepVerbs": prep_verbs,
+    }, audio_jobs
 
 
 async def generate_one(sem: asyncio.Semaphore, rel_path: str, text: str, stats: dict):
@@ -176,19 +418,44 @@ async def generate_one(sem: asyncio.Semaphore, rel_path: str, text: str, stats: 
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Build vocab.json (with optional Einheit col 4) and German MP3 audio.")
-    parser.add_argument("--limit", type=int, default=None, help="Nur N Wörter pro CSV testen")
-    parser.add_argument("--no-audio", action="store_true", help="Nur vocab.json aktualisieren, ohne MP3s")
+    parser = argparse.ArgumentParser(description="Build vocab.json, grammar.json, and German Katja MP3 audio.")
+    parser.add_argument("--limit", type=int, default=None, help="Nur N Einträge pro CSV testen")
+    parser.add_argument("--no-audio", action="store_true", help="Nur JSONs aktualisieren, ohne MP3s")
+    parser.add_argument("--grammar-only", action="store_true", help="Nur grammar.json + Kursbuch-Audio erstellen")
     args = parser.parse_args()
 
-    entries, audio_jobs = load_all_entries(limit_per_file=args.limit)
-    if not entries:
-        print("❌ Keine Wörter gefunden! Lege deine CSVs in den Ordner 'csv/' (a1.csv, a2.csv, b1.csv).")
+    audio_jobs: Dict[str, str] = {}
+    entries = []
+
+    if not args.grammar_only:
+        entries, audio_jobs = load_all_entries(limit_per_file=args.limit, audio_jobs=audio_jobs)
+        if entries:
+            OUTPUT_JSON.write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            print(f"📄 {OUTPUT_JSON} gespeichert ({len(entries)} Einträge).")
+        else:
+            print("⚠️  Keine Wort-CSVs gefunden (csv/a1.csv, a2.csv, b1.csv).")
+
+    grammar_bundle, audio_jobs = load_grammar_bundle(limit_per_file=args.limit, audio_jobs=audio_jobs)
+    has_grammar = bool(
+        grammar_bundle["units"] or grammar_bundle["irregularVerbs"] or grammar_bundle["prepVerbs"]
+    )
+    if has_grammar:
+        OUTPUT_GRAMMAR_JSON.write_text(
+            json.dumps(grammar_bundle, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        print(
+            f"📘 {OUTPUT_GRAMMAR_JSON} gespeichert "
+            f"({len(grammar_bundle['units'])} Einheiten, "
+            f"{len(grammar_bundle['irregularVerbs'])} Verben, "
+            f"{len(grammar_bundle['prepVerbs'])} Präp.-Verben)."
+        )
+
+    if not entries and not has_grammar:
+        print("❌ Keine CSV-Daten gefunden!")
         return
 
-    OUTPUT_JSON.write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"📄 {OUTPUT_JSON} gespeichert ({len(entries)} Einträge, {len(audio_jobs)} einzigartige Audio-Clips).")
-
+    print(f"🎵 Gesamt einzigartige Audio-Clips in der Warteschlange: {len(audio_jobs)}")
     if args.no_audio:
         return
 

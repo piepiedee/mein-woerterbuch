@@ -1223,8 +1223,9 @@
       } else {
         ctx.fillStyle = "rgba(35, 58, 86, 0.14)"; ctx.fillRect(0, 0, viewW, WORLD_H);
         ctx.fillStyle = "rgba(205, 232, 255, 0.72)";
+        const rainSpan = viewW + 20;
         for (const rd of raindrops) {
-          const rx = (rd.x - time * 32 + viewW * 4) % (viewW + 20) - 10;
+          const rx = ((((rd.x - time * 32) % rainSpan) + rainSpan) % rainSpan) - 10;
           const ry = (rd.y + time * rd.speed) % WORLD_H;
           ctx.fillRect(Math.floor(rx), Math.floor(ry), 1, 6);
         }
