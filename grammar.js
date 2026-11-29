@@ -1,6 +1,6 @@
 /* =========================================================
-   GRAMMAR.JS — v6.0 Textbook Core & Super Max Enhancer
-   Loads ./grammar.json (A1 / A2 / B1 Kursbuch + Verbs + Prep)
+   GRAMMAR.JS — v6.1 Textbook Core + Zero-API CSV Sentence Miner
+   Loads ./grammar.json + Mines WB.state.vocab (A1 / A2 / B1)
    5 Variation Drills + Fehler-Detektiv + Phonetik Echo-Studio
    ========================================================= */
 (function () {
@@ -13,6 +13,7 @@
   const kbUnitGrid = document.getElementById("kbUnitGrid");
   const kbUnitMeta = document.getElementById("kbUnitMeta");
   const kbMasteredCount = document.getElementById("kbMasteredCount");
+  const kbCsvToggleBtn = document.getElementById("kbCsvToggleBtn");
 
   const gameModal = document.getElementById("gameModal");
   const gameModalTitle = document.getElementById("gameModalTitle");
@@ -33,6 +34,8 @@
   const kbState = {
     loaded: false,
     data: { units: [], irregularVerbs: [], prepVerbs: [] },
+    mined: { unitsMap: {}, prepVerbs: [], clozes: [], transforms: [], phonetik: [], lastVocabLen: -1 },
+    includeCsv: true,
     mode: "words", // "words" | "kursbuch"
     level: "ALL",  // "ALL" | "A1" | "A2" | "B1"
     unitId: "ALL", // "ALL" | "A2_E1" ...
@@ -52,6 +55,7 @@
   function WB() { return window.WB; }
 
   function ensureGrammarProgress() {
+    if (!WB()) return { mastered: {}, dailyRewards: {} };
     const pr = WB().state.progress;
     if (!pr.grammar) pr.grammar = { mastered: {}, dailyRewards: {} };
     if (!pr.grammar.mastered) pr.grammar.mastered = {};
@@ -109,6 +113,227 @@
     stopKbEcho();
     WB().stopAudio();
     gameModal.classList.add("hidden");
+  }
+
+  /* =========================================================
+     0. ZERO-API DETERMINISTIC CSV SENTENCE MINER
+     ========================================================= */
+  const FINITE_AUX_RE = /^(ist|sind|war|waren|hat|haben|hatte|wird|werden|kann|kannst|können|muss|musst|müssen|darf|darfst|dürfen|soll|sollst|sollen|will|willst|wollen|macht|kommt|geht|bleibt)[.!?]?$/i;
+  const SEP_VERB_INFO_RE = /,\s*(?:sie|er|es)\s+[a-zäöüß]+\s+(ab|an|auf|aus|bei|ein|fern|fest|her|hin|los|mit|nach|vor|weg|zu|zurück|zusammen|weiter)\b/i;
+  const PREP_VERB_INFO_RE = /^([a-zäöüß]+)\s*\((sich\s+)?(an|auf|über|für|mit|von|bei|in|um|nach|zu)\)/i;
+  const CONN_RE = /^([^,„"()]+),\s+(dass|weil|ob|als|wenn|damit|denn)\s+([^.!?„"()]+[.!?]?)$/i;
+  const MODAL_OR_AUX_START_RE = /\b(muss|musst|müssen|kann|kannst|können|darf|darfst|dürfen|soll|sollst|sollen|will|willst|wollen|möchte|möchtest|habe|hast|hat|haben|bin|bist|ist|sind)\b/i;
+
+  function splitClauseChunks(tail) {
+    const words = tail.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 5) return words;
+    const chunks = [];
+    let i = 0;
+    while (i < words.length) {
+      const rem = words.length - i;
+      if (rem >= 4 && (words[i].length <= 4 || chunks.length < 3)) {
+        chunks.push(`${words[i]} ${words[i + 1]}`);
+        i += 2;
+      } else {
+        chunks.push(words[i]);
+        i += 1;
+      }
+    }
+    return chunks;
+  }
+
+  function ensureMinedUpToDate() {
+    if (!WB() || !Array.isArray(WB().state.vocab)) return;
+    const vocab = WB().state.vocab;
+    if (kbState.mined.lastVocabLen === vocab.length) return;
+    kbState.mined.lastVocabLen = vocab.length;
+
+    const unitsMap = {};
+    const minedPreps = [];
+    const seenEx = new Set();
+    const seenPrepKeys = new Set();
+
+    for (const pv of kbState.data.prepVerbs) {
+      seenPrepKeys.add(`${pv.v.toLowerCase()}|${pv.p.toLowerCase()}|${(pv.ex || "").toLowerCase()}`);
+    }
+
+    const ensureMinedUnit = (lvl, uRaw) => {
+      const uLabel = uRaw ? WB().formatUnitLabel(uRaw) : "";
+      const uid = uLabel ? `${lvl}_${uLabel}` : `${lvl}_CSV`;
+      if (!unitsMap[uid]) {
+        unitsMap[uid] = {
+          id: uid,
+          lvl,
+          unit: uLabel || "CSV",
+          title: uLabel ? `Einheit ${uLabel.replace(/^E/, "")}` : "Wortschatz",
+          transforms: [],
+          clozes: [],
+          phonetik: [],
+        };
+      }
+      return unitsMap[uid];
+    };
+
+    const modalTailPool = [];
+
+    for (const item of vocab) {
+      const ex = (item.ex || "").trim();
+      const w = (item.w || "").trim();
+      if (!ex || ex.length < 14 || /[„"()/]|\.\.\./.test(ex)) continue;
+
+      const words = ex.split(/\s+/).filter(Boolean);
+      if (words.length < 4 || words.length > 13) continue;
+
+      const exKey = ex.toLowerCase().replace(/[.!?]+$/, "");
+      if (seenEx.has(exKey)) continue;
+      seenEx.add(exKey);
+
+      const uBucket = ensureMinedUnit(item.lvl || "A2", item.u);
+      const zhHint = item.zh ? ` · „${item.zh}“` : "";
+      const sourceTag = `📓 Vokabelheft · ${uBucket.lvl} ${uBucket.unit}`;
+
+      // 1. Subclause Connector Miner (dass / weil / ob / als / wenn / damit / denn)
+      const connMatch = CONN_RE.exec(ex);
+      if (connMatch && words.length >= 5) {
+        const mainPart = connMatch[1].trim();
+        const conn = connMatch[2].toLowerCase();
+        const tail = connMatch[3].trim();
+        const tailWords = tail.split(/\s+/);
+        if (tailWords.length >= 3 && tailWords.length <= 8) {
+          const chunks = splitClauseChunks(tail);
+          const lastWord = tailWords[tailWords.length - 1];
+          let trap = "";
+          if (conn !== "denn" && FINITE_AUX_RE.test(lastWord) && tailWords.length >= 3) {
+            const cleanVerb = lastWord.replace(/[.!?]+$/, "");
+            const endPunct = (/[.!?]$/.exec(lastWord) || ["."])[0];
+            const innerWords = tailWords.slice(0, -1);
+            const lastInner = innerWords[innerWords.length - 1].replace(/[.!?]+$/, "");
+            innerWords[innerWords.length - 1] = `${lastInner}${endPunct}`;
+            trap = `${mainPart}, ${conn} ${innerWords[0]} ${cleanVerb} ${innerWords.slice(1).join(" ")}`.replace(/\s+/g, " ").trim();
+          }
+          uBucket.transforms.push({
+            id: `mc_tr_${item.id}`,
+            rule: `${sourceTag} · ${conn}`,
+            prompt: `${item.w}${zhHint}`,
+            prefix: `${mainPart}, ${conn}`,
+            chunks,
+            trap,
+            tip: conn === "denn"
+              ? "Nach denn steht das Verb auf Position 2!"
+              : `Nach „${conn}“ steht das konjugierte Verb am Ende!`,
+            a: item.aex || "",
+            isCsv: true,
+          });
+
+          const connOpts = conn === "denn" ? ["denn", "weil", "dass", "ob"]
+            : conn === "weil" ? ["weil", "denn", "dass", "als"]
+            : conn === "ob" ? ["ob", "dass", "weil", "wenn"]
+            : ["dass", "weil", "ob", "wenn"];
+
+          uBucket.clozes.push({
+            id: `mc_cn_${item.id}`,
+            rule: `${sourceTag} · Konjunktion`,
+            s: `${mainPart}, ___ ${tail}`,
+            ans: conn,
+            opts: connOpts,
+            tip: `${item.w}${zhHint}`,
+            a: item.aex || "",
+            isCsv: true,
+          });
+          continue;
+        }
+      }
+
+      // 2. Verb + Preposition Extractor from CSV Headword e.g. "verlieben (sich in)"
+      const pvMatch = PREP_VERB_INFO_RE.exec(w);
+      if (pvMatch) {
+        const verbBase = `${pvMatch[2] ? "sich " : ""}${pvMatch[1]}`;
+        const prep = pvMatch[3].toLowerCase();
+        const pvKey = `${verbBase.toLowerCase()}|${prep}|${ex.toLowerCase()}`;
+        if (!seenPrepKeys.has(pvKey) && blankPrepInSentence(ex, prep).hasBlank) {
+          seenPrepKeys.add(pvKey);
+          minedPreps.push({
+            id: `mc_pv_${item.id}`,
+            lvl: item.lvl || "A2",
+            unitId: uBucket.id,
+            v: verbBase,
+            p: prep,
+            kasus: ["mit", "von", "bei", "nach", "zu"].includes(prep) ? "Dat" : "Akk/Dat",
+            ex,
+            a: item.aex || "",
+            isCsv: true,
+          });
+        }
+      }
+
+      // 3. Separable Verb Satzklammer Miner (verified from CSV conjugation!)
+      const sepMatch = SEP_VERB_INFO_RE.exec(w);
+      if (sepMatch) {
+        const pref = sepMatch[1].toLowerCase();
+        const endRe = new RegExp(`\\s+${pref}([\\.!?]?)$`, "i");
+        const endM = endRe.exec(ex);
+        if (endM && words.length >= 4) {
+          const blanked = ex.replace(endRe, ` ___${endM[1] || ""}`);
+          const prefDistractors = pickUniqueStrings(["ab", "an", "auf", "aus", "ein", "mit", "nach", "vor", "zu", "weiter"], pref, 3);
+          uBucket.clozes.push({
+            id: `mc_sp_${item.id}`,
+            rule: `${sourceTag} · Trennbares Verb`,
+            s: blanked,
+            ans: pref,
+            opts: [pref, ...prefDistractors],
+            tip: `Trennbares Verb (${w.split(",")[0].trim()}) → Vorsilbe am Satzende!`,
+            a: item.aex || "",
+            isCsv: true,
+          });
+          continue;
+        }
+      }
+
+      // 4. Modal / Perfekt Final-Verb Klammer Candidate
+      if (words.length >= 5 && MODAL_OR_AUX_START_RE.test(words.slice(0, -1).join(" "))) {
+        const lastRaw = words[words.length - 1];
+        const punct = (/[.!?]$/.exec(lastRaw) || [""])[0];
+        const cleanEnd = lastRaw.replace(/[.!?]+$/, "");
+        if (/^[a-zäöüß]{5,}$/.test(cleanEnd) && (cleanEnd.endsWith("en") || cleanEnd.startsWith("ge") || cleanEnd.endsWith("iert") || cleanEnd.endsWith("t"))) {
+          modalTailPool.push({ item, uBucket, ex, cleanEnd, punct, sourceTag, zhHint });
+        }
+      }
+
+      // 5. Clean Shadowing / Phonetik Addition
+      if (words.length >= 5 && words.length <= 10 && item.aex) {
+        uBucket.phonetik.push({
+          id: `mc_ph_${item.id}`,
+          focus: `${sourceTag} · Nachsprechen`,
+          s: ex,
+          target: item.w.split(",")[0].trim(),
+          tip: item.zh || "Auf Satzmelodie und Endungen achten!",
+          a: item.aex,
+          isCsv: true,
+        });
+      }
+    }
+
+    const allTails = modalTailPool.map((m) => m.cleanEnd);
+    for (const m of modalTailPool) {
+      const blanked = `${m.ex.slice(0, m.ex.length - (m.cleanEnd.length + m.punct.length))}___${m.punct}`;
+      const sameEnding = allTails.filter((t) => m.cleanEnd.endsWith("en") ? t.endsWith("en") : !t.endsWith("en"));
+      const distractors = pickUniqueStrings(sameEnding.length >= 6 ? sameEnding : allTails, m.cleanEnd, 3);
+      if (distractors.length >= 3) {
+        m.uBucket.clozes.push({
+          id: `mc_mk_${m.item.id}`,
+          rule: `${m.sourceTag} · Satzklammer`,
+          s: blanked,
+          ans: m.cleanEnd,
+          opts: [m.cleanEnd, ...distractors],
+          tip: `${m.item.w.split(",")[0].trim()}${m.zhHint}`,
+          a: m.item.aex || "",
+          isCsv: true,
+        });
+      }
+    }
+
+    kbState.mined.unitsMap = unitsMap;
+    kbState.mined.prepVerbs = minedPreps;
   }
 
   /* =========================================================
@@ -174,18 +399,62 @@
   }
 
   /* =========================================================
-     2. KURSBUCH UI SWITCHER, LEVEL & UNIT FILTERS
+     2. KURSBUCH UI SWITCHER, LEVEL & UNIT FILTERS (MERGED!)
      ========================================================= */
+  function getMergedUnits() {
+    ensureMinedUpToDate();
+    const merged = new Map();
+
+    for (const u of kbState.data.units) {
+      merged.set(u.id, {
+        ...u,
+        redemittel: [...u.redemittel],
+        transforms: [...u.transforms],
+        clozes: [...u.clozes],
+        phonetik: [...u.phonetik],
+      });
+    }
+
+    if (kbState.includeCsv) {
+      for (const [uid, mu] of Object.entries(kbState.mined.unitsMap)) {
+        if (!merged.has(uid)) {
+          merged.set(uid, {
+            id: uid,
+            lvl: mu.lvl,
+            unit: mu.unit,
+            title: mu.title,
+            redemittel: [],
+            transforms: [...mu.transforms],
+            clozes: [...mu.clozes],
+            phonetik: [...mu.phonetik],
+          });
+        } else {
+          const target = merged.get(uid);
+          target.transforms.push(...mu.transforms);
+          target.clozes.push(...mu.clozes);
+          target.phonetik.push(...mu.phonetik);
+        }
+      }
+    }
+
+    const lvlRank = { A1: 1, A2: 2, B1: 3 };
+    return Array.from(merged.values()).sort((a, b) => {
+      const ld = (lvlRank[a.lvl] || 9) - (lvlRank[b.lvl] || 9);
+      if (ld !== 0) return ld;
+      return String(a.unit).localeCompare(String(b.unit), "de", { numeric: true });
+    });
+  }
+
   function getAvailableLevels() {
     const lvls = new Set();
-    for (const u of kbState.data.units) lvls.add(u.lvl);
+    for (const u of getMergedUnits()) lvls.add(u.lvl);
     for (const v of kbState.data.irregularVerbs) lvls.add(v.lvl);
     for (const p of kbState.data.prepVerbs) lvls.add(p.lvl);
     return ["A1", "A2", "B1"].filter((l) => lvls.has(l));
   }
 
   function getFilteredUnits() {
-    return kbState.data.units.filter((u) => {
+    return getMergedUnits().filter((u) => {
       if (kbState.level !== "ALL" && u.lvl !== kbState.level) return false;
       if (kbState.unitId !== "ALL" && u.id !== kbState.unitId) return false;
       return true;
@@ -199,12 +468,21 @@
   }
 
   function getFilteredPreps() {
-    if (kbState.level === "ALL") return kbState.data.prepVerbs;
-    const list = kbState.data.prepVerbs.filter((p) => p.lvl === kbState.level);
-    return list.length ? list : kbState.data.prepVerbs;
+    ensureMinedUpToDate();
+    const base = [...kbState.data.prepVerbs];
+    if (kbState.includeCsv) {
+      const mined = kbState.unitId !== "ALL"
+        ? kbState.mined.prepVerbs.filter((p) => p.unitId === kbState.unitId)
+        : kbState.mined.prepVerbs;
+      base.push(...mined);
+    }
+    if (kbState.level === "ALL") return base;
+    const list = base.filter((p) => p.lvl === kbState.level);
+    return list.length ? list : base;
   }
 
   function refreshKursbuchBadges() {
+    if (!WB()) return;
     for (const [k, elId] of KB_BADGES) {
       const el = document.getElementById(elId);
       if (!el) continue;
@@ -212,10 +490,15 @@
       el.textContent = claimed ? "✅" : "🎁 +1 ❤️";
       el.classList.toggle("claimed", claimed);
     }
+    if (kbCsvToggleBtn) {
+      kbCsvToggleBtn.classList.toggle("active", kbState.includeCsv);
+      kbCsvToggleBtn.textContent = kbState.includeCsv ? "📓 Vokabelheft: AN" : "📓 Vokabelheft: AUS";
+    }
   }
 
   function renderKursbuchFilters() {
-    if (!kbLevelStrip || !kbUnitGrid) return;
+    if (!kbLevelStrip || !kbUnitGrid || !WB()) return;
+    const allUnits = getMergedUnits();
     const avail = getAvailableLevels();
     if (kbState.level !== "ALL" && !avail.includes(kbState.level)) kbState.level = "ALL";
 
@@ -235,7 +518,7 @@
     makeLvlChip("ALL", "Alle");
     for (const l of avail) makeLvlChip(l, l);
 
-    const unitsForLvl = kbState.data.units.filter((u) => kbState.level === "ALL" || u.lvl === kbState.level);
+    const unitsForLvl = allUnits.filter((u) => kbState.level === "ALL" || u.lvl === kbState.level);
     if (kbState.unitId !== "ALL" && !unitsForLvl.some((u) => u.id === kbState.unitId)) {
       kbState.unitId = "ALL";
     }
@@ -268,7 +551,7 @@
   }
 
   function updateKursbuchMeta() {
-    if (!kbUnitMeta || !kbMasteredCount) return;
+    if (!kbUnitMeta || !kbMasteredCount || !WB()) return;
     if (!kbState.loaded) {
       kbUnitMeta.textContent = "⏳ Lade Kursbuch-Daten…";
       return;
@@ -277,22 +560,24 @@
     const gp = ensureGrammarProgress();
     let totalItems = 0;
     let masteredItems = 0;
+    let csvCount = 0;
 
     for (const u of units) {
       const all = [...u.transforms, ...u.clozes, ...u.redemittel, ...u.phonetik];
       totalItems += all.length;
       for (const item of all) {
+        if (item.isCsv) csvCount++;
         if (gp.mastered[item.id]) masteredItems++;
       }
     }
 
     if (kbState.unitId !== "ALL" && units.length === 1) {
       const u = units[0];
-      kbUnitMeta.textContent = `📘 ${u.lvl} · ${u.unit}: ${u.title}`;
+      kbUnitMeta.textContent = `📘 ${u.lvl} · ${u.unit}: ${u.title}${csvCount ? ` (+${csvCount} Heft)` : ""}`;
     } else if (units.length) {
-      kbUnitMeta.textContent = `📘 ${units.length} Einheiten · ${kbState.data.irregularVerbs.length} Verben · ${kbState.data.prepVerbs.length} Präp.`;
+      kbUnitMeta.textContent = `📘 ${units.length} Einh.${csvCount ? ` · +${csvCount} Vokabelheft` : ""} · ${kbState.data.irregularVerbs.length} Verben`;
     } else {
-      kbUnitMeta.textContent = "⚠️ Noch keine grammar.json (python build_vocab.py --grammar-only ausführen)";
+      kbUnitMeta.textContent = "⚠️ Noch keine grammar.json";
     }
     kbMasteredCount.textContent = `${masteredItems}/${totalItems} ✅`;
     refreshKursbuchBadges();
@@ -321,6 +606,15 @@
         WB().playSfx("tap");
         switchGamesMode(btn.dataset.gmode);
       });
+    });
+  }
+
+  if (kbCsvToggleBtn) {
+    kbCsvToggleBtn.addEventListener("click", () => {
+      WB().playSfx("tap");
+      kbState.includeCsv = !kbState.includeCsv;
+      renderKursbuchFilters();
+      WB().showToast(kbState.includeCsv ? "📓 Vokabelheft-Sätze: AN!" : "📘 Nur reines Kursbuch aktiv");
     });
   }
 
@@ -397,7 +691,6 @@
       if (next && next.a) WB().preloadAudio(next.a);
 
       const fullCorrect = item.prefix ? `${item.prefix} ${item.chunks.join(" ")}` : item.chunks.join(" ");
-      // Pick Variation dynamically: Bubble Builder vs Fehler-Detektiv (if trap exists) vs End-Chunk Blitz
       const modes = ["bubbles"];
       if (item.trap) modes.push("detektiv");
       if (item.chunks.length >= 2) modes.push("endchunk");
@@ -406,7 +699,6 @@
       setModalHeader(`🔀 Satz-Umbau (${item.unitLabel})`, idx, questions.length, combo);
 
       if (varMode === "detektiv") {
-        // Variation B: Fehler-Detektiv (Classic Learner Trap vs Correct Sentence!)
         const opts = shuffle([
           { text: fullCorrect, ok: true },
           { text: item.trap, ok: false },
@@ -415,7 +707,7 @@
           <div class="quiz-prompt-box">
             <span class="kb-rule-pill">🔍 Fehler-Detektiv · ${esc(item.rule)}</span>
             <div class="quiz-sub-zh" style="margin:6px 0 4px;">Welcher Satz ist grammatisch <strong>richtig</strong>?</div>
-            ${item.prompt ? `<div style="font-size:0.78rem;color:var(--muted);">Ausgangspunkt: ${esc(item.prompt)}</div>` : ""}
+            ${item.prompt ? `<div style="font-size:0.78rem;color:var(--muted);">${esc(item.prompt)}</div>` : ""}
           </div>
           <div class="quiz-options" id="kbDetOpts"></div>
           <div id="kbTrFb"></div>
@@ -458,7 +750,6 @@
       }
 
       if (varMode === "endchunk") {
-        // Variation C: Verb-Position / End-Chunk Blitz
         const lastChunk = item.chunks[item.chunks.length - 1];
         const stemFront = (item.prefix ? `${item.prefix} ` : "") + item.chunks.slice(0, -1).join(" ");
         const distractors = pickUniqueStrings([
@@ -508,7 +799,6 @@
         return;
       }
 
-      // Variation A: Connector Bubble Transformer (with per-bubble green/red diffing!)
       const targetChunks = item.chunks;
       const targetStr = targetChunks.join(" ");
       let bubblePool = shuffle(targetChunks.map((text, pos) => ({ text, pos })));
@@ -766,7 +1056,6 @@
       if (v.a) WB().preloadAudio(v.a);
       if (next && next.a) WB().preloadAudio(next.a);
 
-      // Rotate across 3 drill faces: Präteritum, Perfekt (with hat/ist trap!), or 3. Person Präsens
       const askModes = ["prt", "prf"];
       if (v.p3 && v.p3 !== v.inf) askModes.push("p3");
       const askMode = askModes[idx % askModes.length];
@@ -854,13 +1143,14 @@
      7. MODE 4: 🔗 VERBEN + PRÄPOSITIONEN (AKK / DAT BLITZ)
      ========================================================= */
   function blankPrepInSentence(ex, prep) {
-    if (!ex) return { html: "___", note: "" };
+    if (!ex) return { html: "___", note: "", hasBlank: false };
     const escPrep = prep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const plainRe = new RegExp(`(^|\\s)${escPrep}(?=\\s|[.,!?]|$)`, "i");
     if (plainRe.test(ex)) {
       return {
         html: esc(ex).replace(new RegExp(`(^|\\s)(${escPrep})(?=\\s|[.,!?]|$)`, "i"), `$1<span class="cloze-blank">___</span>`),
         note: "",
+        hasBlank: true,
       };
     }
     const contrMap = {
@@ -877,16 +1167,17 @@
       return {
         html: esc(ex).replace(cm.re, `<span class="cloze-blank">___</span> ${cm.hint}`),
         note: `${prep} + Artikel verschmolzen`,
+        hasBlank: true,
       };
     }
-    return { html: esc(ex), note: "" };
+    return { html: esc(ex), note: "", hasBlank: false };
   }
 
   function startPrepVerbsDrill() {
     WB().pausePodcastIfRunning();
     const preps = getFilteredPreps();
     if (preps.length < 4) {
-      WB().showToast("⚠️ Mindestens 4 Präpositions-Verben in grammar.json nötig!");
+      WB().showToast("⚠️ Mindestens 4 Präpositions-Verben nötig!");
       return;
     }
 
@@ -906,7 +1197,6 @@
       if (pv.a) WB().preloadAudio(pv.a);
       if (next && next.a) WB().preloadAudio(next.a);
 
-      // Alternate between Preposition Slot (70%) and Kasus Blitz Akk vs Dat (30%)
       const askKasus = idx % 3 === 2 && (pv.kasus === "Akk" || pv.kasus === "Dat");
       setModalHeader(`🔗 Verben + Präp. (${pv.lvl})`, idx, questions.length, combo);
 
@@ -957,7 +1247,7 @@
 
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
-          <span class="kb-rule-pill">${esc(pv.v)} + ___ (${esc(pv.kasus)})</span>
+          <span class="kb-rule-pill">${pv.isCsv ? "📓 Vokabelheft · " : ""}${esc(pv.v)} + ___ (${esc(pv.kasus)})</span>
           <div class="cloze-sentence" id="kbPrepSent" style="margin-top:7px;">${blankInfo.html}</div>
           <button class="audio-btn primary ico-only" id="kbPrepPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
         </div>
@@ -1013,11 +1303,19 @@
   function startPhonetikStudio() {
     WB().pausePodcastIfRunning();
     const units = getFilteredUnits();
-    const deck = [];
+    const coreDeck = [];
+    const csvDeck = [];
     for (const u of units) {
-      for (const p of u.phonetik) deck.push({ id: p.id, unitLabel: `${u.lvl} ${u.unit}`, badge: `🔊 ${p.focus}`, s: p.s, target: p.target, tip: p.tip, a: p.a });
-      for (const r of u.redemittel) deck.push({ id: r.id, unitLabel: `${u.lvl} ${u.unit}`, badge: `💬 ${r.cat}`, s: r.de, target: r.gap, tip: r.tip, a: r.a });
+      for (const p of u.phonetik) {
+        const entry = { id: p.id, unitLabel: `${u.lvl} ${u.unit}`, badge: p.isCsv ? p.focus : `🔊 ${p.focus}`, s: p.s, target: p.target, tip: p.tip, a: p.a };
+        if (p.isCsv) csvDeck.push(entry);
+        else coreDeck.push(entry);
+      }
+      for (const r of u.redemittel) {
+        coreDeck.push({ id: r.id, unitLabel: `${u.lvl} ${u.unit}`, badge: `💬 ${r.cat}`, s: r.de, target: r.gap, tip: r.tip, a: r.a });
+      }
     }
+    const deck = [...coreDeck, ...shuffle(csvDeck).slice(0, 12)];
     if (!deck.length) {
       WB().showToast("⚠️ Keine Phonetik/Redemittel in dieser Auswahl!");
       return;
@@ -1175,8 +1473,9 @@
     let tab = "verbs";
     let q = "";
 
+    const prepsList = getFilteredPreps();
     gameModalTitle.textContent = "📚 Kursbuch-Spickzettel";
-    gameModalProg.textContent = `${kbState.data.irregularVerbs.length + kbState.data.prepVerbs.length}`;
+    gameModalProg.textContent = `${kbState.data.irregularVerbs.length + prepsList.length}`;
     gameModalCombo.classList.add("hidden");
     gameModalBar.style.width = "100%";
 
@@ -1231,7 +1530,7 @@
       } else {
         const units = getFilteredUnits().filter((u) => !ql || u.unit.toLowerCase().includes(ql) || u.title.toLowerCase().includes(ql) || u.transforms.some((t) => t.rule.toLowerCase().includes(ql)) || u.clozes.some((c) => c.rule.toLowerCase().includes(ql)));
         for (const u of units) {
-          const rules = Array.from(new Set([...u.transforms.map((t) => t.rule), ...u.clozes.map((c) => c.rule)]));
+          const rules = Array.from(new Set([...u.transforms.map((t) => t.rule), ...u.clozes.map((c) => c.rule)])).slice(0, 6);
           const btn = document.createElement("button");
           btn.className = "pod-q-item";
           btn.innerHTML = `
@@ -1310,6 +1609,7 @@
     } catch (_) {
       kbState.loaded = true;
     }
+    ensureMinedUpToDate();
     renderKursbuchFilters();
     refreshKursbuchBadges();
   }
