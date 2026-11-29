@@ -1465,8 +1465,15 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 7px;
+}
+.kb-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 .kb-meta-txt { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
 .kb-rule-pill {
