@@ -463,7 +463,7 @@ body.safari-doc-scroll .bottom-nav {
 .practice-top-row { display: flex; align-items: center; gap: 7px; }
 .practice-top-row .chip-row { flex: 1; min-width: 0; }
 
-.search-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.search-row { display: flex; align-items: center; gap: 7px; margin-bottom: 0; }
 .search-wrap { position: relative; flex: 1; }
 
 .search-scope-btn {
