@@ -1,7 +1,7 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v3.3 Core App
-   Leak-Free iOS Audio + Full Filter Persistence + Pure Artikel POS
-   Separable & Strong Verbs + Overnight PWA Rollover
+   MEIN WÖRTERBUCH (A1–B1) — v4.0 Core App
+   Zero-Flicker Flex Shell + Clean 2-Resource Economy (❤️ & 🌱)
+   Leak-Free iOS Audio + Full Filter Persistence + Pure Artikel
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -30,30 +30,31 @@ const SEP_PREFIX_RE = /^(zurück|zusammen|weiter|vorbei|heraus|herein|hinauf|hin
 const STRONG_A_UMLAUT_RE = /^(fahren|fallen|fangen|graben|halten|laden|lassen|laufen|raten|schlafen|schlagen|tragen|wachsen|waschen)$/i;
 
 const ACHIEVEMENTS = [
-  { id: "first_10", ico: "🌱", title: "Erste Wurzeln", desc: "10 Wörter gekonnt", reward: "+3 🌱 Samen" },
+  { id: "first_10", ico: "🌱", title: "Erste Wurzeln", desc: "10 Wörter gekonnt", reward: "+2 ❤️ Herzen" },
   { id: "streak_3", ico: "🦔", title: "Stammgast (3 Tage)", desc: "3 Tage in Folge geübt", reward: "🦔 Garten-Igel erscheint!" },
   { id: "master_50", ico: "🐟", title: "Wortschatz-Profi", desc: "50 Wörter gekonnt", reward: "✨ Goldener Koi im Teich!" },
-  { id: "master_150", ico: "👑", title: "Wort-Meister", desc: "150 Wörter gekonnt", reward: "+10 ❤️ & +5 🐟" },
+  { id: "master_150", ico: "👑", title: "Wort-Meister", desc: "150 Wörter gekonnt", reward: "+10 ❤️ Herzen" },
   { id: "artikel_ass", ico: "⛲", title: "Artikel-Ass", desc: "10/10 perfekt bei Der/Die/Das", reward: "✨ Goldener Brunnen-Glanz!" },
-  { id: "spell_champ", ico: "✍️", title: "Rechtschreib-Ass", desc: "Buchstabier-Duell ohne Fehler", reward: "+5 ❤️ & +4 🌱" },
-  { id: "star_catcher", ico: "🌠", title: "Sternenfänger", desc: "Tippe eine Sternschnuppe bei Nacht", reward: "+5 ❤️ Herzen & +3 🐟 Futter" },
+  { id: "spell_champ", ico: "✍️", title: "Rechtschreib-Ass", desc: "Buchstabier-Duell ohne Fehler", reward: "+5 ❤️ Herzen" },
+  { id: "star_catcher", ico: "🌠", title: "Sternenfänger", desc: "Tippe eine Sternschnuppe bei Nacht", reward: "+5 ❤️ Herzen" },
   { id: "garden_lover", ico: "🦆", title: "Teich-Freund", desc: "8+ Blumen oder Deko im Garten", reward: "🦆 Entenfamilie im Teich!" },
 ];
 
+// Daily Missions: The ONLY source of 🌱 Seeds, plus +2 ❤️ each!
 const DAILY_QUEST_DEFS = [
-  { id: "play_game", label: "🎮 2 Mini-Spiele abschließen", target: 2, rewardTxt: "+2 ❤️ +2 🐟", rHearts: 2, rFood: 2, rSeeds: 0, rWater: 0 },
-  { id: "rescue_words", label: "🧠 10 Wörter üben / retten", target: 10, rewardTxt: "+3 🌱 +3 💧", rHearts: 0, rFood: 0, rSeeds: 3, rWater: 3 },
-  { id: "spell_words", label: "✍️ 1× Buchstabier-Duell spielen", target: 1, rewardTxt: "+2 ❤️ +2 🌱", rHearts: 2, rFood: 0, rSeeds: 2, rWater: 0 },
+  { id: "play_game", label: "🎮 3 Mini-Spiele bestehen (≥50%)", target: 3, rewardTxt: "+2 ❤️ +2 🌱", rHearts: 2, rSeeds: 2 },
+  { id: "rescue_words", label: "🧠 20 Wörter üben / retten", target: 20, rewardTxt: "+2 ❤️ +2 🌱", rHearts: 2, rSeeds: 2 },
+  { id: "build_games", label: "✍️ 2× Buchstabieren / Satz-Puzzle", target: 2, rewardTxt: "+2 ❤️ +2 🌱", rHearts: 2, rSeeds: 2 },
 ];
 
 const INFO_GUIDES = {
   dict: {
     title: "ⓘ Wörterbuch",
     rows: [
-      ["🔍 ▾", "Tippe die Lupe an, um nur in <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong> zu suchen. Doppelklick auf 🔍 unten öffnet direkt die Tastatur!"],
+      ["🔍 ▾", "Unten rechts über der Leiste suchen! Tippe die Lupe für <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong>. Doppelklick auf 🔍 unten öffnet direkt die Tastatur!"],
       ["Alle ▾", "Filtert gezielt nach <strong>der</strong>, <strong>die</strong> oder <strong>das</strong>. Alle Filter bleiben gespeichert!"],
       ["A1 ▾", "Antippen wählt das Niveau. Nochmal tippen öffnet die <strong>Einheit</strong>-Auswahl!"],
-      ["🔊 / 💬", "Katja liest Wort oder Satz vor. Rechts/Links-Ausrichtung einstellbar unter <strong>Stand → Feintuning</strong>."],
+      ["🔊 / 💬", "Katja liest Wort oder Satz vor. Links/Rechts-Ausrichtung einstellbar unter <strong>Stand → Feintuning</strong>."],
     ],
   },
   practice: {
@@ -67,20 +68,20 @@ const INFO_GUIDES = {
     ],
   },
   games: {
-    title: "ⓘ Spiele & Lern-Kern",
+    title: "ⓘ Spiele & Tages-Missionen",
     rows: [
-      ["🧠", "<strong>Gedächtnis-Rettung</strong> fischt genau die Wörter heraus, die laut Vergessenskurve verblassen!"],
-      ["✍️", "<strong>Buchstabier-Duell</strong> trainiert exakte Schreibweise & Umlaute (ä, ö, ü, ß)."],
-      ["🎁", "Jedes der 5 Spiele schenkt 1× täglich <strong>+1 ❤️ & +1 🐟</strong> (ab 50%) + jedes Mal 🌱 Samen & 💧 Wasser."],
-      ["🏆", "Hier findest du alle deine <strong>Tages-Missionen</strong> und <strong>Garten-Abzeichen</strong> zentral gesammelt."],
+      ["❤️", "Jedes Mini-Spiel schenkt 1× täglich <strong>+1 ❤️ Herz</strong> (ab 50%) zum Adoptieren der 10 Katzen!"],
+      ["🎯", "<strong>Tages-Missionen</strong> schenken je <strong>+2 ❤️ & +2 🌱 Samen</strong> — der exklusive Weg für neue Samen!"],
+      ["🧠", "<strong>Gedächtnis-Rettung</strong> fischt gezielt Wörter heraus, die laut Vergessenskurve verblassen!"],
+      ["🏆", "Alle deine <strong>Garten-Abzeichen</strong> findest du zentral hier unten gesammelt."],
     ],
   },
   garden: {
     title: "ⓘ Der Lebendige Wörter-Garten",
     rows: [
+      ["🎓", "<strong>Gießen & Füttern durch Lernen:</strong> Tippe auf Blumen oder Katzen und löse 1 kurze Quiz-Frage (Frage wechselbar; nach 3 Fehlversuchen klappt es trotzdem mit Ermutigung!)."],
+      ["❤️ / 🌱", "<strong>❤️ Herzen</strong> adoptieren neue Katzen (30 ❤️) · <strong>🌱 Samen</strong> aus Tages-Missionen pflanzen Blumen & Spielzeug."],
       ["⇆", "Ziehe nach <strong>links (Teich & Enten)</strong> und <strong>rechts (Katzen-Veranda)</strong>!"],
-      ["🌸", "Blühende Blumen rufen gelegentlich ihr deutsches Wort (antippen zum Hören!). Durstige 💧 Blumen brauchen eine Wiederholung."],
-      ["🍂 ❄️", "<strong>Jahreszeiten & Feiertage</strong> wechseln automatisch nach Datum — oder in der Geheimtür testen!"],
       ["⛶", "<strong>Vollbild:</strong> Tippe <strong>✕</strong> oben rechts oder ein beliebiges Icon unten zum Beenden."],
     ],
   },
@@ -88,7 +89,7 @@ const INFO_GUIDES = {
 
 function defaultGardenState() {
   return {
-    hearts: 0, food: 0, seeds: 3, water: 3, ticks: 0, dayOffset: 0,
+    hearts: 0, seeds: 3, dayOffset: 0,
     weatherMode: "auto", seasonMode: "auto", bowlFood: 0, dailyGameRewards: {}, plots: {},
     unlockedCats: [], activeCats: [], catStates: {}, friendships: {}, catDiary: {}, messes: [],
   };
@@ -130,7 +131,7 @@ const state = {
   progress: {
     stars: {}, again: {}, known: {}, srs: {}, achievements: {},
     daily: { date: "", count: 0, streak: 0, lastDoneDate: "" },
-    quests: { date: "", play_game: 0, rescue_words: 0, spell_words: 0, claimed: {} },
+    quests: { date: "", play_game: 0, rescue_words: 0, build_games: 0, claimed: {} },
     history: {},
     auditLog: [],
     searchHistory: [],
@@ -160,7 +161,7 @@ let persistentBulletin = null;
 let persistentDismissed = false;
 
 // Elements
-const mainScroll = document.getElementById("mainScroll");
+const dictScrollEl = document.querySelector("#view-dict .tab-scroll");
 const themeColorMeta = document.getElementById("themeColorMeta");
 const totalCountEl = document.getElementById("totalCount");
 const topPodcastBtn = document.getElementById("topPodcastBtn");
@@ -270,7 +271,7 @@ const closeInfoModalBtn = document.getElementById("closeInfoModalBtn");
 const confettiLayerEl = document.getElementById("confettiLayer");
 
 /* =========================================================
-   0. iOS DOUBLE-TAP GUARD + SAFARI TAB-1 DOCUMENT SCROLL
+   0. iOS DOUBLE-TAP GUARD
    ========================================================= */
 let lastTouchEndTs = 0;
 document.addEventListener("touchend", (e) => {
@@ -284,15 +285,6 @@ document.addEventListener("touchend", (e) => {
 document.addEventListener("dblclick", (e) => {
   if (!e.target.closest("input, textarea")) e.preventDefault();
 }, { passive: false });
-
-function isStandalonePwa() {
-  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-}
-
-function updateSafariDocScroll() {
-  const enable = !isStandalonePwa() && state.activeTab === "dict";
-  document.body.classList.toggle("safari-doc-scroll", enable);
-}
 
 /* =========================================================
    1. 📢 SCROLLING HEADER BULLETIN MARQUEE ENGINE
@@ -483,7 +475,7 @@ function playSfx(type) {
 }
 
 /* =========================================================
-   3. TIME, STORAGE, FORGETTING CURVE & QUESTS
+   3. TIME, STORAGE, FORGETTING CURVE & 2-RESOURCE QUESTS
    ========================================================= */
 function nowMs() {
   const offsetDays = (state.progress.garden && state.progress.garden.dayOffset) || 0;
@@ -515,7 +507,10 @@ function getEffectiveTheme() {
 function ensureTodayQuests() {
   const today = dateKeyOffset(0);
   if (!state.progress.quests || state.progress.quests.date !== today) {
-    state.progress.quests = { date: today, play_game: 0, rescue_words: 0, spell_words: 0, claimed: {} };
+    state.progress.quests = { date: today, play_game: 0, rescue_words: 0, build_games: 0, claimed: {} };
+  }
+  if (typeof state.progress.quests.build_games !== "number") {
+    state.progress.quests.build_games = state.progress.quests.spell_words || 0;
   }
   return state.progress.quests;
 }
@@ -543,7 +538,13 @@ function loadProgress() {
       if (p.garden) {
         const def = defaultGardenState();
         state.progress.garden = {
-          ...def, ...p.garden,
+          ...def,
+          hearts: typeof p.garden.hearts === "number" ? p.garden.hearts : 0,
+          seeds: typeof p.garden.seeds === "number" ? p.garden.seeds : 3,
+          dayOffset: p.garden.dayOffset || 0,
+          weatherMode: p.garden.weatherMode || "auto",
+          seasonMode: p.garden.seasonMode || "auto",
+          bowlFood: p.garden.bowlFood || 0,
           dailyGameRewards: p.garden.dailyGameRewards || {},
           plots: p.garden.plots || {},
           unlockedCats: Array.isArray(p.garden.unlockedCats) ? p.garden.unlockedCats : [],
@@ -556,7 +557,7 @@ function loadProgress() {
       }
 
       // Restore all filters across Dictionary, Practice, Games, Search Scope & Podcast
-      // (Note: dictQuery / search results are intentionally never saved — strictly one-time!)
+      // (Note: dictQuery / search results are strictly one-time!)
       if (["ALL", "WORD", "EX", "ZH"].includes(p.searchScope)) state.searchScope = p.searchScope;
 
       if (p.dictFilter) state.dictFilter = p.dictFilter;
@@ -719,7 +720,7 @@ function updateSrs(id, isKnown) {
 function updateDueBadge() {
   const dueN = state.vocab.filter((v) => isWordDue(v.id) || state.progress.again[v.id]).length;
   if (dueCountBadge) dueCountBadge.textContent = dueN > 0 ? `${dueN} fällig · Smart SRS (15)` : "Smart SRS · 15 Wörter";
-  if (fadingCountBadge) fadingCountBadge.textContent = dueN > 0 ? `${dueN} verblassen laut Vergessenskurve — Jetzt retten!` : "Vergessenskurve · Alle frisch! Weiter üben";
+  if (fadingCountBadge) fadingCountBadge.textContent = dueN > 0 ? `${dueN} verblassen laut Vergessenskurve · max. +1 ❤️` : "Vergessenskurve · Alle frisch! Weiter üben (+1 ❤️)";
 }
 
 function recordAudit(word, act) {
@@ -729,14 +730,23 @@ function recordAudit(word, act) {
   if (state.progress.auditLog.length > 150) state.progress.auditLog.length = 150;
 }
 
+function addGardenReward(seeds = 0, hearts = 0) {
+  const g = state.progress.garden;
+  g.seeds += seeds;
+  g.hearts += hearts;
+  saveProgress();
+  if (window.refreshGardenHud) window.refreshGardenHud();
+}
+
 function recordQuestProgress(key, amount = 1) {
   const q = ensureTodayQuests();
   q[key] = (q[key] || 0) + amount;
   for (const def of DAILY_QUEST_DEFS) {
     if (!q.claimed[def.id] && (q[def.id] || 0) >= def.target) {
       q.claimed[def.id] = true;
-      addGardenReward(def.rSeeds, def.rWater, def.rHearts, def.rFood);
+      addGardenReward(def.rSeeds, def.rHearts);
       playSfx("fanfare");
+      launchConfetti();
       showToast(`🎯 Mission erfüllt: ${def.label} (${def.rewardTxt})`);
     }
   }
@@ -779,10 +789,10 @@ function unlockAchievement(id) {
   const ach = ACHIEVEMENTS.find((a) => a.id === id);
   if (!ach) return false;
   state.progress.achievements[id] = true;
-  if (id === "first_10") state.progress.garden.seeds += 3;
-  if (id === "master_150") { state.progress.garden.hearts += 10; state.progress.garden.food += 5; }
-  if (id === "spell_champ") { state.progress.garden.hearts += 5; state.progress.garden.seeds += 4; }
-  if (id === "star_catcher") { state.progress.garden.hearts += 5; state.progress.garden.food += 3; }
+  if (id === "first_10") state.progress.garden.hearts += 2;
+  if (id === "master_150") state.progress.garden.hearts += 10;
+  if (id === "spell_champ") state.progress.garden.hearts += 5;
+  if (id === "star_catcher") state.progress.garden.hearts += 5;
   saveProgress();
   playSfx("fanfare"); launchConfetti();
   showToast(`🏆 Abzeichen: ${ach.title}! (${ach.reward})`);
@@ -801,13 +811,6 @@ function checkAutoAchievements() {
   if (plotCount >= 8) unlockAchievement("garden_lover");
 }
 
-function addGardenReward(seeds = 0, water = 0, hearts = 0, food = 0) {
-  const g = state.progress.garden;
-  g.seeds += seeds; g.water += water; g.hearts += hearts; g.food += food;
-  saveProgress();
-  if (window.refreshGardenHud) window.refreshGardenHud();
-}
-
 function hasClaimedDailyGame(gameKey) {
   const today = dateKeyOffset(0);
   const map = state.progress.garden.dailyGameRewards || {};
@@ -821,7 +824,7 @@ function claimDailyGameReward(gameKey) {
   if (!g.dailyGameRewards[today]) g.dailyGameRewards[today] = {};
   if (g.dailyGameRewards[today][gameKey]) return false;
   g.dailyGameRewards[today][gameKey] = true;
-  g.hearts += 1; g.food += 1;
+  g.hearts += 1;
   saveProgress();
   if (window.refreshGardenHud) window.refreshGardenHud();
   return true;
@@ -836,21 +839,11 @@ function recordDailyPractice(wordLabel = "", actionEmoji = "✅") {
   if (wordLabel) recordAudit(wordLabel, actionEmoji);
   recordQuestProgress("rescue_words", 1);
 
-  state.progress.garden.ticks = (state.progress.garden.ticks || 0) + 1;
-  if (state.progress.garden.ticks >= 5) {
-    state.progress.garden.ticks = 0;
-    state.progress.garden.seeds += 1;
-    state.progress.garden.water += 1;
-    showToast("🌱 +1 Samen & 💧 +1 Wasser für deinen Garten!");
-  }
-
   if (d.count === DAILY_GOAL && d.lastDoneDate !== today) {
     d.streak = d.lastDoneDate === dateKeyOffset(1) ? d.streak + 1 : 1;
     d.lastDoneDate = today;
-    state.progress.garden.seeds += 3;
-    state.progress.garden.water += 3;
     playSfx("fanfare"); haptic([20, 45, 25]); launchConfetti();
-    showToast(`🎉 Tagesziel geschafft! (${DAILY_GOAL}/${DAILY_GOAL}) · +3 🌱 +3 💧`);
+    showToast(`🎉 Tagesziel geschafft! (${DAILY_GOAL}/${DAILY_GOAL}) · 🔥 ${d.streak} Tage Serie!`);
   }
   checkAutoAchievements();
   saveProgress();
@@ -970,7 +963,6 @@ function parseGermanWord(item) {
 }
 
 function umlautStem(word) {
-  // Converts last stem vowel/diphthong for plural & strong verb forms (Haus -> Häus, fahr -> fähr)
   return word.replace(/(au|a|o|u)(?=[^aouäöü]*$)/i, (m) => {
     const map = { au: "äu", Au: "Äu", a: "ä", A: "Ä", o: "ö", O: "Ö", u: "ü", U: "Ü" };
     return map[m] || m;
@@ -997,7 +989,6 @@ function extractWordVariants(item) {
     p = p.replace(/\b(der|die|das|ist|hat|sich|ein|eine)\b/gi, "").trim();
     if (!p) continue;
 
-    // Handle textbook plural markers: "-nen", "-en", "¨-er", "-¨er", "¨-e", "¨"
     const umlautPl = p.match(/^[¨"-]+([a-zäöüß]*)$/i);
     if (umlautPl && baseHead.length >= 3) {
       const suf = umlautPl[1] || "";
@@ -1527,6 +1518,7 @@ function renderSearchHistoryDropdown() {
       clearSearchBtn.classList.remove("hidden");
       searchHistoryDropdown.classList.add("hidden");
       addSearchHistory(term);
+      if (dictScrollEl) dictScrollEl.scrollTop = 0;
       renderDictionary();
     });
     row.querySelector(".sh-del").addEventListener("mousedown", (e) => e.preventDefault());
@@ -2158,12 +2150,15 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     }
 
     state.activeTab = tab;
-    updateSafariDocScroll();
-    window.scrollTo(0, 0);
 
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
-    mainScroll.scrollTop = 0;
+
+    const activeView = document.getElementById(`view-${tab}`);
+    if (activeView) {
+      const scroller = activeView.querySelector(".tab-scroll") || activeView;
+      scroller.scrollTop = 0;
+    }
 
     if (window.onGardenTabActiveChange) window.onGardenTabActiveChange(tab === "garden");
 
@@ -2355,7 +2350,11 @@ document.querySelectorAll("#searchScopeRow .unit-chip").forEach((btn) => {
     document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => b.classList.toggle("active", b === btn));
     updateSearchScopeIndicator();
     saveProgress();
-    if (state.dictQuery.trim()) { state.dictVisibleCount = PAGE_SIZE; renderDictionary(); }
+    if (state.dictQuery.trim()) {
+      state.dictVisibleCount = PAGE_SIZE;
+      if (dictScrollEl) dictScrollEl.scrollTop = 0;
+      renderDictionary();
+    }
   });
 });
 
@@ -2376,6 +2375,7 @@ searchInput.addEventListener("input", () => {
   clearSearchBtn.classList.toggle("hidden", !state.dictQuery);
   if (state.dictQuery.trim()) searchHistoryDropdown.classList.add("hidden");
   else renderSearchHistoryDropdown();
+  if (dictScrollEl) dictScrollEl.scrollTop = 0;
   renderDictionary();
 });
 
@@ -2389,6 +2389,7 @@ searchInput.addEventListener("keydown", (e) => {
 clearSearchBtn.addEventListener("click", () => {
   if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
+  if (dictScrollEl) dictScrollEl.scrollTop = 0;
   renderDictionary();
   searchInput.focus();
   renderSearchHistoryDropdown();
@@ -2407,13 +2408,17 @@ document.addEventListener("pointerdown", (e) => {
 
 function openDictUnits(lvl) {
   return renderUnitStrip(dictUnitRow, lvl, state.dictUnit, (u) => {
-    state.dictUnit = u; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictUnits(lvl); renderDictionary();
+    state.dictUnit = u; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictUnits(lvl);
+    if (dictScrollEl) dictScrollEl.scrollTop = 0;
+    renderDictionary();
   });
 }
 
 function openDictPos() {
   renderPosStrip(dictPosRow, state.dictPos, (pos) => {
-    state.dictPos = pos; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictPos(); renderDictionary();
+    state.dictPos = pos; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictPos();
+    if (dictScrollEl) dictScrollEl.scrollTop = 0;
+    renderDictionary();
   });
 }
 
@@ -2448,6 +2453,7 @@ document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
       state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
     }
     saveProgress();
+    if (dictScrollEl) dictScrollEl.scrollTop = 0;
     renderDictionary();
   });
 });
@@ -2560,8 +2566,16 @@ document.getElementById("importProgressBtn").addEventListener("click", () => {
     if (parsed.history) state.progress.history = parsed.history;
     if (Array.isArray(parsed.auditLog)) state.progress.auditLog = parsed.auditLog.slice(0, 150);
     if (Array.isArray(parsed.searchHistory)) state.progress.searchHistory = parsed.searchHistory.slice(0, 30);
-    if (parsed.garden) state.progress.garden = { ...defaultGardenState(), ...parsed.garden };
+    if (parsed.garden) {
+      state.progress.garden = {
+        ...defaultGardenState(),
+        ...parsed.garden,
+        hearts: typeof parsed.garden.hearts === "number" ? parsed.garden.hearts : 0,
+        seeds: typeof parsed.garden.seeds === "number" ? parsed.garden.seeds : 3,
+      };
+    }
     lastCheckedDay = dateKeyOffset(0);
+    ensureTodayQuests();
     saveProgress(); updateDailyUI(); updateDueBadge(); renderStats(); renderDailyQuests(); renderAchievements();
     if (window.syncDailyGardenLifecycle) window.syncDailyGardenLifecycle();
     else if (window.refreshGardenHud) window.refreshGardenHud();
@@ -2590,7 +2604,7 @@ document.getElementById("resetProgressBtn").addEventListener("click", () => {
     state.progress = {
       stars: {}, again: {}, known: {}, srs: {}, achievements: {},
       daily: { date: dateKeyOffset(0), count: 0, streak: 0, lastDoneDate: "" },
-      quests: { date: dateKeyOffset(0), play_game: 0, rescue_words: 0, spell_words: 0, claimed: {} },
+      quests: { date: dateKeyOffset(0), play_game: 0, rescue_words: 0, build_games: 0, claimed: {} },
       history: {}, auditLog: [], searchHistory: [], garden: defaultGardenState(),
     };
     lastCheckedDay = dateKeyOffset(0);
@@ -2610,7 +2624,6 @@ async function init() {
   syncPracticeToggles();
   syncSavedFiltersUI();
   updateDailyUI();
-  updateSafariDocScroll();
 
   try {
     const res = await fetch("./vocab.json", { cache: "no-cache" });
