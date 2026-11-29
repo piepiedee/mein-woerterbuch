@@ -201,8 +201,11 @@ const searchInput = document.getElementById("searchInput");
 const clearSearchBtn = document.getElementById("clearSearchBtn");
 const searchHistoryDropdown = document.getElementById("searchHistoryDropdown");
 const searchHistoryList = document.getElementById("searchHistoryList");
+const expandSearchHistBtn = document.getElementById("expandSearchHistBtn");
 const clearSearchHistBtn = document.getElementById("clearSearchHistBtn");
 const searchTempBanner = document.getElementById("searchTempBanner");
+let searchHistoryExpanded = false;
+let interactingWithHistory = false;
 
 // Collapsible Filter Docks (Tabs 1, 2, 3)
 const dictFilterDock = document.getElementById("dictFilterDock");
@@ -1603,25 +1606,37 @@ function addSearchHistory(query) {
   saveProgress();
 }
 
+function hideSearchHistory() {
+  searchHistoryDropdown.classList.add("hidden");
+  searchHistoryExpanded = false;
+}
+
 function renderSearchHistoryDropdown() {
   const hist = state.progress.searchHistory || [];
   if (!hist.length || state.dictQuery.trim().length > 0) {
-    searchHistoryDropdown.classList.add("hidden");
+    hideSearchHistory();
     return;
   }
+  if (expandSearchHistBtn) {
+    const hasMore = hist.length > 2;
+    expandSearchHistBtn.classList.toggle("hidden", !hasMore);
+    expandSearchHistBtn.textContent = searchHistoryExpanded ? "Weniger ▴" : `Alle (${hist.length}) ▾`;
+  }
+  const shown = searchHistoryExpanded ? hist : hist.slice(0, 2);
   searchHistoryList.innerHTML = "";
   const frag = document.createDocumentFragment();
-  hist.forEach((term, idx) => {
+  shown.forEach((term, idx) => {
     const row = document.createElement("div");
     row.className = "sh-item";
     row.innerHTML = `<button type="button" class="sh-pick">🕒 ${escapeHtml(term)}</button><button type="button" class="sh-del" aria-label="Entfernen">✕</button>`;
     row.querySelector(".sh-pick").addEventListener("mousedown", (e) => e.preventDefault());
     row.querySelector(".sh-pick").addEventListener("click", () => {
       playSfx("tap");
+      interactingWithHistory = false;
       if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
       searchInput.value = term; state.dictQuery = term; state.dictVisibleCount = PAGE_SIZE;
       clearSearchBtn.classList.remove("hidden");
-      searchHistoryDropdown.classList.add("hidden");
+      hideSearchHistory();
       addSearchHistory(term);
       scrollActiveToTop();
       renderDictionary();
@@ -2618,25 +2633,41 @@ spotNextBtn.addEventListener("click", () => { playSfx("tap"); pickSpotlightWord(
 spotPlayWordBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAudioFile(state.spotlightItem.aw, state.spotlightItem.w, e.currentTarget); });
 spotPlayExBtn.addEventListener("click", (e) => { if (state.spotlightItem) playAudioFile(state.spotlightItem.aex, state.spotlightItem.ex, e.currentTarget); });
 
+searchHistoryDropdown.addEventListener("pointerdown", () => { interactingWithHistory = true; });
+document.addEventListener("pointerup", () => {
+  if (interactingWithHistory) setTimeout(() => { interactingWithHistory = false; }, 120);
+});
+document.addEventListener("pointercancel", () => { interactingWithHistory = false; });
+
+if (expandSearchHistBtn) {
+  expandSearchHistBtn.addEventListener("mousedown", (e) => e.preventDefault());
+  expandSearchHistBtn.addEventListener("click", () => {
+    playSfx("tap");
+    searchHistoryExpanded = !searchHistoryExpanded;
+    renderSearchHistoryDropdown();
+  });
+}
+
 searchInput.addEventListener("focus", () => {
   if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
   collapseAllFilterDocks();
   searchScopeRow.classList.add("hidden");
   searchScopeBtn.classList.remove("open");
   scrollActiveToTop();
+  searchHistoryExpanded = false;
   if (!searchInput.value.trim()) renderSearchHistoryDropdown();
 });
 
 searchInput.addEventListener("blur", () => {
   if (searchInput.value.trim().length >= 2) addSearchHistory(searchInput.value);
+  if (!interactingWithHistory) hideSearchHistory();
 });
 
 searchInput.addEventListener("input", () => {
   if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
   state.dictQuery = searchInput.value; state.dictVisibleCount = PAGE_SIZE;
   clearSearchBtn.classList.toggle("hidden", !state.dictQuery);
-  if (state.dictQuery.trim()) searchHistoryDropdown.classList.add("hidden");
-  else renderSearchHistoryDropdown();
+  hideSearchHistory();
   scrollActiveToTop();
   renderDictionary();
 });
@@ -2644,6 +2675,7 @@ searchInput.addEventListener("input", () => {
 searchInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && searchInput.value.trim()) {
     addSearchHistory(searchInput.value);
+    hideSearchHistory();
     searchInput.blur();
   }
 });
@@ -2651,17 +2683,17 @@ searchInput.addEventListener("keydown", (e) => {
 clearSearchBtn.addEventListener("click", () => {
   if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
+  hideSearchHistory();
   scrollActiveToTop();
   renderDictionary();
-  searchInput.focus();
-  renderSearchHistoryDropdown();
 });
 
+clearSearchHistBtn.addEventListener("mousedown", (e) => e.preventDefault());
 clearSearchHistBtn.addEventListener("click", () => {
   playSfx("tap");
   state.progress.searchHistory = [];
   saveProgress();
-  searchHistoryDropdown.classList.add("hidden");
+  hideSearchHistory();
 });
 
 // Tab 1 Filter Chips

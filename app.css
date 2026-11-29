@@ -672,6 +672,8 @@ html[data-hand="left"] .filter-dock { align-items: flex-start; }
   font-weight: 800;
   color: var(--muted);
 }
+.sh-head-actions { display: inline-flex; align-items: center; gap: 8px; }
+.sh-expand-btn { border: 1px solid var(--border); background: var(--bg-elev); color: var(--accent-ink); font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
 .sh-clear-all { border: none; background: transparent; color: var(--die); font-size: 0.72rem; font-weight: 800; cursor: pointer; }
 .sh-list { max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .sh-item { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
@@ -927,8 +929,8 @@ html[data-hand="right"] .wc-actions.handed-actions .status-dot {
 .load-more-btn { width: 100%; margin-top: 10px; padding: 10px; border: 2px dashed var(--border); background: var(--bg-elev); color: var(--accent); font-weight: 800; font-size: 0.88rem; border-radius: 13px; cursor: pointer; }
 
 /* ==================== TAB 2: LAUT LESEN ==================== */
-.practice-tools.icon-bar { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
-.tool-ico-btn { width: 35px; height: 32px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-soft); font-size: 0.94rem; cursor: pointer; display: grid; place-items: center; }
+.practice-tools.icon-bar { display: flex; align-items: center; gap: 6px; margin-bottom: var(--gap-sm); }
+.tool-ico-btn { width: 35px; height: 32px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-elev); font-size: 0.94rem; cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow); }
 .tool-ico-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 .tool-ico-btn.running { background: var(--die); border-color: var(--die); color: #fff; }
 .deck-counter-inline { margin-left: auto; font-size: 0.76rem; font-weight: 800; color: var(--muted); }
