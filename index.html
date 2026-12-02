@@ -113,7 +113,7 @@
                 <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
                 <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
               </div>
-              <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
+              <button class="info-dot-btn" data-info="dict" aria-label="Info">ℹ️</button>
               <button class="info-dot-btn" id="dictFilterClose" aria-label="Filter schließen">✕</button>
             </div>
           </div>
@@ -214,17 +214,19 @@
                 <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
                 <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
               </div>
-              <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
               <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✕</button>
             </div>
           </div>
           <div class="practice-dock-row">
-            <div class="practice-tools icon-bar">
-              <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
-              <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
-              <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
-              <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
-              <span class="deck-counter-inline" id="deckCounter">0/0</span>
+            <div class="kb-switch-group">
+              <div class="practice-tools icon-bar">
+                <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
+                <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
+                <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
+                <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+                <span class="deck-counter-inline" id="deckCounter">0/0</span>
+              </div>
+              <button class="info-dot-btn mini-dock-info" data-info="practice" aria-label="Info">ℹ️</button>
             </div>
             <button type="button" class="filter-fab" id="practiceFilterToggle" aria-label="Deck-Filter öffnen">
               <span class="fd-ico">🎚️</span>
@@ -439,16 +441,18 @@
               <div class="practice-top-row">
                 <div class="chip-row" id="kbLevelStrip"></div>
                 <button type="button" class="unit-chip kb-csv-toggle active" id="kbCsvToggleBtn">📓 Vokabelheft: AN</button>
-                <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
                 <button class="info-dot-btn" id="kbFilterClose" aria-label="Filter schließen">✕</button>
               </div>
             </div>
           </div>
 
           <div class="practice-dock-row">
-            <div class="kb-mode-pill" id="gamesModeSeg">
-              <button type="button" class="kb-mode-btn active" data-gmode="words">🔤 Wörter</button>
-              <button type="button" class="kb-mode-btn" data-gmode="grammatik">📘 Grammatik</button>
+            <div class="kb-switch-group">
+              <div class="kb-mode-pill" id="gamesModeSeg">
+                <button type="button" class="kb-mode-btn active" data-gmode="words">🔤 Wörter</button>
+                <button type="button" class="kb-mode-btn" data-gmode="grammatik">📘 Grammatik</button>
+              </div>
+              <button class="info-dot-btn mini-dock-info" data-info="games" aria-label="Info">ℹ️</button>
             </div>
             <button type="button" class="filter-fab" id="gameFilterToggle" aria-label="Spiel-Filter öffnen">
               <span class="fd-ico">🎚️</span>
@@ -467,7 +471,7 @@
               <span class="res-pill seed" id="seedCountPill">🌱 3</span>
               <span class="season-pill" id="gardenSeasonPill">🍂 Herbst</span>
             </div>
-            <button class="info-dot-btn" data-info="garden" aria-label="Info">ⓘ</button>
+            <button class="info-dot-btn" data-info="garden" aria-label="Info">ℹ️</button>
           </div>
 
           <div class="garden-sub-bar">
@@ -866,7 +870,7 @@
   <div class="game-modal hidden" id="infoModal">
     <div class="game-sheet info-sheet">
       <div class="gs-top">
-        <strong id="infoModalTitle">ⓘ Info</strong>
+        <strong id="infoModalTitle">ℹ️ Info</strong>
         <button class="gs-close" id="closeInfoModalBtn" aria-label="Schließen">✕</button>
       </div>
       <div class="info-list" id="infoModalBody"></div>

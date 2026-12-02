@@ -52,39 +52,46 @@ const DAILY_QUEST_DEFS = [
 
 const INFO_GUIDES = {
   dict: {
-    title: "ⓘ Wörterbuch",
+    title: "ℹ️ Wörterbuch & Leisten",
     rows: [
-      ["🔍 ▾", "Unten im Such-Tab direkt eintippen! Tippe <strong>🔍 ▾</strong> im Wörterbuch für <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong>."],
-      ["☐ / ☑", "Tippe <strong>☐</strong> in der Filterleiste für <strong>Mehrfachauswahl</strong> (z. B. <em>der + die</em>, <em>A1 + A2</em> oder <em>sein + sich</em>)!"],
-      ["⚙️", "Oben rechts öffnet <strong>Schnell-Optionen</strong> (Tempo, Tag/Nacht, Hand, Skin) und <strong>📊 Stand</strong>."],
-      ["🔊 / 💬", "Katja liest Wort oder Satz vor. Links/Rechts-Ausrichtung umschaltbar über <strong>⚙️ → 👉/👈</strong>."],
+      ["📻 / 🎛️", "<strong>Podcast-Modus:</strong> Spielt Wörter & Sätze endlos ab · <strong>🎛️</strong> öffnet Playlist, Umfang & 🔀 Mischen."],
+      ["⚙️", "<strong>Schnell-Menü:</strong> 🐇/🐢 Tempo · 🌗/☀️/🌙 Design · 👉/👈 Hand · 🌿/☕/🌸 Skin · 📊 Stand & Einstellungen."],
+      ["🔍 ▾ · 🕒", "<strong>Suchbereich:</strong> Tippe 🔍▾ für <em>Wort / Satz / Bedeutung</em> · <strong>🕒</strong> zeigt deine letzten 30 Suchen."],
+      ["✨ / 🎲", "<strong>Spotlight:</strong> Zeigt ein Zufallswort zum Entdecken · 🎲 würfelt ein neues."],
+      ["🎚️ · ☐/☑", "<strong>Filter-Dock:</strong> <em>Alle ▾</em> (der/die/das/Verb/sein/sich/+Präp.), Niveaus/Einheiten & <strong>☐/☑ Mehrfachauswahl</strong>."],
+      ["💡 · 🌐", "<strong>Lern-Hilfen:</strong> 💡 Endungs-Tipps, <em>Prät:/sein/sich/+Präp.</em> bei Verben & das <strong>文/A</strong>-Symbol für Satz-Übersetzungen."],
     ],
   },
   practice: {
-    title: "ⓘ Laut lesen & Nachsprechen",
+    title: "ℹ️ Laut lesen & Echo-Studio",
     rows: [
-      ["👈 / 👉", "Auf der ganzen Karte nach <strong>rechts</strong> wischen = ✅ Kann ich · nach <strong>links</strong> = 🔁 Noch mal."],
-      ["☐ / ☑", "Tippe <strong>🎚️</strong> → <strong>☐</strong> für Mehrfachauswahl beim Lern-Deck (z. B. <em>A2 + der/die</em>)!"],
-      ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> Erst 🔊 (Wort) oder 💬 (Satz) antippen → 🎤 aufnehmen → 🔁 vergleichen!"],
-      ["🧠 %", "<strong>Vergessenskurve:</strong> Zeigt, wie frisch das Wort im Gedächtnis ist (🌱 → 👑)."],
+      ["👈 / 👉", "<strong>Wischen & 👀:</strong> Nach rechts = ✅ Kann ich · nach links = 🔁 Noch mal · 👀 deckt die Lösung auf."],
+      ["⚡ / 🎧", "<strong>⚡ Auto-Ton</strong> spielt beim Kartenwechsel automatisch · <strong>🎧 Hör-Modus</strong> versteckt das Wort zuerst."],
+      ["🔀 / ▶️", "<strong>🔀</strong> mischt das Deck · <strong>▶️ Auto-Lautlesen</strong> spricht Wort + Satz mit Nachsprech-Pausen automatisch."],
+      ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> 🎤 aufnimmt deine Stimme · 🗣️ spielt dich · 🔁 vergleicht Original → Du."],
+      ["🌱→👑 · 🧠", "<strong>SRS & Gedächtnis:</strong> 6 Lernstufen (🌱→👑) · <strong>🧠 %</strong> zeigt die aktuelle Erinnerungskraft."],
+      ["⚡ 5-Min", "<strong>5-Min-Mix:</strong> Stellt sofort 15 fällige & wichtige Wörter zusammen · <strong>🎚️ / ☐</strong> filtert das Deck."],
     ],
   },
   games: {
-    title: "ⓘ Spiele & Grammatik",
+    title: "ℹ️ Spiele & Grammatik",
     rows: [
-      ["📘", "Schalte unten zwischen <strong>🔤 Wörter</strong> und <strong>📘 Grammatik</strong> um für Satz-Umbau, Stammformen, Verben+Präp. & Phonetik!"],
-      ["❤️", "Jedes Mini-Spiel schenkt 1× täglich <strong>+1 ❤️ Herz</strong> (ab 50%) zum Adoptieren der 10 Katzen!"],
-      ["🎯", "<strong>Tages-Missionen</strong> schenken je <strong>+2 ❤️ & +2 🌱 Samen</strong> — der exklusive Weg für neue Samen!"],
-      ["✍️", "<strong>Buchstabier-Duell</strong> prüft echte <strong>Groß-/Kleinschreibung</strong> (z. B. <em>Pampa</em> statt <em>pampa</em>)!"],
+      ["🔤 / 📘", "Schalte unten zwischen <strong>🔤 Wörter</strong> (5 Spiele + 🧠 Rettung) und <strong>📘 Grammatik</strong> (Kursbuch) um."],
+      ["🔀 / 🎯", "<strong>Satz-Umbau & Detektiv</strong> (3 Variationen) · <strong>Grammatik- & Redemittel-Blitz</strong> (Kasus, Lücken, Alltag)."],
+      ["⚡ / 🔗", "<strong>Stammformen-Sprint</strong> (Präsens/Prät./hat-ist) · <strong>Verben + Präpositionen</strong> (Akkusativ vs. Dativ)."],
+      ["🎙️ / 📖", "<strong>Phonetik Echo-Studio</strong> für Aussprache-Kontraste · <strong>📖 Kurz-Spickzettel</strong> zum schnellen Nachschlagen."],
+      ["📓", "<strong>Vokabelheft (AN/AUS):</strong> In 🎚️ mischst du automatisch erkannte Sätze aus deiner Wortliste dazu."],
+      ["🎁 ❤️ · 🎯", "<strong>Belohnungen:</strong> Bis zu +1 ❤️ pro Spiel täglich · <strong>🎯 Tages-Missionen</strong> geben <strong>🌱 Samen</strong> · 🏆 Abzeichen."],
     ],
   },
   garden: {
-    title: "ⓘ Der Lebendige Wörter-Garten",
+    title: "ℹ️ Der Lebendige Wörter-Garten",
     rows: [
-      ["🎓", "<strong>Gießen & Füttern im Garten:</strong> Tippe auf eine Pflanze oder Katze → direkt über dem Garten erscheint eine Schnell-Blase für das 1-Frage-Quiz (nach 3 Versuchen klappt es trotzdem!)."],
-      ["❤️ / 🌱", "<strong>❤️ Herzen</strong> adoptieren neue Katzen (30 ❤️) · <strong>🌱 Samen</strong> aus Tages-Missionen pflanzen Blumen & Spielzeug."],
-      ["🎵", "Tippe <strong>🎵</strong> oben rechts für ruhige Garten-Musik (pausiert automatisch, wenn Katja spricht)."],
-      ["⛶", "<strong>Vollbild:</strong> Tippe <strong>✕</strong> oben rechts oder ein beliebiges Icon unten zum Beenden."],
+      ["🎓", "<strong>Pflege durch Wissen:</strong> Tippe Katze, Blume oder Napf → schnelle Blase für 1 Frage (nach 3 Versuchen klappt es!)."],
+      ["🌅 ☀️ 🌙", "<strong>3 Mahlzeiten:</strong> Katzen brauchen Morgen-, Nachmittags- & Abend-Futter! 1 Tag ohne = welke Blume/traurig · 2 Tage = 🏠 heim."],
+      ["❤️ / 🌱", "<strong>❤️ Herzen</strong> adoptieren neue Katzen (30 ❤️) · <strong>🌱 Samen</strong> pflanzen Wort-Blumen (⏳ 2 T.) & Spielzeug (♾️)."],
+      ["🐾 / 🎵", "<strong>🐾 Katzen-Haus</strong> (inkl. 5/5 Rückhol-Challenge) · <strong>🎵</strong> Garten-Musikbox · <strong>🌤️</strong> Wetter · <strong>🧹</strong> Putzen · <strong>⛶</strong> Vollbild."],
+      ["🌠 📬 🧶", "Tippe nachts <strong>🌠 Sternschnuppen</strong>, tagsüber den <strong>📬 Postboten</strong> oder kicke das <strong>🧶 Wollknäuel</strong>!"],
     ],
   },
 };
@@ -106,7 +113,7 @@ const state = {
   spotlightItem: null,
 
   deckFilters: ["ALL"], deckUnits: ["ALL"], deckPosList: ["ALL"], deckMulti: false, deckUnitOpen: false, deckPosOpen: false,
-  deck: [], cardIdx: 0, revealed: false, blindMode: false, autoPlay: false, slowMode: false,
+  deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: false, slowMode: false,
 
   gameFilters: ["ALL"], gameUnits: ["ALL"], gamePosList: ["ALL"], gameMulti: false,
 
@@ -662,6 +669,7 @@ function loadProgress() {
       if (p.font) state.font = p.font;
       if (typeof p.sfx === "boolean") state.sfx = p.sfx;
       if (typeof p.gardenMusic === "boolean") state.gardenMusic = p.gardenMusic;
+      if (typeof p.deckLastCardId === "string") state.deckLastCardId = p.deckLastCardId;
       if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
       if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
 
@@ -716,6 +724,7 @@ function saveProgress() {
         font: state.font,
         sfx: state.sfx,
         gardenMusic: state.gardenMusic,
+        deckLastCardId: state.deckLastCardId,
         autoPlay: state.autoPlay,
         slowMode: state.slowMode,
         hand: state.hand,
@@ -1415,11 +1424,13 @@ function renderAnatomyHtml(item) {
   return tip ? `<span class="anatomy-chip">${escapeHtml(tip)}</span>` : "";
 }
 
+const TRANS_ICON_SVG = `<svg class="trans-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/></svg>`;
+
 function renderExampleWithTransHtml(item, customHtml = "") {
   const bodyHtml = customHtml || highlightInExample(item);
   if (!bodyHtml) return "";
   if (!item || !item.exz) return bodyHtml;
-  return `<span class="ex-sent-tap" data-has-trans="1">${bodyHtml}<button type="button" class="ex-trans-btn" aria-label="Übersetzung">译</button></span><div class="ex-zh-line hidden">${escapeHtml(item.exz)}</div>`;
+  return `<span class="ex-sent-tap" data-has-trans="1">${bodyHtml}<button type="button" class="ex-trans-btn" aria-label="Übersetzung">${TRANS_ICON_SVG}</button></span><div class="ex-zh-line hidden">${escapeHtml(item.exz)}</div>`;
 }
 
 function bindTransToggles(rootEl) {
@@ -1434,6 +1445,19 @@ function bindTransToggles(rootEl) {
       }
     });
   });
+}
+
+function renderMiniAudioHtml(item) {
+  if (!item) return "";
+  return `<div class="mini-audio-row"><button type="button" class="audio-btn primary ico-only mini-play-w" aria-label="Wort hören"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>${item.ex ? `<button type="button" class="audio-btn ico-only mini-play-ex" aria-label="Satz hören"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>` : ""}</div>`;
+}
+
+function bindMiniAudio(rootEl, item) {
+  if (!rootEl || !item) return;
+  const wBtn = rootEl.querySelector(".mini-play-w");
+  if (wBtn) wBtn.addEventListener("click", (e) => playAudioFile(item.aw, item.w, e.currentTarget));
+  const exBtn = rootEl.querySelector(".mini-play-ex");
+  if (exBtn) exBtn.addEventListener("click", (e) => playAudioFile(item.aex, item.ex, e.currentTarget));
 }
 
 function renderGermanWordHtml(item) {
@@ -2123,7 +2147,15 @@ function buildPracticeDeck(shouldShuffle = false) {
   stopAutoShadow(); resetEchoState();
   let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
   if (shouldShuffle) list = shuffleList(list);
-  state.deck = list; state.cardIdx = 0; state.revealed = false;
+  state.deck = list;
+  let resumeIdx = 0;
+  if (!shouldShuffle && state.deckLastCardId) {
+    const foundIdx = list.findIndex((item) => item.id === state.deckLastCardId);
+    if (foundIdx >= 0) resumeIdx = foundIdx;
+  }
+  state.cardIdx = resumeIdx;
+  if (state.deck[resumeIdx]) state.deckLastCardId = state.deck[resumeIdx].id;
+  state.revealed = false;
   updateAllFilterLabels();
   renderPracticeCard(false);
 }
@@ -2135,7 +2167,7 @@ function renderPracticeCard(triggerAutoPlay = false) {
   if (!state.deck.length) {
     deckCounterEl.textContent = "0/0"; studyCardEl.className = "study-card";
     cardLevelEl.textContent = "—";
-    cardGenderEl.textContent = "—"; cardGenderEl.className = "gender-tag";
+    cardGenderEl.textContent = ""; cardGenderEl.className = "gender-tag hidden";
     cardSrsDotEl.textContent = "🌱"; cardMemoryPillEl.classList.add("hidden");
     cardWordEl.innerHTML = `<span class="headword">Leer 🌱</span>`;
     cardAnatomyEl.innerHTML = ""; cardWordEl.classList.remove("hidden");
@@ -2156,9 +2188,11 @@ function renderPracticeCard(triggerAutoPlay = false) {
   studyCardEl.className = `study-card g-${item.g}`;
   cardLevelEl.textContent = `${item.lvl}${item.u ? ` · ${formatUnitLabel(item.u)}` : ""}`;
 
-  const genderLabels = { der: "der", die: "die", das: "das", other: getVerbMeta(item).isVerb ? "Verb" : "Wort" };
-  cardGenderEl.textContent = genderLabels[item.g] || "Wort";
-  cardGenderEl.className = `gender-tag ${item.g}`;
+  const isVerb = getVerbMeta(item).isVerb;
+  const genderLabels = { der: "der", die: "die", das: "das", other: isVerb ? "Verb" : "" };
+  const gLbl = genderLabels[item.g] || "";
+  cardGenderEl.textContent = gLbl;
+  cardGenderEl.className = `gender-tag ${item.g}${gLbl ? "" : " hidden"}`;
   cardSrsDotEl.textContent = SRS_ICONS[getSrsStage(item.id)];
 
   const ret = getMemoryRetention(item.id);
@@ -2194,6 +2228,10 @@ function stepCard(delta) {
   if (!state.deck.length) return;
   stopAutoShadow(); resetEchoState();
   state.cardIdx = (state.cardIdx + delta + state.deck.length) % state.deck.length;
+  if (state.deck[state.cardIdx]) {
+    state.deckLastCardId = state.deck[state.cardIdx].id;
+    saveProgress();
+  }
   state.revealed = false;
   renderPracticeCard(true);
 }
@@ -2309,6 +2347,10 @@ async function startAutoShadow() {
       if (myRun !== state.shadowRunId) break;
     } else { await wait(1600); if (myRun !== state.shadowRunId) break; }
     state.cardIdx = (state.cardIdx + 1) % state.deck.length;
+    if (state.deck[state.cardIdx]) {
+      state.deckLastCardId = state.deck[state.cardIdx].id;
+      saveProgress();
+    }
   }
 }
 
@@ -2454,6 +2496,8 @@ window.WB = {
   matchesMultiScope,
   attachMultiToggleBtn,
   applyRowChipClasses,
+  renderMiniAudioHtml,
+  bindMiniAudio,
 };
 
 /* =========================================================
