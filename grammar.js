@@ -136,6 +136,21 @@
     if (WB() && WB().bindTransToggles) WB().bindTransToggles(rootEl);
   }
 
+  function renderKbAudioRow(isDialog = false, icon = "💬") {
+    if (isDialog) {
+      return `<div class="mini-audio-row"><button type="button" class="audio-btn ico-only kb-fb-play-q" aria-label="Frage hören"><span class="wave-bars"><i></i><i></i><i></i></span><span>🗣️</span></button><button type="button" class="audio-btn primary ico-only kb-fb-play-a" aria-label="Antwort hören"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button></div>`;
+    }
+    return `<div class="mini-audio-row"><button type="button" class="audio-btn primary ico-only kb-fb-play-a" aria-label="Anhören"><span class="wave-bars"><i></i><i></i><i></i></span><span>${icon}</span></button></div>`;
+  }
+
+  function bindKbAudioRow(rootEl, aPath, aTxt, qPath = "", qTxt = "") {
+    if (!rootEl) return;
+    const qBtn = rootEl.querySelector(".kb-fb-play-q");
+    if (qBtn) qBtn.addEventListener("click", (e) => WB().playAudioFile(qPath, qTxt, e.currentTarget));
+    const aBtn = rootEl.querySelector(".kb-fb-play-a");
+    if (aBtn) aBtn.addEventListener("click", (e) => WB().playAudioFile(aPath, aTxt, e.currentTarget));
+  }
+
   /* =========================================================
      0. ZERO-API DETERMINISTIC VOKABELHEFT SENTENCE MINER
      ========================================================= */
@@ -439,6 +454,7 @@
         transforms: [...u.transforms],
         clozes: [...u.clozes],
         phonetik: [...u.phonetik],
+        dialogs: [...(u.dialogs || [])],
       });
     }
 
@@ -454,6 +470,7 @@
             transforms: [...mu.transforms],
             clozes: [...mu.clozes],
             phonetik: [...mu.phonetik],
+            dialogs: [],
           });
         } else {
           const target = merged.get(uid);
@@ -635,7 +652,7 @@
     let csvCount = 0;
 
     for (const u of units) {
-      const all = [...u.transforms, ...u.clozes, ...u.redemittel, ...u.phonetik];
+      const all = [...u.transforms, ...u.clozes, ...u.redemittel, ...u.phonetik, ...(u.dialogs || [])];
       totalItems += all.length;
       for (const item of all) {
         if (item.isCsv) csvCount++;
@@ -743,8 +760,54 @@
   }
 
   /* =========================================================
-     4. MODE 1: 🔀 SATZ-UMBAU & FEHLER-DETEKTIV (3 VARIATIONS!)
+     4. MODE 1: 🔀 SATZ-UMBAU & FEHLER-DETEKTIV (4 VARIATIONS!)
      ========================================================= */
+  function buildTapMistakeChallenge(fullCorrect, trap) {
+    if (!fullCorrect || !trap) return null;
+    const norm = (w) => w.toLowerCase().replace(/[.,!?;:„"()]/g, "");
+    const trapWords = trap.trim().split(/\s+/).filter(Boolean);
+    const corrWords = fullCorrect.trim().split(/\s+/).filter(Boolean);
+    if (trapWords.length < 4 || Math.abs(trapWords.length - corrWords.length) > 1) return null;
+
+    const trapNorm = trapWords.map(norm);
+    const corrNorm = corrWords.map(norm);
+    const sameBag = trapNorm.length === corrNorm.length && [...trapNorm].sort().join("|") === [...corrNorm].sort().join("|");
+
+    if (sameBag) {
+      let firstDiff = -1;
+      for (let i = 0; i < trapNorm.length; i++) {
+        if (trapNorm[i] !== corrNorm[i]) { firstDiff = i; break; }
+      }
+      if (firstDiff < 0) return null;
+      // Adjacent swap (e.g. "er malte" vs "malte er") -> accept either word
+      if (firstDiff + 1 < trapNorm.length && trapNorm[firstDiff] === corrNorm[firstDiff + 1] && trapNorm[firstDiff + 1] === corrNorm[firstDiff]) {
+        return { words: trapWords, wrongIndices: [firstDiff, firstDiff + 1] };
+      }
+      // Single moved word (e.g. verb moved forward in trap)
+      const withoutMoved = [...trapNorm.slice(0, firstDiff), ...trapNorm.slice(firstDiff + 1)];
+      const corrMinusWord = [...corrNorm];
+      const posInCorr = corrMinusWord.lastIndexOf(trapNorm[firstDiff]);
+      if (posInCorr >= 0) {
+        corrMinusWord.splice(posInCorr, 1);
+        if (withoutMoved.join("|") === corrMinusWord.join("|")) {
+          return { words: trapWords, wrongIndices: [firstDiff] };
+        }
+      }
+      return null;
+    }
+
+    if (trapNorm.length === corrNorm.length) {
+      const diffs = [];
+      for (let i = 0; i < trapNorm.length; i++) {
+        if (trapNorm[i] !== corrNorm[i]) diffs.push(i);
+      }
+      if (diffs.length >= 1 && diffs.length <= 2) {
+        return { words: trapWords, wrongIndices: diffs };
+      }
+    }
+    return null;
+  }
+
   function startTransformSuperDrill() {
     WB().pausePodcastIfRunning();
     const units = getFilteredUnits();
@@ -773,12 +836,69 @@
       if (next && next.a) WB().preloadAudio(next.a);
 
       const fullCorrect = item.prefix ? `${item.prefix} ${item.chunks.join(" ")}` : item.chunks.join(" ");
+      const tapChallenge = item.trap ? buildTapMistakeChallenge(fullCorrect, item.trap) : null;
       const modes = ["bubbles"];
-      if (item.trap) modes.push("detektiv");
+      if (tapChallenge) modes.push("tap_mistake", "tap_mistake");
+      else if (item.trap) modes.push("detektiv");
       if (item.chunks.length >= 2) modes.push("endchunk");
       const varMode = modes[Math.floor(Math.random() * modes.length)];
 
       setModalHeader(`🔀 Satz-Umbau (${item.unitLabel})`, idx, questions.length, combo);
+
+      if (varMode === "tap_mistake" && tapChallenge) {
+        gameModalBody.innerHTML = `
+          <div class="quiz-prompt-box">
+            <span class="kb-rule-pill">👆 Finde den Fehler · ${esc(item.rule)}</span>
+            <div class="quiz-sub-zh" style="margin:6px 0 4px;">Tippe das <strong>falsche oder verschobene Wort</strong> an:</div>
+            ${item.prompt ? `<div style="font-size:0.78rem;color:var(--muted);">${esc(item.prompt)}</div>` : ""}
+            <div class="tap-mistake-tray" id="kbTapTray"></div>
+          </div>
+          <div id="kbTrFb"></div>
+        `;
+        const trayEl = gameModalBody.querySelector("#kbTapTray");
+        let answered = false;
+
+        tapChallenge.words.forEach((word, wIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tap-word-chip";
+          btn.textContent = word;
+          btn.addEventListener("click", () => {
+            if (answered) return;
+            answered = true;
+            const isRight = tapChallenge.wrongIndices.includes(wIdx);
+            if (isRight) {
+              score++; combo++;
+              btn.classList.add("ok");
+              WB().playSfx("correct"); WB().haptic(15);
+            } else {
+              combo = 0;
+              btn.classList.add("bad");
+              WB().playSfx("wrong");
+              trayEl.querySelectorAll(".tap-word-chip").forEach((b, bi) => {
+                if (tapChallenge.wrongIndices.includes(bi)) b.classList.add("miss");
+              });
+            }
+            markGrammarMastered(item.id, isRight, item.rule, "👆");
+            WB().playAudioFile(item.a, fullCorrect);
+            const fbEl = gameModalBody.querySelector("#kbTrFb");
+            fbEl.innerHTML = `
+              <div class="quiz-feedback">
+                <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Fehler geschnappt!" : "❌ Gelb gestrichelt = hier lag der Fehler!"}</div>
+                <div style="font-size:0.9rem;font-weight:800;margin-bottom:4px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
+                ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
+                ${renderKbAudioRow(false)}
+              </div>
+              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            `;
+            bindSentTrans(fbEl);
+            bindKbAudioRow(fbEl, item.a, fullCorrect);
+            fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
+          });
+          trayEl.appendChild(btn);
+        });
+        return;
+      }
 
       if (varMode === "detektiv") {
         const opts = shuffle([
@@ -821,10 +941,12 @@
                 <div style="font-weight:900;color:${opt.ok ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${opt.ok ? "✅ Adlerauge!" : "❌ Falle erkannt!"}</div>
                 <div style="font-size:0.9rem;font-weight:800;margin-bottom:4px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
+                ${renderKbAudioRow(false)}
               </div>
               <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
             bindSentTrans(fbEl);
+            bindKbAudioRow(fbEl, item.a, fullCorrect);
             fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
           optsEl.appendChild(btn);
@@ -872,10 +994,12 @@
               <div class="quiz-feedback">
                 <div style="font-weight:800;margin-bottom:4px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
+                ${renderKbAudioRow(false)}
               </div>
               <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
             bindSentTrans(fbEl);
+            bindKbAudioRow(fbEl, item.a, fullCorrect);
             fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
           optsEl.appendChild(btn);
@@ -970,10 +1094,12 @@
               <div style="font-weight:900;color:var(--das);margin-bottom:4px;">✅ Perfekt gebaut!</div>
               <div style="font-size:0.94rem;font-weight:800;margin-bottom:5px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
               ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
+              ${renderKbAudioRow(false)}
             </div>
             <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
           `;
           bindSentTrans(fbEl);
+          bindKbAudioRow(fbEl, item.a, fullCorrect);
           fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
         } else {
           hadMistake = true; combo = 0; WB().playSfx("wrong"); WB().haptic([20, 30, 20]);
@@ -1039,6 +1165,22 @@
           fullText: r.de,
         });
       }
+      for (const d of u.dialogs || []) {
+        pool.push({
+          id: d.id,
+          unitLabel: `${u.lvl} ${u.unit}`,
+          rule: `💬 Dialog · ${d.cat}`,
+          isDialog: true,
+          q: d.q,
+          ans: d.ans,
+          opts: d.opts && d.opts.length >= 2 ? d.opts : [d.ans],
+          tip: d.tip,
+          aq: d.aq || "",
+          a: d.a || "",
+          exz: d.exz || "",
+          fullText: d.ans,
+        });
+      }
     }
 
     if (pool.length < 2) {
@@ -1061,14 +1203,16 @@
       if (q.a) WB().preloadAudio(q.a);
       if (next && next.a) WB().preloadAudio(next.a);
 
-      setModalHeader(`🎯 Grammatik (${q.unitLabel})`, idx, questions.length, combo);
-      const sentHtml = esc(q.s).replace(/_{2,}/g, `<span class="cloze-blank">_____</span>`);
+      setModalHeader(q.isDialog ? `💬 Dialog (${q.unitLabel})` : `🎯 Grammatik (${q.unitLabel})`, idx, questions.length, combo);
+      const sentHtml = q.isDialog
+        ? `<div class="kb-dialog-bubble">🗣️ „${esc(q.q)}“</div>`
+        : `<div class="cloze-sentence" id="kbClozeSent" style="margin-top:7px;">${esc(q.s).replace(/_{2,}/g, `<span class="cloze-blank">_____</span>`)}</div>`;
       const options = shuffle(q.opts);
 
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
           <span class="kb-rule-pill">${esc(q.rule)}</span>
-          <div class="cloze-sentence" id="kbClozeSent" style="margin-top:7px;">${sentHtml}</div>
+          ${sentHtml}
           <button class="audio-btn primary ico-only" id="kbClozePlayBtn" aria-label="Anhören"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
         </div>
         <div class="quiz-options" id="kbClozeOpts"></div>
@@ -1076,7 +1220,13 @@
       `;
 
       const playBtn = gameModalBody.querySelector("#kbClozePlayBtn");
-      playBtn.addEventListener("click", () => WB().playAudioFile(q.a, q.fullText, playBtn));
+      if (q.isDialog) {
+        if (q.aq) WB().preloadAudio(q.aq);
+        playBtn.addEventListener("click", () => WB().playAudioFile(q.aq, q.q, playBtn));
+        WB().playAudioFile(q.aq, q.q, playBtn);
+      } else {
+        playBtn.addEventListener("click", () => WB().playAudioFile(q.a, q.fullText, playBtn));
+      }
 
       const optsEl = gameModalBody.querySelector("#kbClozeOpts");
       let answered = false;
@@ -1100,16 +1250,19 @@
             sentEl.innerHTML = renderSentWithOptionalTrans(q.fullText, q.exz, filledHtml);
             bindSentTrans(sentEl);
           }
-          WB().playAudioFile(q.a, q.fullText, playBtn);
-
           const fbEl = gameModalBody.querySelector("#kbClozeFb");
           fbEl.innerHTML = `
             <div class="quiz-feedback">
               <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Richtig!" : `❌ Lösung: ${esc(q.ans)}`}</div>
+              ${q.isDialog && q.exz ? `<div style="font-size:0.86rem;margin-bottom:4px;">${renderSentWithOptionalTrans(`${q.q} — ${q.ans}`, q.exz)}</div>` : ""}
               ${q.tip ? `<div class="anatomy-chip">💡 ${esc(q.tip)}</div>` : ""}
+              ${renderKbAudioRow(Boolean(q.isDialog))}
             </div>
             <button class="next-q-btn" id="kbNextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
           `;
+          bindSentTrans(fbEl);
+          bindKbAudioRow(fbEl, q.a, q.fullText, q.aq || "", q.q || "");
+          WB().playAudioFile(q.a, q.fullText, fbEl.querySelector(".kb-fb-play-a"));
           fbEl.querySelector("#kbNextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
@@ -1232,9 +1385,11 @@
               <div class="quiz-feedback">
                 <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Genau!" : `❌ Richtig: ${esc(v.prf)}`}</div>
                 <div style="font-size:0.88rem;font-weight:800;">${esc(v.inf)}${v.p3 ? ` (${esc(v.p3)})` : ""} · ${esc(v.prt)} · ${esc(v.prf)}</div>
+                ${renderKbAudioRow(false, "🔊")}
               </div>
               <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
+            bindKbAudioRow(fbEl, v.a, `${v.inf}, ${v.prt}, ${v.prf}`);
             fbEl.querySelector("#kbNextVBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
         });
@@ -1412,9 +1567,11 @@
               <div class="quiz-feedback">
                 <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Genau!" : `❌ Richtig: ${pv.kasus === "Akk" ? "Akkusativ" : "Dativ"}`}</div>
                 <div style="font-size:0.88rem;font-weight:800;">${esc(pv.v)} + ${esc(pv.p)} (${esc(pv.kasus)})</div>
+                ${renderKbAudioRow(false)}
               </div>
               <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
+            bindKbAudioRow(fbEl, pv.a, pv.ex || `${pv.v} ${pv.p}`);
             fbEl.querySelector("#kbNextPrepBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
         });
@@ -1467,9 +1624,11 @@
             <div class="quiz-feedback">
               <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Richtig!" : `❌ Lösung: ${esc(pv.v)} + ${esc(pv.p)}`}</div>
               ${blankInfo.note ? `<div class="anatomy-chip">💡 ${esc(blankInfo.note)}</div>` : ""}
+              ${renderKbAudioRow(false)}
             </div>
             <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
           `;
+          bindKbAudioRow(fbEl, pv.a, pv.ex || `${pv.v} ${pv.p}`);
           fbEl.querySelector("#kbNextPrepBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);

@@ -222,6 +222,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                     "transforms": [],
                     "clozes": [],
                     "phonetik": [],
+                    "dialogs": [],
                 }
                 units_order.append(uid)
             elif title and units_map[uid]["title"] == unit:
@@ -307,6 +308,28 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 if exz:
                     rec["exz"] = exz
                 u_obj["phonetik"].append(rec)
+
+            elif kind == "dialog":
+                idx = len(u_obj["dialogs"]) + 1
+                opt_raw, tip = split_double_pipe(extra)
+                opts = [o.strip() for o in opt_raw.split("|") if o.strip()]
+                if answer and answer not in opts:
+                    opts = [answer] + opts
+                aq_path = register_audio(audio_jobs, prompt)
+                a_path = register_audio(audio_jobs, answer)
+                rec = {
+                    "id": f"d_{uid.lower()}_{idx:02d}",
+                    "cat": rule,
+                    "q": prompt,
+                    "ans": answer,
+                    "opts": opts,
+                    "tip": tip,
+                    "aq": aq_path,
+                    "a": a_path,
+                }
+                if exz:
+                    rec["exz"] = exz
+                u_obj["dialogs"].append(rec)
 
         print(f"📘 Grammatik-Datei {gpath.name}: {row_count} Einträge geladen")
 

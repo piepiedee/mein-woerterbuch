@@ -1,45 +1,45 @@
-lvl;v;p;kasus;ex
-A2;abhalten;von;Dat;Ich will euch nicht von der Arbeit abhalten.
-A2;achten;auf;Akk;Man muss auf die Radfahrer achten.
-A2;sich anmelden;für;Akk;Hast du dich schon für den Sprachkurs angemeldet?
-A2;sich ärgern;über;Akk;Meine Kollegin ärgert sich oft über meinen Chef.
-A2;berichten;über;Akk;Die Jungen berichten über ihre Ferien.
-A2;sich beschweren;über;Akk;Der Junge beschwert sich über seine Lehrerin.
-A2;bestehen;aus;Dat;Das Gericht besteht aus Nudeln und Spinat.
-A2;sich bewerben;um;Akk;Er bewirbt sich um eine Stelle als Krankenpfleger.
-A2;bitten;um;Akk;Sie bitten ihn um Hilfe.
-A2;denken;an;Akk;Ich denke oft an meine Schulzeit.
-A2;diskutieren;über;Akk;Wir diskutieren viel über Ernährung.
-A2;sich erinnern;an;Akk;Sie erinnert sich oft an die Schulzeit.
-A2;sich freuen;über;Akk;Ich freue mich über das Geschenk.
-A2;sich freuen;auf;Akk;Die Kinder freuen sich auf die Ferien.
-A2;hoffen;auf;Akk;Ich hoffe auf gutes Wetter für das Wochenende.
-A2;sich interessieren;für;Akk;Interessierst du dich für Literatur?
-A2;sich konzentrieren;auf;Akk;Meine Tochter konzentriert sich auf ihr Abitur.
-A2;sich kümmern;um;Akk;Mein Mann kümmert sich um den Haushalt.
-A2;nachdenken;über;Akk;Ich denke über einen neuen Laptop nach.
-A2;reagieren;auf;Akk;Wie hat er auf deine Frage reagiert?
-A2;sorgen;für;Akk;Meine Schwester muss für ihren Sohn sorgen.
-A2;sich streiten;über;Akk;Meine Eltern streiten sich immer über die gleichen Themen.
-A2;sich unterhalten;über;Akk;Ich möchte mich mit dir über deine Zukunft unterhalten.
-A2;sich verlieben;in;Akk;Ich habe mich in dich verliebt.
-A2;sich wundern;über;Akk;Er wundert sich über seine Kinder.
-A2;ausbrechen;aus;Dat;Ich kann immer aus dem Alltag ausbrechen.
-A2;sich auskennen;mit;Dat;Kennst du dich mit Technik aus?
-A2;basieren;auf;Dat;Die Daten basieren auf Studien.
-A2;sich beschäftigen;mit;Dat;In meiner Freizeit beschäftige ich mich mit Kunst.
-A2;sich beschweren;bei;Dat;Du musst dich bei deiner Chefin beschweren.
-A2;chatten;mit;Dat;Meine Tochter chattet viel mit ihren Freundinnen.
-A2;einverstanden sein;mit;Dat;Ich bin mit dem Ergebnis einverstanden.
-A2;sich erholen;von;Dat;Ich erhole mich vom stressigen Alltag.
-A2;fertig sein;mit;Dat;Bist du schon fertig mit den Hausaufgaben?
-A2;sich melden;bei;Dat;Melden Sie sich bitte bei Herrn Klein!
-A2;teilnehmen;an;Dat;Wir nehmen an der Feier teil.
-A2;träumen;von;Dat;Sie träumt von einem Haus in Spanien.
-A2;sich unterhalten;mit;Dat;Ich unterhalte mich gerne mit ihm.
-A2;verabredet sein;mit;Dat;Morgen bin ich mit Hannes verabredet.
-A2;sich verabschieden;von;Dat;Übermorgen müssen wir uns von Frau Müller verabschieden.
-A2;sich verstehen;mit;Dat;Ich verstehe mich gut mit meiner Chefin.
-A2;sich vertragen;mit;Dat;Er hat sich mit seiner Freundin vertragen.
-A2;vorbeifahren;an;Dat;Du musst an dem großen Haus vorbeifahren.
-A2;zusammenarbeiten;mit;Dat;Ich arbeite gerne mit meinen Kolleginnen zusammen.
+lvl;v;p;kasus;ex;exz
+A2;abhalten;von;Dat;Ich will euch nicht von der Arbeit abhalten.;I don't want to keep you from your work.
+A2;achten;auf;Akk;Man muss auf die Radfahrer achten.;You have to watch out for the cyclists.
+A2;sich anmelden;für;Akk;Hast du dich schon für den Sprachkurs angemeldet?;Have you already registered for the language course?
+A2;sich ärgern;über;Akk;Meine Kollegin ärgert sich oft über meinen Chef.;My colleague is often annoyed about my boss.
+A2;berichten;über;Akk;Die Jungen berichten über ihre Ferien.;The boys are reporting on their holidays.
+A2;sich beschweren;über;Akk;Der Junge beschwert sich über seine Lehrerin.;The boy is complaining about his teacher.
+A2;bestehen;aus;Dat;Das Gericht besteht aus Nudeln und Spinat.;The dish consists of pasta and spinach.
+A2;sich bewerben;um;Akk;Er bewirbt sich um eine Stelle als Krankenpfleger.;He is applying for a position as a nurse.
+A2;bitten;um;Akk;Sie bitten ihn um Hilfe.;They are asking him for help.
+A2;denken;an;Akk;Ich denke oft an meine Schulzeit.;I often think about my school days.
+A2;diskutieren;über;Akk;Wir diskutieren viel über Ernährung.;We discuss nutrition a lot.
+A2;sich erinnern;an;Akk;Sie erinnert sich oft an die Schulzeit.;She often remembers her school days.
+A2;sich freuen;über;Akk;Ich freue mich über das Geschenk.;I am happy about the gift.
+A2;sich freuen;auf;Akk;Die Kinder freuen sich auf die Ferien.;The children are looking forward to the holidays.
+A2;hoffen;auf;Akk;Ich hoffe auf gutes Wetter für das Wochenende.;I'm hoping for good weather for the weekend.
+A2;sich interessieren;für;Akk;Interessierst du dich für Literatur?;Are you interested in literature?
+A2;sich konzentrieren;auf;Akk;Meine Tochter konzentriert sich auf ihr Abitur.;My daughter is concentrating on her high school exams.
+A2;sich kümmern;um;Akk;Mein Mann kümmert sich um den Haushalt.;My husband takes care of the household.
+A2;nachdenken;über;Akk;Ich denke über einen neuen Laptop nach.;I am thinking about getting a new laptop.
+A2;reagieren;auf;Akk;Wie hat er auf deine Frage reagiert?;How did he react to your question?
+A2;sorgen;für;Akk;Meine Schwester muss für ihren Sohn sorgen.;My sister has to provide for her son.
+A2;sich streiten;über;Akk;Meine Eltern streiten sich immer über die gleichen Themen.;My parents always argue about the same topics.
+A2;sich unterhalten;über;Akk;Ich möchte mich mit dir über deine Zukunft unterhalten.;I would like to talk with you about your future.
+A2;sich verlieben;in;Akk;Ich habe mich in dich verliebt.;I fell in love with you.
+A2;sich wundern;über;Akk;Er wundert sich über seine Kinder.;He is surprised by his children.
+A2;ausbrechen;aus;Dat;Ich kann immer aus dem Alltag ausbrechen.;I can always break out of everyday routine.
+A2;sich auskennen;mit;Dat;Kennst du dich mit Technik aus?;Do you know your way around technology?
+A2;basieren;auf;Dat;Die Daten basieren auf Studien.;The data is based on studies.
+A2;sich beschäftigen;mit;Dat;In meiner Freizeit beschäftige ich mich mit Kunst.;In my free time I occupy myself with art.
+A2;sich beschweren;bei;Dat;Du musst dich bei deiner Chefin beschweren.;You have to complain to your boss.
+A2;chatten;mit;Dat;Meine Tochter chattet viel mit ihren Freundinnen.;My daughter chats a lot with her friends.
+A2;einverstanden sein;mit;Dat;Ich bin mit dem Ergebnis einverstanden.;I agree with the result.
+A2;sich erholen;von;Dat;Ich erhole mich vom stressigen Alltag.;I'm recovering from the stressful daily routine.
+A2;fertig sein;mit;Dat;Bist du schon fertig mit den Hausaufgaben?;Are you already finished with your homework?
+A2;sich melden;bei;Dat;Melden Sie sich bitte bei Herrn Klein!;Please check in with Mr. Klein!
+A2;teilnehmen;an;Dat;Wir nehmen an der Feier teil.;We are taking part in the celebration.
+A2;träumen;von;Dat;Sie träumt von einem Haus in Spanien.;She dreams of a house in Spain.
+A2;sich unterhalten;mit;Dat;Ich unterhalte mich gerne mit ihm.;I enjoy talking with him.
+A2;verabredet sein;mit;Dat;Morgen bin ich mit Hannes verabredet.;Tomorrow I have plans to meet Hannes.
+A2;sich verabschieden;von;Dat;Übermorgen müssen wir uns von Frau Müller verabschieden.;The day after tomorrow we have to say goodbye to Ms. Müller.
+A2;sich verstehen;mit;Dat;Ich verstehe mich gut mit meiner Chefin.;I get along well with my boss.
+A2;sich vertragen;mit;Dat;Er hat sich mit seiner Freundin vertragen.;He made up with his girlfriend.
+A2;vorbeifahren;an;Dat;Du musst an dem großen Haus vorbeifahren.;You have to drive past the big house.
+A2;zusammenarbeiten;mit;Dat;Ich arbeite gerne mit meinen Kolleginnen zusammen.;I like working together with my colleagues.

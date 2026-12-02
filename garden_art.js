@@ -368,12 +368,14 @@
     ctx.fillStyle = "rgba(25, 45, 20, 0.22)";
     ctx.fillRect(cx - 11, by - 2, 22, 4);
 
-    if (plot.isPlant && plot.stage < 2) {
-      R(ctx, cx - 7, by - 3, 14, 4, "#7a4d28");
-      R(ctx, cx - 5, by - 5, 10, 3, "#966338");
-      R(ctx, cx - 1, by - 11, 2, 7, "#3c8c30");
-      R(ctx, cx - 6 + sway, by - 13, 5, 3, "#78d656");
-      R(ctx, cx + 1 + sway, by - 14, 5, 3, "#94eb6e");
+    if (plot.isPlant && plot.wilted) {
+      R(ctx, cx - 2, by - 9, 4, 9, "#7d7440");
+      R(ctx, cx - 6, by - 6, 4, 2, "#8f8349");
+      R(ctx, cx + 2, by - 11, 5, 4, "#a86b58");
+      R(ctx, cx + 4, by - 8, 4, 3, "#8a5242");
+      const bob = Math.round(Math.sin(time * 5 + col) * 1);
+      R(ctx, cx - 2, by - 21 + bob, 4, 6, "#ff5c6a");
+      R(ctx, cx - 2, by - 14 + bob, 4, 2, "#ff5c6a");
       return;
     }
 
