@@ -1439,11 +1439,14 @@
 
       let promptHtml = "";
       let answerHtml = "";
-      if (chosenMode === "gender") {
+      if (qType === "gender") {
         const { head } = window.WB.parseGermanWord(item);
         const lenCls = head.length >= 20 ? "xlong-w" : head.length >= 14 ? "long-w" : "";
-        gameModalBody.innerHTML = `
-          <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
+        promptHtml = `
+          <div class="quiz-prompt-box">
+            <div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div>
+            <div class="quiz-sub-zh" style="margin-bottom:8px;">${window.WB.escapeHtml(item.zh)}</div>
+          </div>
         `;
         answerHtml = `<div class="gender-btn-row"><button class="g-sort-btn der" data-ans="der">der</button><button class="g-sort-btn die" data-ans="die">die</button><button class="g-sort-btn das" data-ans="das">das</button></div>`;
       } else if (qType === "cloze") {
@@ -2037,8 +2040,9 @@
 
       if (chosenMode === "gender") {
         const { head } = window.WB.parseGermanWord(item);
+        const lenCls = head.length >= 20 ? "xlong-w" : head.length >= 14 ? "long-w" : "";
         gameModalBody.innerHTML = `
-          <div class="quiz-prompt-box"><div class="gender-noun-big">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
+          <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
           <div class="gender-btn-row"><button class="g-sort-btn der" data-g="der">der</button><button class="g-sort-btn die" data-g="die">die</button><button class="g-sort-btn das" data-g="das">das</button></div>
           <div id="ulFb"></div>
         `;

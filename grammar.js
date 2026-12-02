@@ -565,7 +565,7 @@
     }
     if (kbCsvToggleBtn) {
       kbCsvToggleBtn.classList.toggle("active", kbState.includeCsv);
-      kbCsvToggleBtn.textContent = kbState.includeCsv ? "📓 Vokabelheft: AN" : "📓 Vokabelheft: AUS";
+      kbCsvToggleBtn.textContent = "📓";
     }
   }
 
