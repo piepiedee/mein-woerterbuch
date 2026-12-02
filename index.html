@@ -70,8 +70,7 @@
             <div class="spot-top">
               <div class="spot-badges">
                 <span class="spot-kicker">✨</span>
-                <span class="lvl-pill" id="spotLevel">B1</span>
-                <span class="unit-pill hidden" id="spotUnit"></span>
+                <span class="lvl-unit-pill" id="spotLevel">B1</span>
               </div>
               <button class="mini-ico-btn" id="spotNextBtn" aria-label="Zufallswort">🎲</button>
             </div>
@@ -103,6 +102,8 @@
             <span class="fd-lbl" id="dictFilterLabel">Alle</span>
           </button>
           <div class="filter-dock-panel">
+            <div class="unit-strip hidden" id="dictPosRow"></div>
+            <div class="unit-strip hidden" id="dictUnitRow"></div>
             <div class="practice-top-row">
               <div class="chip-row" id="dictFilterRow">
                 <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
@@ -115,8 +116,6 @@
               <button class="info-dot-btn" data-info="dict" aria-label="Info">ⓘ</button>
               <button class="info-dot-btn" id="dictFilterClose" aria-label="Filter schließen">✕</button>
             </div>
-            <div class="unit-strip hidden" id="dictPosRow"></div>
-            <div class="unit-strip hidden" id="dictUnitRow"></div>
           </div>
         </div>
       </section>
@@ -146,8 +145,7 @@
               </div>
 
               <div class="card-top-row">
-                <span class="lvl-pill" id="cardLevel">B1</span>
-                <span class="unit-pill hidden" id="cardUnitPill"></span>
+                <span class="lvl-unit-pill" id="cardLevel">B1</span>
                 <span class="gender-tag" id="cardGender">das</span>
                 <span class="srs-dot" id="cardSrsDot" title="Lernstufe">🌱</span>
                 <span class="mem-pill hidden" id="cardMemoryPill" title="Erinnerungskraft">🧠 100%</span>
@@ -205,6 +203,8 @@
         <!-- Bottom Thumb-Reach Bar: Always-Visible Play Tools + Collapsible Filter Pill -->
         <div class="filter-dock collapsed" id="practiceFilterDock">
           <div class="filter-dock-panel">
+            <div class="unit-strip hidden" id="practicePosRow"></div>
+            <div class="unit-strip hidden" id="practiceUnitRow"></div>
             <div class="practice-top-row">
               <div class="chip-row" id="practiceFilterRow">
                 <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">▾</i></button>
@@ -217,8 +217,6 @@
               <button class="info-dot-btn" data-info="practice" aria-label="Info">ⓘ</button>
               <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✕</button>
             </div>
-            <div class="unit-strip hidden" id="practicePosRow"></div>
-            <div class="unit-strip hidden" id="practiceUnitRow"></div>
           </div>
           <div class="practice-dock-row">
             <div class="practice-tools icon-bar">
@@ -236,16 +234,10 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: SPIELE & KURSBUCH (LEARN CORE!) ==================== -->
+      <!-- ==================== TAB 3: SPIELE & GRAMMATIK (LEARN CORE!) ==================== -->
       <section class="tab-view" id="view-games">
         <div class="tab-scroll">
-          <!-- Mode Switch: 🔤 Wörter | 📚 Kursbuch -->
-          <div class="kb-mode-switch" id="gamesModeSeg">
-            <button type="button" class="kb-mode-btn active" data-gmode="words">🔤 Wörter</button>
-            <button type="button" class="kb-mode-btn" data-gmode="kursbuch">📚 Kursbuch</button>
-          </div>
-
-          <!-- Panel A: Existing Word Mini-Games + Quests + Achievements -->
+          <!-- Panel A: Word Mini-Games + Quests + Achievements -->
           <div id="wordsGamesPanel">
             <!-- Ebbinghaus Forgetting-Curve Rescue -->
             <button class="quick-mix-btn rescue-banner" id="launchRescueBtn">
@@ -338,18 +330,11 @@
             </div>
           </div>
 
-          <!-- Panel B: 📚 Kursbuch Super Max Enhancer -->
-          <div id="kursbuchPanel" class="hidden">
-            <div class="stats-card kb-filter-card">
-              <div class="kb-filter-head">
-                <span id="kbUnitMeta" class="kb-meta-txt">📘 Kursbuch</span>
-                <div class="kb-head-right">
-                  <button type="button" class="unit-chip kb-csv-toggle active" id="kbCsvToggleBtn">📓 Vokabelheft: AN</button>
-                  <span id="kbMasteredCount" class="quests-sub">0/0 ✅</span>
-                </div>
-              </div>
-              <div class="chip-row" id="kbLevelStrip" style="margin-bottom:6px;"></div>
-              <div class="unit-strip" id="kbUnitGrid"></div>
+          <!-- Panel B: 📘 Grammatik Super Max Enhancer -->
+          <div id="grammatikPanel" class="hidden">
+            <div class="kb-status-strip">
+              <span id="kbUnitMeta" class="kb-meta-txt">📘 Grammatik</span>
+              <span id="kbMasteredCount" class="quests-sub">0/0 ✅</span>
             </div>
 
             <div class="game-grid">
@@ -384,7 +369,7 @@
                     <strong>Stammformen-Sprint</strong>
                     <span class="daily-reward-tag" id="badgeKbVerbs">🎁 +1 ❤️</span>
                   </div>
-                  <span>3-Formen-Mix: Präsens · Präteritum · Perfekt (hat/ist)</span>
+                  <span>Präsens · Präteritum · Perfekt (hat / ist + Partizip)</span>
                 </div>
                 <span class="gt-go">›</span>
               </button>
@@ -419,7 +404,7 @@
                   <div class="gt-title-line">
                     <strong>Kurz-Spickzettel</strong>
                   </div>
-                  <span>Alle Verben, Präpositionen & Einheiten zum Nachschlagen</span>
+                  <span>Verben (sein / sich) · Präpositionen · Einheiten</span>
                 </div>
                 <span class="gt-go">›</span>
               </button>
@@ -427,27 +412,48 @@
           </div>
         </div>
 
-        <!-- Bottom Thumb-Reach Collapsible Filter Dock (Starts Collapsed!) -->
+        <!-- Bottom Thumb-Reach Dock: [🔤 Wörter | 📘 Grammatik] + [🎚️ Filter] Side-by-Side! -->
         <div class="filter-dock collapsed" id="gameFilterDock">
-          <button type="button" class="filter-fab" id="gameFilterToggle" aria-label="Spiel-Filter öffnen">
-            <span class="fd-ico">🎚️</span>
-            <span class="fd-lbl" id="gameFilterLabel">Alle</span>
-          </button>
           <div class="filter-dock-panel">
-            <div class="practice-top-row">
-              <div class="chip-row" id="gameLevelRow">
-                <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
-                <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
-                <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
+            <!-- Sub-drawer A: Word Filters -->
+            <div id="gameWordsFilterBody">
+              <div class="unit-strip hidden" id="gamePosRow" style="margin-bottom:5px;"></div>
+              <div class="unit-strip hidden" id="gameUnitRow" style="margin-bottom:5px;"></div>
+              <div class="practice-top-row">
+                <div class="chip-row" id="gameLevelRow">
+                  <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
+                  <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
+                  <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
+                  <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
+                  <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
+                  <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
+                </div>
+                <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
+                <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✕</button>
               </div>
-              <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
-              <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✕</button>
             </div>
-            <div class="unit-strip hidden" id="gamePosRow"></div>
-            <div class="unit-strip hidden" id="gameUnitRow"></div>
+
+            <!-- Sub-drawer B: Grammatik Filters + Vokabelheft Toggle -->
+            <div id="gameGramFilterBody" class="hidden">
+              <div class="unit-strip" id="kbUnitGrid" style="margin-bottom:6px;"></div>
+              <div class="practice-top-row">
+                <div class="chip-row" id="kbLevelStrip"></div>
+                <button type="button" class="unit-chip kb-csv-toggle active" id="kbCsvToggleBtn">📓 Vokabelheft: AN</button>
+                <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
+                <button class="info-dot-btn" id="kbFilterClose" aria-label="Filter schließen">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="practice-dock-row">
+            <div class="kb-mode-pill" id="gamesModeSeg">
+              <button type="button" class="kb-mode-btn active" data-gmode="words">🔤 Wörter</button>
+              <button type="button" class="kb-mode-btn" data-gmode="grammatik">📘 Grammatik</button>
+            </div>
+            <button type="button" class="filter-fab" id="gameFilterToggle" aria-label="Spiel-Filter öffnen">
+              <span class="fd-ico">🎚️</span>
+              <span class="fd-lbl" id="gameFilterLabel">Alle</span>
+            </button>
           </div>
         </div>
       </section>
@@ -470,6 +476,7 @@
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Katzen-Haus">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
               </button>
+              <button class="gh-ico-btn" id="gardenMusicBtn" aria-label="Garten-Musik">🎵</button>
               <button class="gh-ico-btn" id="weatherToggleBtn" aria-label="Wetter">🌤️</button>
               <button class="gh-ico-btn clean hidden" id="cleanAllMessBtn" aria-label="Sauber machen">
                 🧹<em class="mini-cnt" id="messCountBadge">0</em>
@@ -837,7 +844,7 @@
     </div>
   </div>
 
-  <!-- Active Mini-Game & Kursbuch Drill Sheet -->
+  <!-- Active Mini-Game & Grammatik Drill Sheet -->
   <div class="game-modal hidden" id="gameModal">
     <div class="game-sheet">
       <div class="gs-top">

@@ -1,19 +1,24 @@
 /* =========================================================
-   GRAMMAR.JS — v6.1 Textbook Core + Zero-API CSV Sentence Miner
-   Loads ./grammar.json + Mines WB.state.vocab (A1 / A2 / B1)
-   5 Variation Drills + Fehler-Detektiv + Phonetik Echo-Studio
+   GRAMMAR.JS — v7.1 Grammatik Core + Zero-API Vokabelheft Miner
+   Multi-Select [☐/☑] Levels & Units | Smart Stammformen
+   Bottom Mode+Filter Dock | 📓 Compact Tags | 译 Translations
    ========================================================= */
 (function () {
   const gamesModeSeg = document.getElementById("gamesModeSeg");
   const wordsGamesPanel = document.getElementById("wordsGamesPanel");
-  const kursbuchPanel = document.getElementById("kursbuchPanel");
+  const grammatikPanel = document.getElementById("grammatikPanel");
   const gameFilterDock = document.getElementById("gameFilterDock");
+  const gameFilterToggle = document.getElementById("gameFilterToggle");
+  const gameFilterLabel = document.getElementById("gameFilterLabel");
+  const gameWordsFilterBody = document.getElementById("gameWordsFilterBody");
+  const gameGramFilterBody = document.getElementById("gameGramFilterBody");
 
   const kbLevelStrip = document.getElementById("kbLevelStrip");
   const kbUnitGrid = document.getElementById("kbUnitGrid");
   const kbUnitMeta = document.getElementById("kbUnitMeta");
   const kbMasteredCount = document.getElementById("kbMasteredCount");
   const kbCsvToggleBtn = document.getElementById("kbCsvToggleBtn");
+  const kbFilterClose = document.getElementById("kbFilterClose");
 
   const gameModal = document.getElementById("gameModal");
   const gameModalTitle = document.getElementById("gameModalTitle");
@@ -34,11 +39,12 @@
   const kbState = {
     loaded: false,
     data: { units: [], irregularVerbs: [], prepVerbs: [] },
-    mined: { unitsMap: {}, prepVerbs: [], clozes: [], transforms: [], phonetik: [], lastVocabLen: -1 },
+    mined: { unitsMap: {}, prepVerbs: [], lastVocabLen: -1 },
     includeCsv: true,
-    mode: "words", // "words" | "kursbuch"
-    level: "ALL",  // "ALL" | "A1" | "A2" | "B1"
-    unitId: "ALL", // "ALL" | "A2_E1" ...
+    mode: "words",     // "words" | "grammatik"
+    levels: ["ALL"],   // ["ALL"] | ["A1", "A2", ...]
+    unitIds: ["ALL"],  // ["ALL"] | ["A2_E1", "A2_E2", ...]
+    multi: false,
   };
 
   // Dedicated Echo-Studio state for Phonetik & Redemittel Shadowing
@@ -64,12 +70,10 @@
 
   function markGrammarMastered(itemId, isRight, label = "", emoji = "📘") {
     const gp = ensureGrammarProgress();
-    if (isRight) {
-      gp.mastered[itemId] = (gp.mastered[itemId] || 0) + 1;
-    }
+    if (isRight) gp.mastered[itemId] = (gp.mastered[itemId] || 0) + 1;
     if (label) WB().recordDailyPractice(label, isRight ? emoji : "🔁");
     else WB().saveProgress();
-    updateKursbuchMeta();
+    updateGrammatikMeta();
   }
 
   function shuffle(arr) {
@@ -109,14 +113,31 @@
     }
   }
 
+  function openModal() {
+    gameModal.classList.remove("hidden");
+    if (WB() && WB().syncBulletinLayer) WB().syncBulletinLayer();
+  }
+
   function closeModalCleanly() {
     stopKbEcho();
-    WB().stopAudio();
+    if (WB()) WB().stopAudio();
     gameModal.classList.add("hidden");
+    if (WB() && WB().syncBulletinLayer) WB().syncBulletinLayer();
+  }
+
+  function renderSentWithOptionalTrans(sentenceText, exz, customHtml = "") {
+    if (WB() && WB().renderExampleWithTransHtml) {
+      return WB().renderExampleWithTransHtml({ ex: sentenceText, exz: exz || "" }, customHtml || esc(sentenceText));
+    }
+    return customHtml || esc(sentenceText);
+  }
+
+  function bindSentTrans(rootEl) {
+    if (WB() && WB().bindTransToggles) WB().bindTransToggles(rootEl);
   }
 
   /* =========================================================
-     0. ZERO-API DETERMINISTIC CSV SENTENCE MINER
+     0. ZERO-API DETERMINISTIC VOKABELHEFT SENTENCE MINER
      ========================================================= */
   const FINITE_AUX_RE = /^(ist|sind|war|waren|hat|haben|hatte|wird|werden|kann|kannst|können|muss|musst|müssen|darf|darfst|dürfen|soll|sollst|sollen|will|willst|wollen|macht|kommt|geht|bleibt)[.!?]?$/i;
   const SEP_VERB_INFO_RE = /,\s*(?:sie|er|es)\s+[a-zäöüß]+\s+(ab|an|auf|aus|bei|ein|fern|fest|her|hin|los|mit|nach|vor|weg|zu|zurück|zusammen|weiter)\b/i;
@@ -159,12 +180,12 @@
 
     const ensureMinedUnit = (lvl, uRaw) => {
       const uLabel = uRaw ? WB().formatUnitLabel(uRaw) : "";
-      const uid = uLabel ? `${lvl}_${uLabel}` : `${lvl}_CSV`;
+      const uid = uLabel ? `${lvl}_${uLabel}` : `${lvl}_VH`;
       if (!unitsMap[uid]) {
         unitsMap[uid] = {
           id: uid,
           lvl,
-          unit: uLabel || "CSV",
+          unit: uLabel || "Heft",
           title: uLabel ? `Einheit ${uLabel.replace(/^E/, "")}` : "Wortschatz",
           transforms: [],
           clozes: [],
@@ -190,9 +211,9 @@
 
       const uBucket = ensureMinedUnit(item.lvl || "A2", item.u);
       const zhHint = item.zh ? ` · „${item.zh}“` : "";
-      const sourceTag = `📓 Vokabelheft · ${uBucket.lvl} ${uBucket.unit}`;
+      const shortTag = `📓 ${uBucket.lvl} ${uBucket.unit}`;
 
-      // 1. Subclause Connector Miner (dass / weil / ob / als / wenn / damit / denn)
+      // 1. Subclause Connector Miner
       const connMatch = CONN_RE.exec(ex);
       if (connMatch && words.length >= 5) {
         const mainPart = connMatch[1].trim();
@@ -213,7 +234,7 @@
           }
           uBucket.transforms.push({
             id: `mc_tr_${item.id}`,
-            rule: `${sourceTag} · ${conn}`,
+            rule: `${shortTag} · ${conn}`,
             prompt: `${item.w}${zhHint}`,
             prefix: `${mainPart}, ${conn}`,
             chunks,
@@ -222,6 +243,7 @@
               ? "Nach denn steht das Verb auf Position 2!"
               : `Nach „${conn}“ steht das konjugierte Verb am Ende!`,
             a: item.aex || "",
+            exz: item.exz || "",
             isCsv: true,
           });
 
@@ -232,19 +254,20 @@
 
           uBucket.clozes.push({
             id: `mc_cn_${item.id}`,
-            rule: `${sourceTag} · Konjunktion`,
+            rule: `${shortTag} · Konjunktion`,
             s: `${mainPart}, ___ ${tail}`,
             ans: conn,
             opts: connOpts,
             tip: `${item.w}${zhHint}`,
             a: item.aex || "",
+            exz: item.exz || "",
             isCsv: true,
           });
           continue;
         }
       }
 
-      // 2. Verb + Preposition Extractor from CSV Headword e.g. "verlieben (sich in)"
+      // 2. Verb + Preposition Extractor from Headword
       const pvMatch = PREP_VERB_INFO_RE.exec(w);
       if (pvMatch) {
         const verbBase = `${pvMatch[2] ? "sich " : ""}${pvMatch[1]}`;
@@ -260,13 +283,14 @@
             p: prep,
             kasus: ["mit", "von", "bei", "nach", "zu"].includes(prep) ? "Dat" : "Akk/Dat",
             ex,
+            exz: item.exz || "",
             a: item.aex || "",
             isCsv: true,
           });
         }
       }
 
-      // 3. Separable Verb Satzklammer Miner (verified from CSV conjugation!)
+      // 3. Separable Verb Satzklammer
       const sepMatch = SEP_VERB_INFO_RE.exec(w);
       if (sepMatch) {
         const pref = sepMatch[1].toLowerCase();
@@ -277,12 +301,13 @@
           const prefDistractors = pickUniqueStrings(["ab", "an", "auf", "aus", "ein", "mit", "nach", "vor", "zu", "weiter"], pref, 3);
           uBucket.clozes.push({
             id: `mc_sp_${item.id}`,
-            rule: `${sourceTag} · Trennbares Verb`,
+            rule: `${shortTag} · Trennbar`,
             s: blanked,
             ans: pref,
             opts: [pref, ...prefDistractors],
             tip: `Trennbares Verb (${w.split(",")[0].trim()}) → Vorsilbe am Satzende!`,
             a: item.aex || "",
+            exz: item.exz || "",
             isCsv: true,
           });
           continue;
@@ -295,16 +320,17 @@
         const punct = (/[.!?]$/.exec(lastRaw) || [""])[0];
         const cleanEnd = lastRaw.replace(/[.!?]+$/, "");
         if (/^[a-zäöüß]{5,}$/.test(cleanEnd) && (cleanEnd.endsWith("en") || cleanEnd.startsWith("ge") || cleanEnd.endsWith("iert") || cleanEnd.endsWith("t"))) {
-          modalTailPool.push({ item, uBucket, ex, cleanEnd, punct, sourceTag, zhHint });
+          modalTailPool.push({ item, uBucket, ex, cleanEnd, punct, shortTag, zhHint });
         }
       }
 
-      // 5. Clean Shadowing / Phonetik Addition
+      // 5. Shadowing / Phonetik Addition
       if (words.length >= 5 && words.length <= 10 && item.aex) {
         uBucket.phonetik.push({
           id: `mc_ph_${item.id}`,
-          focus: `${sourceTag} · Nachsprechen`,
+          focus: shortTag,
           s: ex,
+          exz: item.exz || "",
           target: item.w.split(",")[0].trim(),
           tip: item.zh || "Auf Satzmelodie und Endungen achten!",
           a: item.aex,
@@ -321,12 +347,13 @@
       if (distractors.length >= 3) {
         m.uBucket.clozes.push({
           id: `mc_mk_${m.item.id}`,
-          rule: `${m.sourceTag} · Satzklammer`,
+          rule: `${m.shortTag} · Satzklammer`,
           s: blanked,
           ans: m.cleanEnd,
           opts: [m.cleanEnd, ...distractors],
           tip: `${m.item.w.split(",")[0].trim()}${m.zhHint}`,
           a: m.item.aex || "",
+          exz: m.item.exz || "",
           isCsv: true,
         });
       }
@@ -337,7 +364,7 @@
   }
 
   /* =========================================================
-     1. KURSBUCH ECHO-STUDIO (iOS-SAFE MEDIA RECORDER)
+     1. GRAMMATIK ECHO-STUDIO (iOS-SAFE MEDIA RECORDER)
      ========================================================= */
   function pickRecorderMime() {
     if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
@@ -399,7 +426,7 @@
   }
 
   /* =========================================================
-     2. KURSBUCH UI SWITCHER, LEVEL & UNIT FILTERS (MERGED!)
+     2. BOTTOM MODE + MULTI-SELECT [☐/☑] FILTER DOCK SYNC
      ========================================================= */
   function getMergedUnits() {
     ensureMinedUpToDate();
@@ -455,15 +482,15 @@
 
   function getFilteredUnits() {
     return getMergedUnits().filter((u) => {
-      if (kbState.level !== "ALL" && u.lvl !== kbState.level) return false;
-      if (kbState.unitId !== "ALL" && u.id !== kbState.unitId) return false;
+      if (!kbState.levels.includes("ALL") && !kbState.levels.includes(u.lvl)) return false;
+      if (!kbState.unitIds.includes("ALL") && !kbState.unitIds.includes(u.id)) return false;
       return true;
     });
   }
 
   function getFilteredVerbs() {
-    if (kbState.level === "ALL") return kbState.data.irregularVerbs;
-    const list = kbState.data.irregularVerbs.filter((v) => v.lvl === kbState.level);
+    if (kbState.levels.includes("ALL")) return kbState.data.irregularVerbs;
+    const list = kbState.data.irregularVerbs.filter((v) => kbState.levels.includes(v.lvl));
     return list.length ? list : kbState.data.irregularVerbs;
   }
 
@@ -471,17 +498,46 @@
     ensureMinedUpToDate();
     const base = [...kbState.data.prepVerbs];
     if (kbState.includeCsv) {
-      const mined = kbState.unitId !== "ALL"
-        ? kbState.mined.prepVerbs.filter((p) => p.unitId === kbState.unitId)
+      const mined = !kbState.unitIds.includes("ALL")
+        ? kbState.mined.prepVerbs.filter((p) => kbState.unitIds.includes(p.unitId))
         : kbState.mined.prepVerbs;
       base.push(...mined);
     }
-    if (kbState.level === "ALL") return base;
-    const list = base.filter((p) => p.lvl === kbState.level);
+    if (kbState.levels.includes("ALL")) return base;
+    const list = base.filter((p) => kbState.levels.includes(p.lvl));
     return list.length ? list : base;
   }
 
-  function refreshKursbuchBadges() {
+  function syncDockFilterLabel() {
+    if (!WB()) return;
+    if (kbState.mode !== "grammatik") {
+      WB().updateAllFilterLabels();
+      return;
+    }
+    if (!gameFilterToggle || !gameFilterLabel) return;
+    let lbl = kbState.multi ? "☑ Alle" : "Alle";
+    let active = Boolean(kbState.multi);
+    const uAct = kbState.unitIds.filter((x) => x !== "ALL");
+    const lAct = kbState.levels.filter((x) => x !== "ALL");
+    if (uAct.length === 1) {
+      const u = getMergedUnits().find((x) => x.id === uAct[0]);
+      lbl = u ? `${u.lvl}·${u.unit}` : uAct[0];
+      active = true;
+    } else if (uAct.length > 1) {
+      lbl = `${uAct.length} Einh.`;
+      active = true;
+    } else if (lAct.length) {
+      lbl = lAct.join("+");
+      active = true;
+    } else if (!kbState.includeCsv) {
+      lbl = "📘";
+      active = true;
+    }
+    gameFilterLabel.textContent = lbl;
+    gameFilterToggle.classList.toggle("filtered", active);
+  }
+
+  function refreshGrammatikBadges() {
     if (!WB()) return;
     for (const [k, elId] of KB_BADGES) {
       const el = document.getElementById(elId);
@@ -496,64 +552,80 @@
     }
   }
 
-  function renderKursbuchFilters() {
+  function renderGrammatikFilters() {
     if (!kbLevelStrip || !kbUnitGrid || !WB()) return;
     const allUnits = getMergedUnits();
     const avail = getAvailableLevels();
-    if (kbState.level !== "ALL" && !avail.includes(kbState.level)) kbState.level = "ALL";
+
+    const cleanLvls = kbState.levels.filter((l) => l === "ALL" || avail.includes(l));
+    kbState.levels = cleanLvls.length ? cleanLvls : ["ALL"];
 
     kbLevelStrip.innerHTML = "";
     const makeLvlChip = (lvlKey, label) => {
       const btn = document.createElement("button");
-      btn.className = `chip ${kbState.level === lvlKey ? "active" : ""}`;
+      btn.className = `chip ${kbState.levels.includes(lvlKey) ? "active" : ""}`;
       btn.textContent = label;
       btn.addEventListener("click", () => {
         WB().playSfx("tap");
-        kbState.level = lvlKey;
-        kbState.unitId = "ALL";
-        renderKursbuchFilters();
+        kbState.levels = WB().toggleChipValue(kbState.levels, lvlKey, kbState.multi);
+        const validUnits = allUnits.filter((u) => kbState.levels.includes("ALL") || kbState.levels.includes(u.lvl)).map((u) => u.id);
+        const keptUnits = kbState.unitIds.filter((id) => validUnits.includes(id));
+        kbState.unitIds = keptUnits.length ? keptUnits : ["ALL"];
+        renderGrammatikFilters();
       });
       kbLevelStrip.appendChild(btn);
     };
     makeLvlChip("ALL", "Alle");
     for (const l of avail) makeLvlChip(l, l);
 
-    const unitsForLvl = allUnits.filter((u) => kbState.level === "ALL" || u.lvl === kbState.level);
-    if (kbState.unitId !== "ALL" && !unitsForLvl.some((u) => u.id === kbState.unitId)) {
-      kbState.unitId = "ALL";
-    }
+    WB().attachMultiToggleBtn(kbLevelStrip, () => kbState.multi, (on) => {
+      kbState.multi = on;
+      if (!on) {
+        kbState.levels = kbState.levels.length ? [kbState.levels[0]] : ["ALL"];
+        kbState.unitIds = kbState.unitIds.length ? [kbState.unitIds[0]] : ["ALL"];
+      }
+      renderGrammatikFilters();
+      WB().showToast(on ? "☑️ Mehrfachauswahl AN" : "◻️ Einzelauswahl AN");
+    });
+
+    const unitsForLvl = allUnits.filter((u) => kbState.levels.includes("ALL") || kbState.levels.includes(u.lvl));
+    const validIds = new Set(unitsForLvl.map((u) => u.id));
+    const cleanUnits = kbState.unitIds.filter((id) => validIds.has(id));
+    kbState.unitIds = cleanUnits.length ? cleanUnits : ["ALL"];
 
     kbUnitGrid.innerHTML = "";
     const allUnitBtn = document.createElement("button");
-    allUnitBtn.className = `unit-chip ${kbState.unitId === "ALL" ? "active" : ""}`;
+    allUnitBtn.className = `unit-chip ${kbState.unitIds.includes("ALL") ? "active" : ""}`;
     allUnitBtn.textContent = `Alle (${unitsForLvl.length})`;
     allUnitBtn.addEventListener("click", () => {
       WB().playSfx("tap");
-      kbState.unitId = "ALL";
-      renderKursbuchFilters();
+      kbState.unitIds = ["ALL"];
+      renderGrammatikFilters();
     });
     kbUnitGrid.appendChild(allUnitBtn);
 
+    const singleLevel = !kbState.levels.includes("ALL") && kbState.levels.length === 1;
     for (const u of unitsForLvl) {
       const btn = document.createElement("button");
-      btn.className = `unit-chip ${kbState.unitId === u.id ? "active" : ""}`;
-      btn.textContent = kbState.level === "ALL" ? `${u.lvl}·${u.unit}` : u.unit;
+      btn.className = `unit-chip ${kbState.unitIds.includes(u.id) ? "active" : ""}`;
+      btn.textContent = singleLevel ? u.unit : `${u.lvl}·${u.unit}`;
       btn.title = u.title;
       btn.addEventListener("click", () => {
         WB().playSfx("tap");
-        kbState.unitId = u.id;
-        renderKursbuchFilters();
+        kbState.unitIds = WB().toggleChipValue(kbState.unitIds, u.id, kbState.multi);
+        renderGrammatikFilters();
       });
       kbUnitGrid.appendChild(btn);
     }
 
-    updateKursbuchMeta();
+    updateGrammatikMeta();
+    syncDockFilterLabel();
   }
 
-  function updateKursbuchMeta() {
+  function updateGrammatikMeta() {
     if (!kbUnitMeta || !kbMasteredCount || !WB()) return;
     if (!kbState.loaded) {
-      kbUnitMeta.textContent = "⏳ Lade Kursbuch-Daten…";
+      kbUnitMeta.textContent = "⏳ Lade Grammatik…";
       return;
     }
     const units = getFilteredUnits();
@@ -571,32 +643,35 @@
       }
     }
 
-    if (kbState.unitId !== "ALL" && units.length === 1) {
+    if (!kbState.unitIds.includes("ALL") && units.length === 1) {
       const u = units[0];
-      kbUnitMeta.textContent = `📘 ${u.lvl} · ${u.unit}: ${u.title}${csvCount ? ` (+${csvCount} Heft)` : ""}`;
+      kbUnitMeta.textContent = `📘 ${u.lvl} · ${u.unit}: ${u.title}${csvCount ? ` (+${csvCount} 📓)` : ""}`;
     } else if (units.length) {
-      kbUnitMeta.textContent = `📘 ${units.length} Einh.${csvCount ? ` · +${csvCount} Vokabelheft` : ""} · ${kbState.data.irregularVerbs.length} Verben`;
+      kbUnitMeta.textContent = `📘 ${units.length} Einh.${csvCount ? ` · +${csvCount} 📓` : ""} · ${kbState.data.irregularVerbs.length} Verben`;
     } else {
       kbUnitMeta.textContent = "⚠️ Noch keine grammar.json";
     }
     kbMasteredCount.textContent = `${masteredItems}/${totalItems} ✅`;
-    refreshKursbuchBadges();
+    refreshGrammatikBadges();
   }
 
   function switchGamesMode(mode) {
     kbState.mode = mode;
-    const isKb = mode === "kursbuch";
+    const isGram = mode === "grammatik";
     if (gamesModeSeg) {
       gamesModeSeg.querySelectorAll(".kb-mode-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gmode === mode);
       });
     }
-    if (wordsGamesPanel) wordsGamesPanel.classList.toggle("hidden", isKb);
-    if (kursbuchPanel) kursbuchPanel.classList.toggle("hidden", !isKb);
-    if (gameFilterDock) gameFilterDock.classList.toggle("hidden", isKb);
-    if (isKb) {
-      renderKursbuchFilters();
-      refreshKursbuchBadges();
+    if (wordsGamesPanel) wordsGamesPanel.classList.toggle("hidden", isGram);
+    if (grammatikPanel) grammatikPanel.classList.toggle("hidden", !isGram);
+    if (gameWordsFilterBody) gameWordsFilterBody.classList.toggle("hidden", isGram);
+    if (gameGramFilterBody) gameGramFilterBody.classList.toggle("hidden", !isGram);
+    if (isGram) {
+      renderGrammatikFilters();
+      refreshGrammatikBadges();
+    } else {
+      syncDockFilterLabel();
     }
   }
 
@@ -609,12 +684,19 @@
     });
   }
 
+  if (kbFilterClose && gameFilterDock) {
+    kbFilterClose.addEventListener("click", () => {
+      WB().playSfx("tap");
+      gameFilterDock.classList.add("collapsed");
+    });
+  }
+
   if (kbCsvToggleBtn) {
     kbCsvToggleBtn.addEventListener("click", () => {
       WB().playSfx("tap");
       kbState.includeCsv = !kbState.includeCsv;
-      renderKursbuchFilters();
-      WB().showToast(kbState.includeCsv ? "📓 Vokabelheft-Sätze: AN!" : "📘 Nur reines Kursbuch aktiv");
+      renderGrammatikFilters();
+      WB().showToast(kbState.includeCsv ? "📓 Vokabelheft: AN!" : "📘 Nur Grammatik aktiv");
     });
   }
 
@@ -637,7 +719,7 @@
     } else {
       WB().playSfx("tap");
     }
-    refreshKursbuchBadges();
+    refreshGrammatikBadges();
 
     const rewardBadges = gotDaily
       ? `<span class="res-pill heart">❤️ +1 Herz</span>`
@@ -653,7 +735,7 @@
         ${!passed ? `<p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Ab 50% gibt’s heute ❤️ +1 & zählt für die Tages-Mission!</p>` : ""}
         ${rewardBadges ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px;">${rewardBadges}</div>` : ""}
         <button class="next-q-btn" id="kbReplayBtn">🔄 Nochmal (Neue Variation!)</button>
-        <button class="reveal-btn icon-reveal" id="kbBackBtn" style="margin-top:8px;font-size:0.95rem;">Zurück zum Kursbuch</button>
+        <button class="reveal-btn icon-reveal" id="kbBackBtn" style="margin-top:8px;font-size:0.95rem;">Zurück zu Grammatik</button>
       </div>
     `;
     gameModalBody.querySelector("#kbReplayBtn").addEventListener("click", replayFn);
@@ -737,11 +819,12 @@
             fbEl.innerHTML = `
               <div class="quiz-feedback">
                 <div style="font-weight:900;color:${opt.ok ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${opt.ok ? "✅ Adlerauge!" : "❌ Falle erkannt!"}</div>
-                <div style="font-size:0.9rem;font-weight:800;margin-bottom:4px;">${esc(fullCorrect)}</div>
+                <div style="font-size:0.9rem;font-weight:800;margin-bottom:4px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
               </div>
               <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
+            bindSentTrans(fbEl);
             fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
           optsEl.appendChild(btn);
@@ -787,11 +870,12 @@
             const fbEl = gameModalBody.querySelector("#kbTrFb");
             fbEl.innerHTML = `
               <div class="quiz-feedback">
-                <div style="font-weight:800;margin-bottom:4px;">${esc(fullCorrect)}</div>
+                <div style="font-weight:800;margin-bottom:4px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
               </div>
               <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
             `;
+            bindSentTrans(fbEl);
             fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
           });
           optsEl.appendChild(btn);
@@ -884,11 +968,12 @@
           fbEl.innerHTML = `
             <div class="quiz-feedback">
               <div style="font-weight:900;color:var(--das);margin-bottom:4px;">✅ Perfekt gebaut!</div>
-              <div style="font-size:0.94rem;font-weight:800;margin-bottom:5px;">${esc(fullCorrect)}</div>
+              <div style="font-size:0.94rem;font-weight:800;margin-bottom:5px;">${renderSentWithOptionalTrans(fullCorrect, item.exz)}</div>
               ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
             </div>
             <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
           `;
+          bindSentTrans(fbEl);
           fbEl.querySelector("#kbNextTrBtn").addEventListener("click", () => { idx++; renderQ(); });
         } else {
           hadMistake = true; combo = 0; WB().playSfx("wrong"); WB().haptic([20, 30, 20]);
@@ -903,14 +988,14 @@
       paint();
     }
 
-    gameModal.classList.remove("hidden");
+    openModal();
     renderQ();
   }
 
   /* =========================================================
      5. MODE 2: 🎯 GRAMMATIK- & REDEMITTEL-BLITZ
      ========================================================= */
-  function startKursbuchClozeDrill() {
+  function startGrammatikClozeDrill() {
     WB().pausePodcastIfRunning();
     const units = getFilteredUnits();
     const pool = [];
@@ -931,6 +1016,7 @@
           opts: c.opts && c.opts.length >= 2 ? c.opts : [c.ans],
           tip: c.tip,
           a: c.a,
+          exz: c.exz || "",
           fullText: c.s.replace(/_{2,}/g, c.ans),
         });
       }
@@ -949,6 +1035,7 @@
           opts,
           tip: r.tip,
           a: r.a,
+          exz: r.exz || "",
           fullText: r.de,
         });
       }
@@ -966,7 +1053,7 @@
 
     function renderQ() {
       if (idx >= questions.length) {
-        showKbFinish("kb_cloze", "🎯 Grammatik- & Redemittel-Blitz", score, questions.length, startKursbuchClozeDrill);
+        showKbFinish("kb_cloze", "🎯 Grammatik- & Redemittel-Blitz", score, questions.length, startGrammatikClozeDrill);
         return;
       }
       const q = questions[idx];
@@ -1008,7 +1095,11 @@
           }
           markGrammarMastered(q.id, isRight, q.rule, "🎯");
           const sentEl = gameModalBody.querySelector("#kbClozeSent");
-          if (sentEl) sentEl.innerHTML = esc(q.s).replace(/_{2,}/g, `<span class="ex-hl das">${esc(q.ans)}</span>`);
+          if (sentEl) {
+            const filledHtml = esc(q.s).replace(/_{2,}/g, `<span class="ex-hl das">${esc(q.ans)}</span>`);
+            sentEl.innerHTML = renderSentWithOptionalTrans(q.fullText, q.exz, filledHtml);
+            bindSentTrans(sentEl);
+          }
           WB().playAudioFile(q.a, q.fullText, playBtn);
 
           const fbEl = gameModalBody.querySelector("#kbClozeFb");
@@ -1025,13 +1116,60 @@
       });
     }
 
-    gameModal.classList.remove("hidden");
+    openModal();
     renderQ();
   }
 
   /* =========================================================
-     6. MODE 3: ⚡ STAMMFORMEN-SPRINT (3-FORMEN + HAT/IST)
+     6. MODE 3: ⚡ STAMMFORMEN-SPRINT (2-PART + HAT/IST + LOOKALIKES + ap3)
      ========================================================= */
+  function stripAux(prf) {
+    return (prf || "").replace(/^(hat|ist)\s+/i, "").trim();
+  }
+
+  function pickLookalikeParticiples(targetVerb, allVerbs, count = 3) {
+    const targetP = stripAux(targetVerb.prf);
+    const tail3 = targetP.slice(-4);
+    const tail2 = targetP.slice(-2);
+    const pref2 = targetP.slice(0, 3);
+
+    const scored = [];
+    const seen = new Set([targetP.toLowerCase()]);
+    for (const ov of allVerbs) {
+      const p = stripAux(ov.prf);
+      const low = p.toLowerCase();
+      if (!p || seen.has(low)) continue;
+      seen.add(low);
+      let sim = 0;
+      if (p.slice(-4) === tail3) sim += 4;
+      else if (p.slice(-2) === tail2) sim += 2;
+      if (p.slice(0, 3) === pref2) sim += 2;
+      if (Math.abs(p.length - targetP.length) <= 2) sim += 1;
+      scored.push({ p, sim: sim + Math.random() * 0.8 });
+    }
+    scored.sort((a, b) => b.sim - a.sim);
+    return scored.slice(0, count).map((x) => x.p);
+  }
+
+  function pickLookalikePrat(targetVerb, allVerbs, count = 3) {
+    const targetPrt = targetVerb.prt || "";
+    const pref = targetPrt.slice(0, 2);
+    const scored = [];
+    const seen = new Set([targetPrt.toLowerCase()]);
+    for (const ov of allVerbs) {
+      const p = ov.prt || "";
+      const low = p.toLowerCase();
+      if (!p || seen.has(low)) continue;
+      seen.add(low);
+      let sim = 0;
+      if (p.slice(0, 2) === pref) sim += 3;
+      if (Math.abs(p.length - targetPrt.length) <= 2) sim += 1;
+      scored.push({ p, sim: sim + Math.random() * 0.9 });
+    }
+    scored.sort((a, b) => b.sim - a.sim);
+    return scored.slice(0, count).map((x) => x.p);
+  }
+
   function startVerbsSprint() {
     WB().pausePodcastIfRunning();
     const verbs = getFilteredVerbs();
@@ -1052,36 +1190,82 @@
       }
       const v = questions[idx];
       const next = questions[idx + 1];
-      const spoken = `${v.inf}, ${v.prt}, ${v.prf}`;
       if (v.a) WB().preloadAudio(v.a);
+      if (v.ap3) WB().preloadAudio(v.ap3);
       if (next && next.a) WB().preloadAudio(next.a);
 
-      const askModes = ["prt", "prf"];
-      if (v.p3 && v.p3 !== v.inf) askModes.push("p3");
-      const askMode = askModes[idx % askModes.length];
+      const faces = ["prt", "aux", "part2"];
+      if (v.p3 && v.p3 !== v.inf) faces.push("p3");
+      const face = faces[idx % faces.length];
+      setModalHeader(`⚡ Verben (${v.lvl})`, idx, questions.length, combo);
 
-      let target = v.prt;
-      let labelAsk = "Präteritum (er/sie)";
-      let distractors = [];
-
-      if (askMode === "prt") {
-        target = v.prt;
-        labelAsk = "Präteritum (ich / er / sie)";
-        distractors = pickUniqueStrings(verbs.map((x) => x.prt), target, 3);
-      } else if (askMode === "prf") {
-        target = v.prf;
-        labelAsk = "Perfekt (hat / ist + Partizip II)";
-        const swappedAux = v.sein ? v.prf.replace(/^ist\s+/, "hat ") : v.prf.replace(/^hat\s+/, "ist ");
-        const others = pickUniqueStrings(verbs.map((x) => x.prf), target, 2);
-        distractors = pickUniqueStrings([swappedAux, ...others], target, 3);
-      } else {
-        target = v.p3;
-        labelAsk = "Präsens (er / es / sie)";
-        distractors = pickUniqueStrings(verbs.map((x) => x.p3), target, 3);
+      if (face === "aux") {
+        const barePart = stripAux(v.prf);
+        const correctAux = v.sein ? "ist" : "hat";
+        gameModalBody.innerHTML = `
+          <div class="quiz-prompt-box">
+            <span class="kb-rule-pill">Perfekt · hat oder ist?</span>
+            <div class="verb-trio-row">
+              <span class="vt-chip">${esc(v.inf)}</span>
+              <span class="vt-arrow">→</span>
+              <span class="vt-chip blank">___ ${esc(barePart)}</span>
+            </div>
+          </div>
+          <div class="gender-btn-row" style="grid-template-columns:repeat(2,1fr);">
+            <button class="g-sort-btn der" data-aux="hat">hat</button>
+            <button class="g-sort-btn das" data-aux="ist">ist</button>
+          </div>
+          <div id="kbVerbFb"></div>
+        `;
+        let answered = false;
+        gameModalBody.querySelectorAll("[data-aux]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (answered) return;
+            answered = true;
+            const isRight = btn.dataset.aux === correctAux;
+            if (isRight) { score++; combo++; btn.classList.add("correct"); WB().playSfx("correct"); WB().haptic(15); }
+            else { combo = 0; btn.classList.add("wrong"); WB().playSfx("wrong"); }
+            markGrammarMastered(v.id, isRight, v.inf, "⚡");
+            WB().playAudioFile(v.a, `${v.inf}, ${v.prt}, ${v.prf}`);
+            const fbEl = gameModalBody.querySelector("#kbVerbFb");
+            fbEl.innerHTML = `
+              <div class="quiz-feedback">
+                <div style="font-weight:900;color:${isRight ? "var(--das)" : "var(--die)"};margin-bottom:4px;">${isRight ? "✅ Genau!" : `❌ Richtig: ${esc(v.prf)}`}</div>
+                <div style="font-size:0.88rem;font-weight:800;">${esc(v.inf)}${v.p3 ? ` (${esc(v.p3)})` : ""} · ${esc(v.prt)} · ${esc(v.prf)}</div>
+              </div>
+              <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            `;
+            fbEl.querySelector("#kbNextVBtn").addEventListener("click", () => { idx++; renderQ(); });
+          });
+        });
+        return;
       }
 
-      const opts = shuffle([target, ...distractors]);
-      setModalHeader(`⚡ Verben (${v.lvl})`, idx, questions.length, combo);
+      let labelAsk = "Präteritum (ich / er / sie)";
+      let rightAns = v.prt;
+      let promptRightHtml = `<span class="vt-chip blank">???</span>`;
+      let distractors = [];
+      let answerAudioPath = v.a;
+      let answerSpoken = `${v.inf}, ${v.prt}, ${v.prf}`;
+
+      if (face === "part2") {
+        const barePart = stripAux(v.prf);
+        labelAsk = `Perfekt · Partizip II (${v.sein ? "ist" : "hat"} + ___)`;
+        rightAns = barePart;
+        promptRightHtml = `<span class="vt-chip blank">${v.sein ? "ist" : "hat"} ???</span>`;
+        distractors = pickLookalikeParticiples(v, verbs, 3);
+      } else if (face === "p3") {
+        labelAsk = "Präsens (er / es / sie)";
+        rightAns = v.p3;
+        promptRightHtml = `<span class="vt-chip blank">er/sie ???</span>`;
+        distractors = pickUniqueStrings(verbs.filter((x) => x.p3).map((x) => x.p3), rightAns, 3);
+        answerAudioPath = v.ap3 || "";
+        answerSpoken = `er, es, sie ${v.p3}`;
+      } else {
+        distractors = pickLookalikePrat(v, verbs, 3);
+      }
+
+      const opts = shuffle([rightAns, ...distractors]);
 
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
@@ -1089,19 +1273,12 @@
           <div class="verb-trio-row">
             <span class="vt-chip">${esc(v.inf)}</span>
             <span class="vt-arrow">→</span>
-            <span class="vt-chip ${askMode === "prt" ? "blank" : ""}">${askMode === "prt" ? "???" : esc(v.prt)}</span>
-            <span class="vt-arrow">→</span>
-            <span class="vt-chip ${askMode === "prf" ? "blank" : ""}">${askMode === "prf" ? "???" : esc(v.prf)}</span>
+            ${promptRightHtml}
           </div>
-          ${askMode === "p3" ? `<div class="quiz-sub-zh">er / es / sie <strong>_____</strong></div>` : ""}
-          <button class="audio-btn primary ico-only" id="kbVerbPlayBtn" style="margin-top:6px;"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
         </div>
         <div class="quiz-options" id="kbVerbOpts"></div>
         <div id="kbVerbFb"></div>
       `;
-
-      const playBtn = gameModalBody.querySelector("#kbVerbPlayBtn");
-      playBtn.addEventListener("click", () => WB().playAudioFile(v.a, spoken, playBtn));
 
       const optsEl = gameModalBody.querySelector("#kbVerbOpts");
       let answered = false;
@@ -1112,30 +1289,32 @@
         btn.addEventListener("click", () => {
           if (answered) return;
           answered = true;
-          const isRight = opt === target;
+          const isRight = opt === rightAns;
           if (isRight) { score++; combo++; btn.classList.add("correct"); WB().playSfx("correct"); WB().haptic(15); }
           else {
             combo = 0; btn.classList.add("wrong"); WB().playSfx("wrong");
-            optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === target) b.classList.add("correct"); });
+            optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === rightAns) b.classList.add("correct"); });
           }
           markGrammarMastered(v.id, isRight, v.inf, "⚡");
-          WB().playAudioFile(v.a, spoken, playBtn);
+          WB().playAudioFile(answerAudioPath, answerSpoken);
 
           const fbEl = gameModalBody.querySelector("#kbVerbFb");
           fbEl.innerHTML = `
             <div class="quiz-feedback">
-              <div style="font-weight:900;font-size:0.95rem;">${esc(v.inf)}${v.p3 ? ` (${esc(v.p3)})` : ""} · ${esc(v.prt)} · ${esc(v.prf)}</div>
+              <div style="font-weight:900;font-size:0.92rem;margin-bottom:4px;">${esc(v.inf)}${v.p3 ? ` (${esc(v.p3)})` : ""} · ${esc(v.prt)} · ${esc(v.prf)}</div>
               ${v.sein ? `<div class="anatomy-chip">💡 Perfekt mit <strong>sein</strong> (*)</div>` : ""}
+              <button type="button" class="audio-btn ico-only" id="kbVerbReplayAudio" style="margin-top:6px;"><span>🔊</span></button>
             </div>
             <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
           `;
+          fbEl.querySelector("#kbVerbReplayAudio").addEventListener("click", (e) => WB().playAudioFile(answerAudioPath, answerSpoken, e.currentTarget));
           fbEl.querySelector("#kbNextVBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
     }
 
-    gameModal.classList.remove("hidden");
+    openModal();
     renderQ();
   }
 
@@ -1205,7 +1384,7 @@
           <div class="quiz-prompt-box">
             <span class="kb-rule-pill">🎯 Kasus-Blitz</span>
             <div class="gender-noun-big" style="margin:6px 0;">${esc(pv.v)} + <strong>${esc(pv.p)}</strong></div>
-            ${pv.ex ? `<div class="quiz-sub-zh" style="margin-bottom:8px;">„${esc(pv.ex)}“</div>` : ""}
+            ${pv.ex ? `<div class="quiz-sub-zh" style="margin-bottom:8px;">${renderSentWithOptionalTrans(pv.ex, pv.exz)}</div>` : ""}
             <button class="audio-btn primary ico-only" id="kbPrepPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
           </div>
           <div class="gender-btn-row" style="grid-template-columns:repeat(2,1fr);">
@@ -1214,6 +1393,7 @@
           </div>
           <div id="kbPrepFb"></div>
         `;
+        bindSentTrans(gameModalBody);
         const playBtn = gameModalBody.querySelector("#kbPrepPlayBtn");
         playBtn.addEventListener("click", () => WB().playAudioFile(pv.a, pv.ex || `${pv.v} ${pv.p}`, playBtn));
 
@@ -1247,7 +1427,7 @@
 
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
-          <span class="kb-rule-pill">${pv.isCsv ? "📓 Vokabelheft · " : ""}${esc(pv.v)} + ___ (${esc(pv.kasus)})</span>
+          <span class="kb-rule-pill">${pv.isCsv ? "📓 " : ""}${esc(pv.v)} + ___ (${esc(pv.kasus)})</span>
           <div class="cloze-sentence" id="kbPrepSent" style="margin-top:7px;">${blankInfo.html}</div>
           <button class="audio-btn primary ico-only" id="kbPrepPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
         </div>
@@ -1276,7 +1456,10 @@
           }
           markGrammarMastered(pv.id, isRight, `${pv.v} + ${pv.p}`, "🔗");
           const sentEl = gameModalBody.querySelector("#kbPrepSent");
-          if (sentEl && pv.ex) sentEl.textContent = pv.ex;
+          if (sentEl && pv.ex) {
+            sentEl.innerHTML = renderSentWithOptionalTrans(pv.ex, pv.exz);
+            bindSentTrans(sentEl);
+          }
           WB().playAudioFile(pv.a, pv.ex || `${pv.v} ${pv.p}`, playBtn);
 
           const fbEl = gameModalBody.querySelector("#kbPrepFb");
@@ -1293,7 +1476,7 @@
       });
     }
 
-    gameModal.classList.remove("hidden");
+    openModal();
     renderQ();
   }
 
@@ -1307,12 +1490,12 @@
     const csvDeck = [];
     for (const u of units) {
       for (const p of u.phonetik) {
-        const entry = { id: p.id, unitLabel: `${u.lvl} ${u.unit}`, badge: p.isCsv ? p.focus : `🔊 ${p.focus}`, s: p.s, target: p.target, tip: p.tip, a: p.a };
+        const entry = { id: p.id, unitLabel: `${u.lvl} ${u.unit}`, badge: p.isCsv ? p.focus : `🔊 ${p.focus}`, s: p.s, exz: p.exz || "", target: p.target, tip: p.tip, a: p.a };
         if (p.isCsv) csvDeck.push(entry);
         else coreDeck.push(entry);
       }
       for (const r of u.redemittel) {
-        coreDeck.push({ id: r.id, unitLabel: `${u.lvl} ${u.unit}`, badge: `💬 ${r.cat}`, s: r.de, target: r.gap, tip: r.tip, a: r.a });
+        coreDeck.push({ id: r.id, unitLabel: `${u.lvl} ${u.unit}`, badge: `💬 ${r.cat}`, s: r.de, exz: r.exz || "", target: r.gap, tip: r.tip, a: r.a });
       }
     }
     const deck = [...coreDeck, ...shuffle(csvDeck).slice(0, 12)];
@@ -1335,7 +1518,7 @@
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
           <span class="kb-rule-pill">${esc(item.badge)}</span>
-          <div class="cloze-sentence" style="margin:9px 0 6px;">${esc(item.s)}</div>
+          <div class="cloze-sentence" id="kbPhSent" style="margin:9px 0 6px;">${renderSentWithOptionalTrans(item.s, item.exz)}</div>
           ${item.target ? `<div style="font-size:0.84rem;font-weight:800;color:var(--accent-ink);margin-bottom:5px;">🎯 ${esc(item.target)}</div>` : ""}
           ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
         </div>
@@ -1354,6 +1537,7 @@
           <button class="rate-btn nav" id="kbPhNext">›</button>
         </div>
       `;
+      bindSentTrans(gameModalBody.querySelector("#kbPhSent"));
 
       const playBtn = gameModalBody.querySelector("#kbPhPlay");
       const recBtn = gameModalBody.querySelector("#kbPhRec");
@@ -1461,20 +1645,21 @@
       });
     }
 
-    gameModal.classList.remove("hidden");
+    openModal();
     renderCard();
   }
 
   /* =========================================================
-     9. MODE 6: 📚 KOMPAKT-SPICKZETTEL (VERBEN · PRÄP · REGELN)
+     9. MODE 6: 📖 KURZ-SPICKZETTEL (SEIN / SICH FILTERS + 2-LINE VERBS)
      ========================================================= */
   function openReferenceSheet() {
     WB().playSfx("tap");
     let tab = "verbs";
+    let verbFilter = "all"; // "all" | "sein" | "sich"
     let q = "";
 
     const prepsList = getFilteredPreps();
-    gameModalTitle.textContent = "📚 Kursbuch-Spickzettel";
+    gameModalTitle.textContent = "📖 Kurz-Spickzettel";
     gameModalProg.textContent = `${kbState.data.irregularVerbs.length + prepsList.length}`;
     gameModalCombo.classList.add("hidden");
     gameModalBar.style.width = "100%";
@@ -1485,29 +1670,41 @@
         <button class="seg-btn" data-reftab="prep">🔗 Präp.</button>
         <button class="seg-btn" data-reftab="rules">📘 Einheiten</button>
       </div>
+      <div class="unit-strip" id="kbRefVerbFilters" style="margin-bottom:8px;">
+        <button class="unit-chip active" data-vfilt="all">Alle</button>
+        <button class="unit-chip" data-vfilt="sein">⭐ sein</button>
+        <button class="unit-chip" data-vfilt="sich">🔄 sich</button>
+      </div>
       <input type="search" id="kbRefSearch" class="spell-input" style="width:100%;margin-bottom:8px;padding:7px 11px;font-weight:600;" placeholder="Suchen (z. B. fahren, freuen, E6)…" />
-      <div class="pod-queue-list" id="kbRefList" style="max-height:52dvh;"></div>
+      <div class="pod-queue-list" id="kbRefList" style="max-height:50dvh;"></div>
     `;
 
     const listEl = gameModalBody.querySelector("#kbRefList");
     const searchEl = gameModalBody.querySelector("#kbRefSearch");
+    const verbFilterBar = gameModalBody.querySelector("#kbRefVerbFilters");
 
     function paintRef() {
+      verbFilterBar.classList.toggle("hidden", tab !== "verbs");
       const ql = q.trim().toLowerCase();
       listEl.innerHTML = "";
       const frag = document.createDocumentFragment();
 
       if (tab === "verbs") {
-        const rows = getFilteredVerbs().filter((v) => !ql || v.inf.toLowerCase().includes(ql) || v.prt.toLowerCase().includes(ql) || v.prf.toLowerCase().includes(ql));
+        const rows = getFilteredVerbs().filter((v) => {
+          if (verbFilter === "sein" && !v.sein) return false;
+          if (verbFilter === "sich" && !/\bsich\b/i.test(v.inf)) return false;
+          if (!ql) return true;
+          return v.inf.toLowerCase().includes(ql) || (v.p3 || "").toLowerCase().includes(ql) || v.prt.toLowerCase().includes(ql) || v.prf.toLowerCase().includes(ql);
+        });
         for (const v of rows) {
           const btn = document.createElement("button");
           btn.className = "pod-q-item";
           btn.innerHTML = `
-            <div class="pod-q-left">
-              <strong>${esc(v.inf)}${v.p3 ? ` <span style="font-weight:600;color:var(--muted);">(${esc(v.p3)})</span>` : ""}</strong>
-              <span>${esc(v.prt)} · ${esc(v.prf)}</span>
+            <div class="kb-verb-2line">
+              <div class="kb-verb-top">${esc(v.inf)}${v.p3 ? ` <span style="font-weight:600;color:var(--muted);">· er/sie ${esc(v.p3)}</span>` : ""}</div>
+              <div class="kb-verb-sub">${esc(v.prt)} · ${esc(v.prf)}</div>
             </div>
-            <div class="pod-q-right">${v.sein ? `<span class="lvl-pill">sein</span>` : ""}<span>🔊</span></div>
+            <div class="pod-q-right">${v.sein ? `<span class="lvl-unit-pill">sein</span>` : ""}<span>🔊</span></div>
           `;
           btn.addEventListener("click", () => WB().playAudioFile(v.a, `${v.inf}, ${v.prt}, ${v.prf}`));
           frag.appendChild(btn);
@@ -1518,11 +1715,11 @@
           const btn = document.createElement("button");
           btn.className = "pod-q-item";
           btn.innerHTML = `
-            <div class="pod-q-left">
-              <strong>${esc(p.v)} + ${esc(p.p)}</strong>
-              <span>${esc(p.ex)}</span>
+            <div class="kb-verb-2line">
+              <div class="kb-verb-top">${esc(p.v)} + ${esc(p.p)}</div>
+              <div class="kb-verb-sub">${esc(p.ex)}</div>
             </div>
-            <div class="pod-q-right"><span class="lvl-pill">${esc(p.kasus)}</span><span>🔊</span></div>
+            <div class="pod-q-right"><span class="lvl-unit-pill">${esc(p.kasus)}</span><span>🔊</span></div>
           `;
           btn.addEventListener("click", () => WB().playAudioFile(p.a, p.ex || `${p.v} ${p.p}`));
           frag.appendChild(btn);
@@ -1534,17 +1731,17 @@
           const btn = document.createElement("button");
           btn.className = "pod-q-item";
           btn.innerHTML = `
-            <div class="pod-q-left">
-              <strong>${esc(u.lvl)} · ${esc(u.unit)}: ${esc(u.title)}</strong>
-              <span>${esc(rules.join(" · "))}</span>
+            <div class="kb-verb-2line">
+              <div class="kb-verb-top">${esc(u.lvl)} · ${esc(u.unit)}: ${esc(u.title)}</div>
+              <div class="kb-verb-sub">${esc(rules.join(" · "))}</div>
             </div>
             <div class="pod-q-right"><span>🎯</span></div>
           `;
           btn.addEventListener("click", () => {
             WB().playSfx("tap");
-            kbState.level = u.lvl;
-            kbState.unitId = u.id;
-            renderKursbuchFilters();
+            kbState.levels = [u.lvl];
+            kbState.unitIds = [u.id];
+            renderGrammatikFilters();
             closeModalCleanly();
             WB().showToast(`📘 Filter auf ${u.lvl} ${u.unit} (${u.title}) gesetzt!`);
           });
@@ -1568,9 +1765,18 @@
       });
     });
 
+    verbFilterBar.querySelectorAll("[data-vfilt]").forEach((b) => {
+      b.addEventListener("click", () => {
+        WB().playSfx("tap");
+        verbFilter = b.dataset.vfilt;
+        verbFilterBar.querySelectorAll("[data-vfilt]").forEach((x) => x.classList.toggle("active", x === b));
+        paintRef();
+      });
+    });
+
     searchEl.addEventListener("input", () => { q = searchEl.value; paintRef(); });
     paintRef();
-    gameModal.classList.remove("hidden");
+    openModal();
   }
 
   /* =========================================================
@@ -1582,14 +1788,14 @@
   };
 
   bindLaunch("kbLaunchTransformBtn", startTransformSuperDrill);
-  bindLaunch("kbLaunchClozeBtn", startKursbuchClozeDrill);
+  bindLaunch("kbLaunchClozeBtn", startGrammatikClozeDrill);
   bindLaunch("kbLaunchVerbsBtn", startVerbsSprint);
   bindLaunch("kbLaunchPrepBtn", startPrepVerbsDrill);
   bindLaunch("kbLaunchPhonetikBtn", startPhonetikStudio);
   bindLaunch("kbLaunchRefBtn", openReferenceSheet);
 
   if (closeGameModalBtn) {
-    closeGameModalBtn.addEventListener("click", stopKbEcho);
+    closeGameModalBtn.addEventListener("click", closeModalCleanly);
   }
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", stopKbEcho);
@@ -1606,12 +1812,13 @@
         prepVerbs: Array.isArray(json.prepVerbs) ? json.prepVerbs : [],
       };
       kbState.loaded = true;
+      if (WB() && WB().setGrammarData) WB().setGrammarData(kbState.data);
     } catch (_) {
       kbState.loaded = true;
     }
     ensureMinedUpToDate();
-    renderKursbuchFilters();
-    refreshKursbuchBadges();
+    renderGrammatikFilters();
+    refreshGrammatikBadges();
   }
 
   initGrammar();

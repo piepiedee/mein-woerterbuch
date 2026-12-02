@@ -87,6 +87,7 @@ def register_audio(audio_jobs: Dict[str, str], raw_text: str) -> str:
 
 # ==========================================================
 # 1. WORD VOCABULARY LOADER (a1.csv / a2.csv / b1.csv)
+#    Optional Col 5: Chinese sentence translation (exz)
 # ==========================================================
 def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[Dict[str, str]] = None):
     entries = []
@@ -113,6 +114,7 @@ def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[
             zh = row[1].strip() if len(row) > 1 else ""
             example = row[2].strip() if len(row) > 2 else ""
             einheit = row[3].strip() if len(row) > 3 else ""
+            exz = row[4].strip() if len(row) > 4 else ""
 
             low_w = word.lower()
             if row_idx == 0 and ("german" in low_w or "wort" in low_w or "word" in low_w):
@@ -142,6 +144,8 @@ def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[
             }
             if einheit:
                 item["u"] = einheit
+            if exz:
+                item["exz"] = exz
 
             entries.append(item)
 
@@ -174,11 +178,15 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
         return {"units": [], "irregularVerbs": [], "prepVerbs": []}, audio_jobs
 
     # 2a. Units, Redemittel, Transforms, Clozes, Phonetik (csv/grammar_*.csv)
+    # Optional Col 9: Chinese sentence translation (exz)
     grammar_files = sorted(CSV_DIR.glob("grammar_*.csv"))
     for gpath in grammar_files:
         text = read_text_auto(gpath)
-        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
-        reader = csv.reader(text.splitlines(), delimiter=delim)
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        delim = ";" if ";" in lines[0] else detect_delimiter(text)
+        reader = csv.reader(lines, delimiter=delim)
         row_count = 0
 
         for row_idx, row in enumerate(reader):
@@ -197,6 +205,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
             prompt = row[5].strip() if len(row) > 5 else ""
             answer = row[6].strip() if len(row) > 6 else ""
             extra = row[7].strip() if len(row) > 7 else ""
+            exz = row[8].strip() if len(row) > 8 else ""
 
             row_count += 1
             if limit_per_file and row_count > limit_per_file:
@@ -235,6 +244,8 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 }
                 if opts:
                     rec["opts"] = opts
+                if exz:
+                    rec["exz"] = exz
                 u_obj["redemittel"].append(rec)
 
             elif kind == "transform":
@@ -247,7 +258,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 trap, tip = split_double_pipe(extra)
                 full_sent = f"{prefix} {' '.join(chunks)}".strip() if prefix else " ".join(chunks)
                 a_path = register_audio(audio_jobs, full_sent)
-                u_obj["transforms"].append({
+                rec = {
                     "id": f"t_{uid.lower()}_{idx:02d}",
                     "rule": rule,
                     "prompt": prompt,
@@ -256,7 +267,10 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                     "trap": trap,
                     "tip": tip,
                     "a": a_path,
-                })
+                }
+                if exz:
+                    rec["exz"] = exz
+                u_obj["transforms"].append(rec)
 
             elif kind == "cloze":
                 idx = len(u_obj["clozes"]) + 1
@@ -266,7 +280,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                     opts = [answer] + opts
                 full_sent = re.sub(r"_{2,}", answer, prompt)
                 a_path = register_audio(audio_jobs, full_sent)
-                u_obj["clozes"].append({
+                rec = {
                     "id": f"c_{uid.lower()}_{idx:02d}",
                     "rule": rule,
                     "s": prompt,
@@ -274,28 +288,37 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                     "opts": opts,
                     "tip": tip,
                     "a": a_path,
-                })
+                }
+                if exz:
+                    rec["exz"] = exz
+                u_obj["clozes"].append(rec)
 
             elif kind == "phonetik":
                 idx = len(u_obj["phonetik"]) + 1
                 a_path = register_audio(audio_jobs, prompt)
-                u_obj["phonetik"].append({
+                rec = {
                     "id": f"p_{uid.lower()}_{idx:02d}",
                     "focus": rule,
                     "s": prompt,
                     "target": answer,
                     "tip": extra,
                     "a": a_path,
-                })
+                }
+                if exz:
+                    rec["exz"] = exz
+                u_obj["phonetik"].append(rec)
 
-        print(f"📘 Kursbuch-Datei {gpath.name}: {row_count} Einträge geladen")
+        print(f"📘 Grammatik-Datei {gpath.name}: {row_count} Einträge geladen")
 
-    # 2b. Irregular Verbs (csv/verbs_*.csv)
+    # 2b. Irregular Verbs (csv/verbs_*.csv) -> includes ap3 audio for er/es/sie!
     verb_files = sorted(CSV_DIR.glob("verbs_*.csv"))
     for vpath in verb_files:
         text = read_text_auto(vpath)
-        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
-        reader = csv.reader(text.splitlines(), delimiter=delim)
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        delim = ";" if ";" in lines[0] else detect_delimiter(text)
+        reader = csv.reader(lines, delimiter=delim)
         v_count = 0
 
         for row_idx, row in enumerate(reader):
@@ -326,8 +349,9 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
             slug = re.sub(r"[^a-z0-9]+", "_", inf.lower()).strip("_")
             tts_forms = f"{inf}, {prt}, {prf_full}"
             a_path = register_audio(audio_jobs, tts_forms)
+            ap3_path = register_audio(audio_jobs, f"er, es, sie {p3}") if p3 else ""
 
-            irregular_verbs.append({
+            rec = {
                 "id": f"iv_{lvl.lower()}_{slug}_{v_count:03d}",
                 "lvl": lvl,
                 "inf": inf,
@@ -336,16 +360,23 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 "prf": prf_full,
                 "sein": is_sein,
                 "a": a_path,
-            })
+            }
+            if ap3_path:
+                rec["ap3"] = ap3_path
+            irregular_verbs.append(rec)
 
         print(f"⚡ Verben-Datei {vpath.name}: {v_count} unregelmäßige Verben geladen")
 
     # 2c. Verbs with Prepositions (csv/prep_verbs_*.csv)
+    # Optional Col 6: Chinese sentence translation (exz)
     prep_files = sorted(CSV_DIR.glob("prep_verbs_*.csv"))
     for ppath in prep_files:
         text = read_text_auto(ppath)
-        delim = ";" if ";" in text.splitlines()[0] else detect_delimiter(text)
-        reader = csv.reader(text.splitlines(), delimiter=delim)
+        lines = [ln for ln in text.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        delim = ";" if ";" in lines[0] else detect_delimiter(text)
+        reader = csv.reader(lines, delimiter=delim)
         p_count = 0
 
         for row_idx, row in enumerate(reader):
@@ -358,6 +389,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
             p = row[2].strip() if len(row) > 2 else ""
             kasus = row[3].strip() if len(row) > 3 else ""
             ex = row[4].strip() if len(row) > 4 else ""
+            exz = row[5].strip() if len(row) > 5 else ""
             if not v or not p:
                 continue
 
@@ -366,7 +398,7 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 break
 
             a_path = register_audio(audio_jobs, ex if ex else f"{v} {p}")
-            prep_verbs.append({
+            rec = {
                 "id": f"pv_{lvl.lower()}_{p_count:03d}",
                 "lvl": lvl,
                 "v": v,
@@ -374,7 +406,10 @@ def load_grammar_bundle(limit_per_file: Optional[int] = None, audio_jobs: Option
                 "kasus": kasus,
                 "ex": ex,
                 "a": a_path,
-            })
+            }
+            if exz:
+                rec["exz"] = exz
+            prep_verbs.append(rec)
 
         print(f"🎯 Präpositions-Datei {ppath.name}: {p_count} Verben geladen")
 
@@ -421,7 +456,7 @@ async def main():
     parser = argparse.ArgumentParser(description="Build vocab.json, grammar.json, and German Katja MP3 audio.")
     parser.add_argument("--limit", type=int, default=None, help="Nur N Einträge pro CSV testen")
     parser.add_argument("--no-audio", action="store_true", help="Nur JSONs aktualisieren, ohne MP3s")
-    parser.add_argument("--grammar-only", action="store_true", help="Nur grammar.json + Kursbuch-Audio erstellen")
+    parser.add_argument("--grammar-only", action="store_true", help="Nur grammar.json + Grammatik-Audio erstellen")
     args = parser.parse_args()
 
     audio_jobs: Dict[str, str] = {}
