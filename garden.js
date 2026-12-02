@@ -1,7 +1,7 @@
 /* =========================================================
-   GARDEN.JS — v5.0 In-Canvas Quick Care + Strict-Case Spelling
-   Floating Feed/Water Bubble | Top-Row Panel Icons | Always-On Dot
-   1-Question Care Quiz (Swap + 3-Fail Grace) | +1 ❤️/Game Max
+   GARDEN.JS — v7.0 Living Pixel Garden + 0-KB Cozy Music Box
+   Floating Feed/Water Bubble | 1-Question Care Quiz
+   5 Word Mini-Games + Gedächtnis-Rettung | Top-Layer Modals
    ========================================================= */
 (function () {
   const G = window.GART;
@@ -22,6 +22,7 @@
 
   const openCatRosterBtn = document.getElementById("openCatRosterBtn");
   const activeCatsBadge = document.getElementById("activeCatsBadge");
+  const gardenMusicBtn = document.getElementById("gardenMusicBtn");
   const weatherToggleBtn = document.getElementById("weatherToggleBtn");
   const cleanAllMessBtn = document.getElementById("cleanAllMessBtn");
   const messCountBadge = document.getElementById("messCountBadge");
@@ -116,7 +117,7 @@
   function getMaxCats() { return Math.max(1, Math.min(10, window.WB.state.maxCats || 5)); }
 
   /* =========================================================
-     1. SQUARE-PIXEL CANVAS & PANORAMIC CAMERA (ZERO REFLOW LOOP)
+     1. SQUARE-PIXEL CANVAS, PANORAMIC CAMERA & 0-KB MUSIC BOX
      ========================================================= */
   function syncCanvasResolution() {
     if (!gardenViewport) return;
@@ -158,18 +159,104 @@
     }
   }
 
+  // Cozy 0-KB Web Audio Music Box (Pentatonic Cmaj7 / Fmaj7 chimes)
+  const GARDEN_NOTES = [261.63, 329.63, 392.0, 493.88, 349.23, 440.0, 523.25, 392.0, 293.66, 349.23, 440.0, 392.0];
+  let musicTimer = null;
+  let musicStep = 0;
+  let musicDuckUntil = 0;
+
+  function syncGardenMusicBtn() {
+    if (!gardenMusicBtn || !window.WB) return;
+    const on = Boolean(window.WB.state.gardenMusic);
+    gardenMusicBtn.classList.toggle("music-on", on);
+    gardenMusicBtn.textContent = on ? "🎶" : "🎵";
+  }
+
+  function playCozyChimeNote() {
+    if (!window.WB || !window.WB.state.gardenMusic) return;
+    if (!gardenViewEl || !gardenViewEl.classList.contains("active") || document.visibilityState !== "visible") return;
+    if (performance.now() < musicDuckUntil) return;
+    try {
+      const ctx = window.WB.ensureSfxContext();
+      if (!ctx || ctx.state !== "running") return;
+      const now = ctx.currentTime;
+      const freq = GARDEN_NOTES[musicStep % GARDEN_NOTES.length];
+      musicStep++;
+
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = musicStep % 4 === 0 ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(920, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.022, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.2);
+    } catch (_) {}
+  }
+
+  function startGardenMusic() {
+    syncGardenMusicBtn();
+    if (!window.WB || !window.WB.state.gardenMusic || musicTimer !== null) return;
+    musicTimer = setInterval(playCozyChimeNote, 780);
+  }
+
+  function stopGardenMusic() {
+    if (musicTimer !== null) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+  }
+
+  window.duckGardenMusic = function (ms = 3200) {
+    musicDuckUntil = Math.max(musicDuckUntil, performance.now() + ms);
+  };
+
+  if (gardenMusicBtn) {
+    gardenMusicBtn.addEventListener("click", () => {
+      if (!window.WB) return;
+      window.WB.state.gardenMusic = !window.WB.state.gardenMusic;
+      window.WB.saveProgress();
+      syncGardenMusicBtn();
+      if (window.WB.state.gardenMusic) {
+        musicDuckUntil = 0;
+        startGardenMusic();
+        playCozyChimeNote();
+        window.WB.showToast("🎶 Garten-Musikbox AN");
+      } else {
+        stopGardenMusic();
+        window.WB.showToast("🎵 Garten-Musikbox AUS");
+      }
+    });
+  }
+
   window.onGardenTabActiveChange = function (isActive) {
     if (isActive) {
       syncCanvasResolution();
       startGardenLoop();
+      startGardenMusic();
     } else {
       stopGardenLoop();
+      stopGardenMusic();
     }
   };
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") startGardenLoop();
-    else stopGardenLoop();
+    if (document.visibilityState === "visible") {
+      startGardenLoop();
+      if (gardenViewEl && gardenViewEl.classList.contains("active")) startGardenMusic();
+    } else {
+      stopGardenLoop();
+      stopGardenMusic();
+    }
   });
 
   /* =========================================================
@@ -455,7 +542,6 @@
       el.classList.toggle("claimed", claimed);
     }
 
-    // Games tab icon always carries the red click-nudge dot!
     if (gamesNavDot) gamesNavDot.classList.remove("hidden");
 
     for (const plot of Object.values(g.plots || {})) {
@@ -1474,7 +1560,7 @@
       });
     }
 
-    gameModal.classList.remove("hidden");
+    openGameModal();
     renderCareQuestion();
   }
 
@@ -1711,8 +1797,9 @@
         </div>
         <div style="margin-bottom:4px;">${window.WB.renderGermanWordHtml(wordObj)}${window.WB.renderAnatomyHtml(wordObj)}</div>
         <div style="font-size:0.92rem;font-weight:700;color:var(--ink-2);margin-bottom:3px;">${window.WB.escapeHtml(wordObj.zh)}</div>
-        ${wordObj.ex ? `<div style="font-size:0.85rem;color:var(--muted);">${window.WB.highlightInExample(wordObj)}</div>` : ""}
+        ${wordObj.ex ? `<div style="font-size:0.85rem;color:var(--muted);">${window.WB.renderExampleWithTransHtml(wordObj)}</div>` : ""}
       `;
+      window.WB.bindTransToggles(gardenPanel);
       gardenPanel.querySelector("#gpCloseBtn").addEventListener("click", closeGardenPanel);
       gardenPanel.querySelector("#gpPlayW").addEventListener("click", (e) => { window.WB.pausePodcastIfRunning(); window.WB.playAudioFile(wordObj.aw, wordObj.w, e.currentTarget); });
       const exBtn = gardenPanel.querySelector("#gpPlayEx");
@@ -1836,9 +1923,13 @@
       grid.appendChild(card);
     }
     catRosterModal.classList.remove("hidden");
+    if (window.WB.syncBulletinLayer) window.WB.syncBulletinLayer();
   }
   openCatRosterBtn.addEventListener("click", openCatRosterModal);
-  closeCatRosterBtn.addEventListener("click", () => catRosterModal.classList.add("hidden"));
+  closeCatRosterBtn.addEventListener("click", () => {
+    catRosterModal.classList.add("hidden");
+    if (window.WB.syncBulletinLayer) window.WB.syncBulletinLayer();
+  });
 
   const WEATHER_CYCLE = ["auto", "dawn", "morning", "day", "sunset", "twilight", "night", "rain"];
   weatherToggleBtn.addEventListener("click", () => {
@@ -1957,95 +2048,120 @@
   function getGamePool() {
     const st = window.WB.state;
     const vocab = st.vocab;
-    const f = st.gameFilter;
-    let pool = vocab.filter((v) => window.WB.matchesPos(v, st.gamePos));
-
-    if (f === "A1" || f === "A2" || f === "B1") {
-      let filtered = pool.filter((v) => v.lvl === f);
-      if (st.gameUnit !== "ALL") {
-        const uf = filtered.filter((v) => v.u === st.gameUnit);
-        if (uf.length >= 3) filtered = uf;
-      }
-      if (filtered.length >= 3) pool = filtered;
-    } else if (f === "STAR") {
-      const starList = pool.filter((v) => st.progress.stars[v.id]);
-      if (starList.length >= 3) pool = starList;
-    } else if (f === "AGAIN") {
-      const agList = pool.filter((v) => st.progress.again[v.id]);
-      if (agList.length >= 3) pool = agList;
-    }
+    const pool = vocab.filter((v) => window.WB.matchesMultiScope(v, st.gameFilters, st.gameUnits, st.gamePosList));
     return pool.length >= 3 ? pool : vocab;
   }
 
-  function openGameUnits(lvl) {
+  function openGameUnits() {
     const st = window.WB.state;
-    return window.WB.renderUnitStrip(gameUnitRow, lvl, st.gameUnit, (u) => {
-      st.gameUnit = u; window.WB.saveProgress(); openGameUnits(lvl);
-      if (window.WB.updateAllFilterLabels) window.WB.updateAllFilterLabels();
+    return window.WB.renderMultiUnitStrip(gameUnitRow, st.gameFilters, st.gameUnits, (uKey) => {
+      st.gameUnits = window.WB.toggleChipValue(st.gameUnits, uKey, st.gameMulti);
+      window.WB.saveProgress(); openGameUnits();
+      window.WB.updateAllFilterLabels();
     });
   }
 
   function openGamePos() {
     const st = window.WB.state;
-    window.WB.renderPosStrip(gamePosRow, st.gamePos, (pos) => {
-      st.gamePos = pos; window.WB.saveProgress(); openGamePos();
-      if (window.WB.updateAllFilterLabels) window.WB.updateAllFilterLabels();
+    window.WB.renderMultiPosStrip(gamePosRow, st.gamePosList, (pos) => {
+      st.gamePosList = window.WB.toggleChipValue(st.gamePosList, pos, st.gameMulti);
+      window.WB.saveProgress(); openGamePos();
+      window.WB.updateAllFilterLabels();
     });
+  }
+
+  function syncGameRowUi() {
+    const st = window.WB.state;
+    const gameRow = document.getElementById("gameLevelRow");
+    window.WB.attachMultiToggleBtn(gameRow, () => st.gameMulti, (on) => {
+      st.gameMulti = on;
+      if (!on) {
+        st.gameFilters = st.gameFilters.length ? [st.gameFilters[0]] : ["ALL"];
+        st.gameUnits = window.WB.pruneUnitsForFilters(st.gameFilters, st.gameUnits.slice(0, 1));
+        st.gamePosList = st.gamePosList.length ? [st.gamePosList[0]] : ["ALL"];
+        if (!st.gameFilters.includes("ALL")) { st.gamePosList = ["ALL"]; gamePosOpen = false; gamePosRow.classList.add("hidden"); }
+      }
+      window.WB.applyRowChipClasses(gameRow, "glvl", st.gameFilters, st.gameMulti, gamePosOpen, gameUnitOpen);
+      window.WB.saveProgress();
+      window.WB.updateAllFilterLabels();
+      window.WB.showToast(on ? "☑️ Mehrfachauswahl AN" : "◻️ Einzelauswahl AN");
+    });
+    window.WB.applyRowChipClasses(gameRow, "glvl", st.gameFilters, st.gameMulti, gamePosOpen, gameUnitOpen);
   }
 
   window.restoreSavedGameStrips = function () {
     const st = window.WB.state;
-    if (st.gameFilter === "ALL" && st.gamePos !== "ALL") {
+    if (!st.gamePosList.includes("ALL")) {
       gamePosOpen = true;
       openGamePos();
-      const chip = document.querySelector('#gameLevelRow .chip[data-glvl="ALL"]');
-      if (chip) chip.classList.add("sub-open");
-    } else if (["A1", "A2", "B1"].includes(st.gameFilter) && st.gameUnit !== "ALL") {
-      gameUnitOpen = true;
-      if (openGameUnits(st.gameFilter)) {
-        const chip = document.querySelector(`#gameLevelRow .chip[data-glvl="${st.gameFilter}"]`);
-        if (chip) chip.classList.add("sub-open");
-      }
     }
+    if (!st.gameUnits.includes("ALL")) {
+      gameUnitOpen = true;
+      openGameUnits();
+    }
+    syncGameRowUi();
   };
 
-  document.querySelectorAll("#gameLevelRow .chip").forEach((chip) => {
+  document.querySelectorAll("#gameLevelRow .chip[data-glvl]").forEach((chip) => {
     chip.addEventListener("click", () => {
       window.WB.playSfx("tap");
       const st = window.WB.state;
       const target = chip.dataset.glvl;
       const isLevel = target === "A1" || target === "A2" || target === "B1";
       const isAll = target === "ALL";
-      const sameLevel = isLevel && st.gameFilter === target;
-      const sameAll = isAll && st.gameFilter === "ALL";
-
-      document.querySelectorAll("#gameLevelRow .chip").forEach((c) => { c.classList.toggle("active", c === chip); c.classList.remove("sub-open"); });
-      st.gameFilter = target;
 
       if (isAll) {
-        st.gameUnit = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
-        gamePosOpen = sameAll ? !gamePosOpen : true;
-        if (gamePosOpen) { openGamePos(); chip.classList.add("sub-open"); }
+        if (!st.gameMulti) {
+          const sameAll = st.gameFilters.includes("ALL");
+          st.gameFilters = ["ALL"];
+          st.gameUnits = ["ALL"]; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+          gamePosOpen = sameAll ? !gamePosOpen : true;
+        } else {
+          gamePosOpen = !gamePosOpen;
+        }
+        if (gamePosOpen) openGamePos();
         else gamePosRow.classList.add("hidden");
       } else if (isLevel) {
-        st.gamePos = "ALL"; gamePosOpen = false; gamePosRow.classList.add("hidden");
-        if (sameLevel) gameUnitOpen = !gameUnitOpen;
-        else { st.gameUnit = "ALL"; gameUnitOpen = true; }
-        if (gameUnitOpen) {
-          const has = openGameUnits(target);
-          if (has) chip.classList.add("sub-open");
-          else if (sameLevel) window.WB.showToast("💡 Noch keine Einheit in vocab.json für " + target);
-        } else gameUnitRow.classList.add("hidden");
+        const wasActive = st.gameFilters.includes(target);
+        st.gameFilters = window.WB.toggleChipValue(st.gameFilters, target, st.gameMulti);
+        st.gameUnits = window.WB.pruneUnitsForFilters(st.gameFilters, st.gameUnits);
+        if (!st.gameMulti) {
+          st.gamePosList = ["ALL"]; gamePosOpen = false; gamePosRow.classList.add("hidden");
+          gameUnitOpen = wasActive ? !gameUnitOpen : true;
+          if (!wasActive) st.gameUnits = ["ALL"];
+        } else {
+          gameUnitOpen = st.gameFilters.some((f) => f === "A1" || f === "A2" || f === "B1");
+        }
+        if (gameUnitOpen) openGameUnits();
+        else gameUnitRow.classList.add("hidden");
       } else {
-        st.gameUnit = "ALL"; gameUnitOpen = false; gameUnitRow.classList.add("hidden");
-        st.gamePos = "ALL"; gamePosOpen = false; gamePosRow.classList.add("hidden");
+        st.gameFilters = window.WB.toggleChipValue(st.gameFilters, target, st.gameMulti);
+        st.gameUnits = window.WB.pruneUnitsForFilters(st.gameFilters, st.gameUnits);
+        if (!st.gameMulti) {
+          gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+          st.gamePosList = ["ALL"]; gamePosOpen = false; gamePosRow.classList.add("hidden");
+        } else if (st.gameFilters.some((f) => f === "A1" || f === "A2" || f === "B1")) {
+          openGameUnits();
+        } else {
+          gameUnitOpen = false; gameUnitRow.classList.add("hidden");
+        }
       }
+      syncGameRowUi();
       window.WB.saveProgress();
-      if (window.WB.updateAllFilterLabels) window.WB.updateAllFilterLabels();
+      window.WB.updateAllFilterLabels();
     });
   });
 
-  function closeGameModal() { window.WB.stopAudio(); gameModal.classList.add("hidden"); }
+  function openGameModal() {
+    gameModal.classList.remove("hidden");
+    if (window.WB.syncBulletinLayer) window.WB.syncBulletinLayer();
+  }
+
+  function closeGameModal() {
+    window.WB.stopAudio();
+    gameModal.classList.add("hidden");
+    if (window.WB.syncBulletinLayer) window.WB.syncBulletinLayer();
+  }
   closeGameModalBtn.addEventListener("click", () => { window.WB.playSfx("tap"); closeGameModal(); });
 
   function setModalHeader(title, idx, total, combo) {
@@ -2109,7 +2225,7 @@
     gameModalBody.querySelector("#backGardenBtn").addEventListener("click", closeGameModal);
   }
 
-  // 1. 🧩 Lückentext (Exact Match Slicing + Unique Distractors!)
+  // 1. 🧩 Lückentext
   function startClozeGame() {
     window.WB.pausePodcastIfRunning();
     const pool = prioritizeFading(getGamePool()), eligible = [];
@@ -2164,7 +2280,9 @@
           if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === q.matchedWord) b.classList.add("correct"); }); }
           applyLearningOutcome(q.item, isRight, "🧩");
-          gameModalBody.querySelector("#clozeSent").innerHTML = window.WB.highlightInExample(q.item);
+          const sentEl = gameModalBody.querySelector("#clozeSent");
+          sentEl.innerHTML = window.WB.renderExampleWithTransHtml(q.item);
+          window.WB.bindTransToggles(sentEl);
           const fbEl = gameModalBody.querySelector("#clozeFb");
           fbEl.innerHTML = `<div class="quiz-feedback g-${q.item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
           fbEl.querySelector("#nextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -2172,7 +2290,7 @@
         optsEl.appendChild(btn);
       });
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
   // 2. 🎨 Der / Die / Das
@@ -2211,7 +2329,7 @@
         });
       });
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
   // 3. 🎧 Hör-Blitz
@@ -2253,16 +2371,17 @@
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
           applyLearningOutcome(item, isRight, "🎧");
           const fbEl = gameModalBody.querySelector("#hbFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);margin-top:5px;">${window.WB.highlightInExample(item)}</div>` : ""}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);margin-top:5px;">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          window.WB.bindTransToggles(fbEl);
           fbEl.querySelector("#nextHbBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
-  // 4. 🫧 Satz-Puzzle (Per-Bubble Green/Red Mistake Diffing + Full Solution!)
+  // 4. 🫧 Satz-Puzzle
   function splitIntoSmartChunks(sentence) {
     const words = sentence.trim().split(/\s+/).filter(Boolean);
     if (words.length <= 6) return words;
@@ -2364,7 +2483,8 @@
           applyLearningOutcome(item, !hadMistake, "🫧");
           paintBubbles();
           gameModalBody.querySelector("#spActions").classList.add("hidden");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;color:var(--das);margin-bottom:5px;">✅ Richtig!</div><div style="font-size:0.96rem;margin-bottom:7px;">${window.WB.highlightInExample(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;color:var(--das);margin-bottom:5px;">✅ Richtig!</div><div style="font-size:0.96rem;margin-bottom:7px;">${window.WB.renderExampleWithTransHtml(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          window.WB.bindTransToggles(fbEl);
           fbEl.querySelector("#nextSpBtn").addEventListener("click", () => { idx++; renderQ(); });
           fbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         } else {
@@ -2378,10 +2498,10 @@
       });
       paintBubbles();
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
-  // 5. ✍️ Buchstabier-Duell (Strict Capitalization + Clean Gendered-Noun Base!)
+  // 5. ✍️ Buchstabier-Duell
   function startSpellingGame() {
     window.WB.pausePodcastIfRunning();
     const eligible = prioritizeFading(getGamePool().filter((v) => {
@@ -2512,7 +2632,6 @@
           const gCh = guessStr[i];
           const tCh = target[i];
           const span = document.createElement("span");
-          // Exact capitalization check: 'p' vs 'P' marks red!
           if (gCh !== undefined && tCh !== undefined && gCh === tCh) {
             span.className = "spell-char-btn ok";
             span.textContent = tCh;
@@ -2572,10 +2691,10 @@
       textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitAnswer(); });
       syncSlots();
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
-  // 🧠 Gedächtnis-Rettung (Ebbinghaus Forgetting-Curve Rescue Sprint!)
+  // 🧠 Gedächtnis-Rettung
   function startMemoryRescue() {
     window.WB.pausePodcastIfRunning();
     const vocab = window.WB.state.vocab;
@@ -2619,13 +2738,14 @@
           else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
           applyLearningOutcome(item, isRight, "🧠");
           const fbEl = gameModalBody.querySelector("#rsFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}">${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);">${window.WB.highlightInExample(item)}</div>` : ""}${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextRsBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}">${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}${window.WB.renderAnatomyHtml(item)}</div><button class="next-q-btn" id="nextRsBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          window.WB.bindTransToggles(fbEl);
           fbEl.querySelector("#nextRsBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
         optsEl.appendChild(btn);
       });
     }
-    gameModal.classList.remove("hidden"); renderQ();
+    openGameModal(); renderQ();
   }
 
   document.getElementById("launchRescueBtn").addEventListener("click", startMemoryRescue);
@@ -2637,6 +2757,7 @@
 
   window.initGardenModule = function () {
     syncCanvasResolution();
+    syncGardenMusicBtn();
     syncDailyGardenLifecycle();
     startGardenLoop();
   };

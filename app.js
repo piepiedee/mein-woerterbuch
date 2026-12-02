@@ -1,8 +1,7 @@
 /* =========================================================
-   MEIN WÖRTERBUCH (A1–B1) — v6.0 Core App
-   6-Tier Ranked Search + Auto-Top + Joined Search Tab Pill
-   Icon-Only Stand Quick Menu + Bottom Collapsible Filter Docks
-   Safari Full-Screen Scroll (Tabs 1/2/3/5) + Kursbuch Support
+   MEIN WÖRTERBUCH (A1–B1) — v7.1 Core App
+   Option B Full Multi-Select (☐/☑) + Verb Cross-Linker
+   Unified A2·E1 Pills + 译 Sentence Translations + Top Broadcasts
    ========================================================= */
 
 const STORAGE_KEY = "mein_woerterbuch_progress_v1";
@@ -56,7 +55,7 @@ const INFO_GUIDES = {
     title: "ⓘ Wörterbuch",
     rows: [
       ["🔍 ▾", "Unten im Such-Tab direkt eintippen! Tippe <strong>🔍 ▾</strong> im Wörterbuch für <strong>Wort</strong>, <strong>Satz</strong> oder <strong>Bedeutung</strong>."],
-      ["🎚️", "Tippe die <strong>Filter-Pille</strong> über der Leiste für Niveau, Einheit, <strong>der/die/das</strong>, ⭐ oder 🔁. Beim Scrollen klappt sie automatisch ein!"],
+      ["☐ / ☑", "Tippe <strong>☐</strong> in der Filterleiste für <strong>Mehrfachauswahl</strong> (z. B. <em>der + die</em>, <em>A1 + A2</em> oder <em>sein + sich</em>)!"],
       ["⚙️", "Oben rechts öffnet <strong>Schnell-Optionen</strong> (Tempo, Tag/Nacht, Hand, Skin) und <strong>📊 Stand</strong>."],
       ["🔊 / 💬", "Katja liest Wort oder Satz vor. Links/Rechts-Ausrichtung umschaltbar über <strong>⚙️ → 👉/👈</strong>."],
     ],
@@ -65,18 +64,18 @@ const INFO_GUIDES = {
     title: "ⓘ Laut lesen & Nachsprechen",
     rows: [
       ["👈 / 👉", "Auf der ganzen Karte nach <strong>rechts</strong> wischen = ✅ Kann ich · nach <strong>links</strong> = 🔁 Noch mal."],
-      ["🎚️", "Tippe die <strong>Filter-Pille</strong> unten für Niveau/Einheit sowie ⚡ Auto-Ton, 🎧 Hör-Modus, 🔀 Mischen & ▶️ Auto-Lautlesen."],
+      ["☐ / ☑", "Tippe <strong>🎚️</strong> → <strong>☐</strong> für Mehrfachauswahl beim Lern-Deck (z. B. <em>A2 + der/die</em>)!"],
       ["🎤 🗣️ 🔁", "<strong>Echo-Studio:</strong> Erst 🔊 (Wort) oder 💬 (Satz) antippen → 🎤 aufnehmen → 🔁 vergleichen!"],
       ["🧠 %", "<strong>Vergessenskurve:</strong> Zeigt, wie frisch das Wort im Gedächtnis ist (🌱 → 👑)."],
     ],
   },
   games: {
-    title: "ⓘ Spiele & Kursbuch",
+    title: "ⓘ Spiele & Grammatik",
     rows: [
-      ["📚", "Schalte oben zwischen <strong>🔤 Wörter</strong> und <strong>📚 Kursbuch</strong> um für Satz-Umbau, Stammformen, Verben+Präp. & Phonetik!"],
+      ["📘", "Schalte unten zwischen <strong>🔤 Wörter</strong> und <strong>📘 Grammatik</strong> um für Satz-Umbau, Stammformen, Verben+Präp. & Phonetik!"],
       ["❤️", "Jedes Mini-Spiel schenkt 1× täglich <strong>+1 ❤️ Herz</strong> (ab 50%) zum Adoptieren der 10 Katzen!"],
       ["🎯", "<strong>Tages-Missionen</strong> schenken je <strong>+2 ❤️ & +2 🌱 Samen</strong> — der exklusive Weg für neue Samen!"],
-      ["✍️", "<strong>Buchstabier-Duell</strong> prüft jetzt echte <strong>Groß-/Kleinschreibung</strong> (z. B. <em>Pampa</em> statt <em>pampa</em>)!"],
+      ["✍️", "<strong>Buchstabier-Duell</strong> prüft echte <strong>Groß-/Kleinschreibung</strong> (z. B. <em>Pampa</em> statt <em>pampa</em>)!"],
     ],
   },
   garden: {
@@ -84,7 +83,7 @@ const INFO_GUIDES = {
     rows: [
       ["🎓", "<strong>Gießen & Füttern im Garten:</strong> Tippe auf eine Pflanze oder Katze → direkt über dem Garten erscheint eine Schnell-Blase für das 1-Frage-Quiz (nach 3 Versuchen klappt es trotzdem!)."],
       ["❤️ / 🌱", "<strong>❤️ Herzen</strong> adoptieren neue Katzen (30 ❤️) · <strong>🌱 Samen</strong> aus Tages-Missionen pflanzen Blumen & Spielzeug."],
-      ["⇆", "Ziehe nach <strong>links (Teich & Enten)</strong> und <strong>rechts (Katzen-Veranda)</strong>!"],
+      ["🎵", "Tippe <strong>🎵</strong> oben rechts für ruhige Garten-Musik (pausiert automatisch, wenn Katja spricht)."],
       ["⛶", "<strong>Vollbild:</strong> Tippe <strong>✕</strong> oben rechts oder ein beliebiges Icon unten zum Beenden."],
     ],
   },
@@ -102,14 +101,14 @@ const state = {
   vocab: [],
   activeTab: "dict",
 
-  dictFilter: "ALL", dictUnit: "ALL", dictPos: "ALL", dictUnitOpen: false, dictPosOpen: false,
+  dictFilters: ["ALL"], dictUnits: ["ALL"], dictPosList: ["ALL"], dictMulti: false, dictUnitOpen: false, dictPosOpen: false,
   dictQuery: "", searchScope: "ALL", dictVisibleCount: PAGE_SIZE,
   spotlightItem: null,
 
-  deckFilter: "ALL", deckUnit: "ALL", deckPos: "ALL", deckUnitOpen: false, deckPosOpen: false,
+  deckFilters: ["ALL"], deckUnits: ["ALL"], deckPosList: ["ALL"], deckMulti: false, deckUnitOpen: false, deckPosOpen: false,
   deck: [], cardIdx: 0, revealed: false, blindMode: false, autoPlay: false, slowMode: false,
 
-  gameFilter: "ALL", gameUnit: "ALL", gamePos: "ALL",
+  gameFilters: ["ALL"], gameUnits: ["ALL"], gamePosList: ["ALL"], gameMulti: false,
 
   themeMode: "auto",
   lastLightTheme: "forest",
@@ -117,6 +116,7 @@ const state = {
   size: "md",
   font: "sans",
   sfx: true,
+  gardenMusic: false,
 
   hand: "right",
   fsWord: "md",
@@ -231,7 +231,6 @@ const gameFilterClose = document.getElementById("gameFilterClose");
 // Tab 1 Content
 const spotlightCardEl = document.getElementById("spotlightCard");
 const spotLevelEl = document.getElementById("spotLevel");
-const spotUnitEl = document.getElementById("spotUnit");
 const spotWordEl = document.getElementById("spotWord");
 const spotAnatomyEl = document.getElementById("spotAnatomy");
 const spotZhEl = document.getElementById("spotZh");
@@ -254,7 +253,6 @@ const studyCardEl = document.getElementById("studyCard");
 const stampLeftEl = document.getElementById("stampLeft");
 const stampRightEl = document.getElementById("stampRight");
 const cardLevelEl = document.getElementById("cardLevel");
-const cardUnitPillEl = document.getElementById("cardUnitPill");
 const cardGenderEl = document.getElementById("cardGender");
 const cardSrsDotEl = document.getElementById("cardSrsDot");
 const cardMemoryPillEl = document.getElementById("cardMemoryPill");
@@ -340,11 +338,23 @@ function scrollActiveToTop() {
 }
 
 /* =========================================================
-   1. 📢 SCROLLING HEADER BULLETIN MARQUEE ENGINE
+   1. 📢 SCROLLING HEADER BULLETIN MARQUEE ENGINE (TOP-MOST OVER MODALS)
    ========================================================= */
+const appStickyTopEl = document.querySelector(".app-sticky-top");
+function syncBulletinLayer() {
+  const hasModal = Boolean(document.querySelector(".game-modal:not(.hidden)"));
+  if (hasModal) {
+    if (bulletinBar.parentElement !== document.body) document.body.appendChild(bulletinBar);
+  } else if (appStickyTopEl && bulletinBar.parentElement !== appStickyTopEl) {
+    appStickyTopEl.insertBefore(bulletinBar, podcastBar);
+  }
+  bulletinBar.classList.toggle("over-modal", hasModal);
+}
+
 function renderBulletin(text, level = "info", loop = false) {
   if (!text) { bulletinBar.classList.add("hidden"); return; }
   bulletinBar.className = `bulletin-bar ${level === "danger" ? "danger" : level === "alert" ? "alert" : ""}`;
+  syncBulletinLayer();
   const dur = Math.max(7.5, Math.min(16, 5.5 + text.length * 0.085));
   bulletinTrack.style.setProperty("--ticker-dur", `${dur.toFixed(1)}s`);
   bulletinTrack.className = `bulletin-track ${loop ? "" : "once"}`;
@@ -569,7 +579,7 @@ function ensureTodayQuests() {
 }
 
 function sanitizeArtikelPos(val) {
-  return ["ALL", "der", "die", "das"].includes(val) ? val : "ALL";
+  return ["ALL", "der", "die", "das", "verb", "sein", "sich", "prep"].includes(val) ? val : "ALL";
 }
 
 function loadProgress() {
@@ -612,17 +622,26 @@ function loadProgress() {
 
       if (["ALL", "WORD", "EX", "ZH"].includes(p.searchScope)) state.searchScope = p.searchScope;
 
-      if (p.dictFilter) state.dictFilter = p.dictFilter;
-      if (p.dictUnit) state.dictUnit = p.dictUnit;
-      if (p.dictPos) state.dictPos = sanitizeArtikelPos(p.dictPos);
+      const loadScope = (arrKey, legacyVal, legacyUnit, arrUnitKey, arrPosKey, legacyPos, multiKey) => {
+        if (Array.isArray(p[arrKey]) && p[arrKey].length) state[arrKey] = p[arrKey];
+        else if (p[legacyVal]) state[arrKey] = [p[legacyVal]];
 
-      if (p.deckFilter) state.deckFilter = p.deckFilter;
-      if (p.deckUnit) state.deckUnit = p.deckUnit;
-      if (p.deckPos) state.deckPos = sanitizeArtikelPos(p.deckPos);
+        if (Array.isArray(p[arrUnitKey]) && p[arrUnitKey].length) state[arrUnitKey] = p[arrUnitKey];
+        else if (p[legacyUnit] && p[legacyUnit] !== "ALL" && ["A1", "A2", "B1"].includes(state[arrKey][0])) {
+          state[arrUnitKey] = [`${state[arrKey][0]}::${p[legacyUnit]}`];
+        }
 
-      if (p.gameFilter) state.gameFilter = p.gameFilter;
-      if (p.gameUnit) state.gameUnit = p.gameUnit;
-      if (p.gamePos) state.gamePos = sanitizeArtikelPos(p.gamePos);
+        if (Array.isArray(p[arrPosKey]) && p[arrPosKey].length) {
+          const clean = p[arrPosKey].map(sanitizeArtikelPos).filter((x) => x !== "ALL");
+          state[arrPosKey] = clean.length ? clean : ["ALL"];
+        } else if (p[legacyPos]) {
+          state[arrPosKey] = [sanitizeArtikelPos(p[legacyPos])];
+        }
+        if (typeof p[multiKey] === "boolean") state[multiKey] = p[multiKey];
+      };
+      loadScope("dictFilters", "dictFilter", "dictUnit", "dictUnits", "dictPosList", "dictPos", "dictMulti");
+      loadScope("deckFilters", "deckFilter", "deckUnit", "deckUnits", "deckPosList", "deckPos", "deckMulti");
+      loadScope("gameFilters", "gameFilter", "gameUnit", "gameUnits", "gamePosList", "gamePos", "gameMulti");
 
       if (["ALL", "A1", "A2", "B1", "STAR", "AGAIN"].includes(p.podcastFilter)) state.podcastFilter = p.podcastFilter;
       if (p.podcastUnit) state.podcastUnit = p.podcastUnit;
@@ -630,9 +649,9 @@ function loadProgress() {
       if (p.podcastMode === "word" || p.podcastMode === "both") state.podcastMode = p.podcastMode;
       if (p.podcastLen === 0 || p.podcastLen === 15 || p.podcastLen === 30) state.podcastLen = p.podcastLen;
 
-      if (state.dictFilter !== "ALL") state.dictPos = "ALL";
-      if (state.deckFilter !== "ALL") state.deckPos = "ALL";
-      if (state.gameFilter !== "ALL") state.gamePos = "ALL";
+      if (!state.dictMulti && !state.dictFilters.includes("ALL")) state.dictPosList = ["ALL"];
+      if (!state.deckMulti && !state.deckFilters.includes("ALL")) state.deckPosList = ["ALL"];
+      if (!state.gameMulti && !state.gameFilters.includes("ALL")) state.gamePosList = ["ALL"];
 
       if (p.themeMode) state.themeMode = p.themeMode;
       else if (p.theme) state.themeMode = p.theme;
@@ -642,6 +661,7 @@ function loadProgress() {
       if (p.size) state.size = p.size;
       if (p.font) state.font = p.font;
       if (typeof p.sfx === "boolean") state.sfx = p.sfx;
+      if (typeof p.gardenMusic === "boolean") state.gardenMusic = p.gardenMusic;
       if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
       if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
 
@@ -673,15 +693,18 @@ function saveProgress() {
       JSON.stringify({
         ...state.progress,
         searchScope: state.searchScope,
-        dictFilter: state.dictFilter,
-        dictUnit: state.dictUnit,
-        dictPos: state.dictPos,
-        deckFilter: state.deckFilter,
-        deckUnit: state.deckUnit,
-        deckPos: state.deckPos,
-        gameFilter: state.gameFilter,
-        gameUnit: state.gameUnit,
-        gamePos: state.gamePos,
+        dictFilters: state.dictFilters,
+        dictUnits: state.dictUnits,
+        dictPosList: state.dictPosList,
+        dictMulti: state.dictMulti,
+        deckFilters: state.deckFilters,
+        deckUnits: state.deckUnits,
+        deckPosList: state.deckPosList,
+        deckMulti: state.deckMulti,
+        gameFilters: state.gameFilters,
+        gameUnits: state.gameUnits,
+        gamePosList: state.gamePosList,
+        gameMulti: state.gameMulti,
         podcastFilter: state.podcastFilter,
         podcastUnit: state.podcastUnit,
         podcastMode: state.podcastMode,
@@ -692,6 +715,7 @@ function saveProgress() {
         size: state.size,
         font: state.font,
         sfx: state.sfx,
+        gardenMusic: state.gardenMusic,
         autoPlay: state.autoPlay,
         slowMode: state.slowMode,
         hand: state.hand,
@@ -956,7 +980,7 @@ function foldExpanded(str) {
 }
 
 /* =========================================================
-   4. FILTERS, EINHEIT, ARTIKEL & SMART GERMAN WORD PARSER
+   4. FILTERS, OPTION-B MULTI-SELECT & VERB CROSS-LINKER
    ========================================================= */
 function formatUnitLabel(u) {
   if (!u) return "";
@@ -1001,13 +1025,153 @@ const POS_OPTIONS = [
   { key: "der", label: "der" },
   { key: "die", label: "die" },
   { key: "das", label: "das" },
+  { key: "verb", label: "Verb" },
+  { key: "sein", label: "sein" },
+  { key: "sich", label: "sich" },
+  { key: "prep", label: "+Präp." },
 ];
 
-function renderPosStrip(containerEl, selectedPos, onPick) {
+const grammarVerbMap = new Map();
+const grammarPrepMap = new Map();
+
+function setGrammarData(data) {
+  grammarVerbMap.clear();
+  grammarPrepMap.clear();
+  if (data && Array.isArray(data.irregularVerbs)) {
+    for (const v of data.irregularVerbs) {
+      const key = (v.inf || "").replace(/\s*\(sich\)\s*/i, "").trim().toLowerCase();
+      if (key && !grammarVerbMap.has(key)) grammarVerbMap.set(key, v);
+    }
+  }
+  if (data && Array.isArray(data.prepVerbs)) {
+    for (const p of data.prepVerbs) {
+      const clean = (p.v || "").replace(/^sich\s+/i, "").trim().toLowerCase();
+      if (!clean) continue;
+      if (!grammarPrepMap.has(clean)) grammarPrepMap.set(clean, []);
+      grammarPrepMap.get(clean).push(p);
+    }
+  }
+  if (state.vocab.length) {
+    renderSpotlight();
+    if (state.activeTab === "dict") renderDictionary();
+    if (state.activeTab === "practice" && state.deck.length) renderPracticeCard(false);
+  }
+}
+
+function getVerbMeta(item) {
+  if (!item || item.g !== "other") return { isVerb: false, isSein: false, isSich: false, prt: "", preps: [] };
+  const w = (item.w || "").trim();
+  const baseRaw = getCoreHeadword(item).replace(/\s*\(sich[^)]*\)/gi, "").trim().toLowerCase();
+  const baseKey = baseRaw.split(/\s+/)[0] || baseRaw;
+  const gVerb = grammarVerbMap.get(baseKey) || grammarVerbMap.get(baseRaw) || null;
+  const gPreps = grammarPrepMap.get(baseKey) || grammarPrepMap.get(baseRaw) || [];
+
+  const hasVerbShape = /,\s*(?:sie|er|es)\s+/i.test(w) || Boolean(gVerb) || gPreps.length > 0;
+  const prepM = /^([a-zäöüß]+)\s*\((sich\s+)?(an|auf|über|für|mit|von|bei|in|um|nach|zu)\)/i.exec(w);
+  const isVerb = hasVerbShape || Boolean(prepM);
+  if (!isVerb) return { isVerb: false, isSein: false, isSich: false, prt: "", preps: [] };
+
+  const isSein = /,\s*(?:sie|er|es)\s+ist\b/i.test(w) || Boolean(gVerb && gVerb.sein);
+  const isSich = /\bsich\b/i.test(w);
+  const preps = [];
+  if (prepM) {
+    const pName = prepM[3].toLowerCase();
+    const matchG = gPreps.find((gp) => gp.p.toLowerCase() === pName);
+    preps.push(matchG ? `${pName} (${matchG.kasus})` : pName);
+  } else {
+    for (const gp of gPreps) {
+      const label = gp.kasus ? `${gp.p} (${gp.kasus})` : gp.p;
+      if (!preps.includes(label)) preps.push(label);
+    }
+  }
+
+  return {
+    isVerb: true,
+    isSein,
+    isSich,
+    prt: gVerb ? gVerb.prt : "",
+    preps,
+  };
+}
+
+function renderVerbMetaHtml(item) {
+  const vm = getVerbMeta(item);
+  if (!vm.isVerb) return "";
+  const tags = [];
+  if (vm.prt) tags.push(`<span class="vm-tag">Prät: ${escapeHtml(vm.prt)}</span>`);
+  if (vm.isSein) tags.push(`<span class="vm-tag">sein</span>`);
+  if (vm.isSich) tags.push(`<span class="vm-tag">sich</span>`);
+  if (vm.preps.length) tags.push(`<span class="vm-tag">+ ${escapeHtml(vm.preps.slice(0, 2).join(" / "))}</span>`);
+  return tags.length ? `<div class="verb-meta-line">${tags.join("")}</div>` : "";
+}
+
+function matchesPos(item, pos) {
+  if (!pos || pos === "ALL") return true;
+  if (pos === "der" || pos === "die" || pos === "das") return item.g === pos;
+  const vm = getVerbMeta(item);
+  if (pos === "verb") return vm.isVerb;
+  if (pos === "sein") return vm.isSein;
+  if (pos === "sich") return vm.isSich;
+  if (pos === "prep") return vm.preps.length > 0;
+  return true;
+}
+
+function toggleChipValue(arr, val, isMulti) {
+  if (val === "ALL") return ["ALL"];
+  if (!isMulti) return [val];
+  const next = arr.filter((x) => x !== "ALL");
+  const idx = next.indexOf(val);
+  if (idx >= 0) next.splice(idx, 1);
+  else next.push(val);
+  return next.length ? next : ["ALL"];
+}
+
+function pruneUnitsForFilters(filters, units) {
+  if (!Array.isArray(units) || units.includes("ALL")) return ["ALL"];
+  const lvls = filters.filter((f) => f === "A1" || f === "A2" || f === "B1");
+  const kept = units.filter((uk) => {
+    const [lvl] = uk.split("::");
+    return lvls.includes(lvl) && getUnitsForLevel(lvl).includes(uk.slice(lvl.length + 2));
+  });
+  return kept.length ? kept : ["ALL"];
+}
+
+function renderMultiUnitStrip(containerEl, filters, selectedUnits, onPick) {
+  const lvls = filters.filter((f) => f === "A1" || f === "A2" || f === "B1");
+  const pairs = [];
+  for (const lvl of lvls) {
+    for (const u of getUnitsForLevel(lvl)) {
+      pairs.push({ lvl, u, key: `${lvl}::${u}`, label: lvls.length > 1 ? `${lvl}·${formatUnitLabel(u)}` : formatUnitLabel(u) });
+    }
+  }
+  if (!pairs.length) {
+    containerEl.classList.add("hidden"); containerEl.innerHTML = "";
+    return false;
+  }
+  containerEl.innerHTML = "";
+  const allBtn = document.createElement("button");
+  allBtn.className = `unit-chip ${selectedUnits.includes("ALL") ? "active" : ""}`;
+  allBtn.textContent = lvls.length === 1 ? `Alle ${lvls[0]}` : "Alle Einh.";
+  allBtn.addEventListener("click", () => { playSfx("tap"); onPick("ALL"); });
+  containerEl.appendChild(allBtn);
+
+  for (const p of pairs) {
+    const btn = document.createElement("button");
+    btn.className = `unit-chip ${selectedUnits.includes(p.key) ? "active" : ""}`;
+    btn.textContent = p.label;
+    btn.addEventListener("click", () => { playSfx("tap"); onPick(p.key); });
+    containerEl.appendChild(btn);
+  }
+  containerEl.classList.remove("hidden");
+  return true;
+}
+
+function renderMultiPosStrip(containerEl, selectedPosList, onPick) {
+  const list = Array.isArray(selectedPosList) ? selectedPosList : [selectedPosList];
   containerEl.innerHTML = "";
   for (const opt of POS_OPTIONS) {
     const btn = document.createElement("button");
-    btn.className = `unit-chip ${selectedPos === opt.key ? "active" : ""}`;
+    btn.className = `unit-chip ${list.includes(opt.key) ? "active" : ""}`;
     btn.textContent = opt.label;
     btn.addEventListener("click", () => { playSfx("tap"); onPick(opt.key); });
     containerEl.appendChild(btn);
@@ -1015,31 +1179,97 @@ function renderPosStrip(containerEl, selectedPos, onPick) {
   containerEl.classList.remove("hidden");
 }
 
-function matchesPos(item, pos) {
-  if (!pos || pos === "ALL") return true;
-  return item.g === pos;
+function matchesMultiScope(item, filters, units, posList) {
+  if (posList && !posList.includes("ALL")) {
+    if (!posList.some((p) => matchesPos(item, p))) return false;
+  }
+  if (!filters || filters.includes("ALL")) return true;
+  if (filters.includes("STAR") && state.progress.stars[item.id]) return true;
+  if (filters.includes("AGAIN") && state.progress.again[item.id]) return true;
+  if (filters.includes(item.lvl)) {
+    if (!units || units.includes("ALL")) return true;
+    return units.includes(`${item.lvl}::${item.u}`);
+  }
+  return false;
 }
 
-function formatFilterSummary(filter, unit, pos) {
-  if (filter === "STAR") return { text: "⭐", active: true };
-  if (filter === "AGAIN") return { text: "🔁", active: true };
-  if (["A1", "A2", "B1"].includes(filter)) {
-    return { text: unit && unit !== "ALL" ? `${filter}·${formatUnitLabel(unit)}` : filter, active: true };
+function formatMultiFilterSummary(filters, units, posList, isMulti) {
+  const fAct = filters.filter((f) => f !== "ALL");
+  const uAct = units.filter((u) => u !== "ALL");
+  const pAct = posList.filter((p) => p !== "ALL");
+  const parts = [];
+  if (fAct.length) {
+    if (uAct.length === 1) {
+      const [lvl, u] = uAct[0].split("::");
+      parts.push(`${lvl}·${formatUnitLabel(u)}`);
+    } else if (uAct.length > 1) {
+      parts.push(`${uAct.length} Einh.`);
+    } else {
+      parts.push(fAct.map((f) => f === "STAR" ? "⭐" : f === "AGAIN" ? "🔁" : f).join("+"));
+    }
   }
-  if (pos && pos !== "ALL") return { text: pos, active: true };
-  return { text: "Alle", active: false };
+  if (pAct.length) {
+    if (pAct.length <= 2) {
+      parts.push(pAct.map((k) => {
+        const o = POS_OPTIONS.find((x) => x.key === k);
+        return o ? o.label : k;
+      }).join("+"));
+    } else {
+      parts.push(`${pAct.length} Tags`);
+    }
+  }
+  if (!parts.length) return { text: isMulti ? "☑ Alle" : "Alle", active: Boolean(isMulti) };
+  return { text: parts.join(" · "), active: true };
+}
+
+function attachMultiToggleBtn(rowEl, getMulti, setMulti) {
+  if (!rowEl) return null;
+  let btn = rowEl.querySelector(".multi-btn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip icon-chip multi-btn";
+    btn.setAttribute("aria-label", "Mehrfachauswahl");
+    rowEl.insertBefore(btn, rowEl.firstChild);
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playSfx("tap");
+      setMulti(!getMulti());
+    });
+  }
+  const on = getMulti();
+  btn.classList.toggle("active", on);
+  btn.textContent = on ? "☑" : "☐";
+  return btn;
+}
+
+function applyRowChipClasses(rowEl, dataAttr, activeFilters, isMulti, posOpen = false, unitOpen = false) {
+  if (!rowEl) return;
+  const multiBtn = rowEl.querySelector(".multi-btn");
+  if (multiBtn) {
+    multiBtn.classList.toggle("active", Boolean(isMulti));
+    multiBtn.textContent = isMulti ? "☑" : "☐";
+  }
+  rowEl.querySelectorAll(`.chip[data-${dataAttr}]`).forEach((c) => {
+    const val = c.dataset[dataAttr];
+    const isAct = activeFilters.includes(val);
+    c.classList.toggle("active", isAct);
+    if (val === "ALL") c.classList.toggle("sub-open", Boolean(posOpen));
+    else if (val === "A1" || val === "A2" || val === "B1") c.classList.toggle("sub-open", isAct && Boolean(unitOpen));
+    else c.classList.remove("sub-open");
+  });
 }
 
 function updateAllFilterLabels() {
-  const apply = (toggleBtn, lblEl, f, u, p) => {
+  const apply = (toggleBtn, lblEl, f, u, p, m) => {
     if (!toggleBtn || !lblEl) return;
-    const info = formatFilterSummary(f, u, p);
+    const info = formatMultiFilterSummary(f, u, p, m);
     lblEl.textContent = info.text;
     toggleBtn.classList.toggle("filtered", info.active);
   };
-  apply(dictFilterToggle, dictFilterLabel, state.dictFilter, state.dictUnit, state.dictPos);
-  apply(practiceFilterToggle, practiceFilterLabel, state.deckFilter, state.deckUnit, state.deckPos);
-  apply(gameFilterToggle, gameFilterLabel, state.gameFilter, state.gameUnit, state.gamePos);
+  apply(dictFilterToggle, dictFilterLabel, state.dictFilters, state.dictUnits, state.dictPosList, state.dictMulti);
+  apply(practiceFilterToggle, practiceFilterLabel, state.deckFilters, state.deckUnits, state.deckPosList, state.deckMulti);
+  apply(gameFilterToggle, gameFilterLabel, state.gameFilters, state.gameUnits, state.gamePosList, state.gameMulti);
 }
 
 function collapseAllFilterDocks() {
@@ -1185,6 +1415,27 @@ function renderAnatomyHtml(item) {
   return tip ? `<span class="anatomy-chip">${escapeHtml(tip)}</span>` : "";
 }
 
+function renderExampleWithTransHtml(item, customHtml = "") {
+  const bodyHtml = customHtml || highlightInExample(item);
+  if (!bodyHtml) return "";
+  if (!item || !item.exz) return bodyHtml;
+  return `<span class="ex-sent-tap" data-has-trans="1">${bodyHtml}<button type="button" class="ex-trans-btn" aria-label="Übersetzung">译</button></span><div class="ex-zh-line hidden">${escapeHtml(item.exz)}</div>`;
+}
+
+function bindTransToggles(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll(".ex-sent-tap").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const zhEl = el.nextElementSibling;
+      if (zhEl && zhEl.classList.contains("ex-zh-line")) {
+        playSfx("tap");
+        zhEl.classList.toggle("hidden");
+      }
+    });
+  });
+}
+
 function renderGermanWordHtml(item) {
   const { art, head, plural } = parseGermanWord(item);
   return `
@@ -1282,6 +1533,7 @@ function playOnElement(playerEl, url, isEcho = false, btnEl = null) {
 
 async function playAudioFile(relPath, fallbackText, btnEl = null) {
   pausePodcastIfRunning();
+  if (window.duckGardenMusic) window.duckGardenMusic();
   unlockAudioSession(false);
   if (!relPath) { await new Promise((r) => fallbackSpeak(fallbackText, r)); return; }
   const status = await playOnElement(audioPlayer, `./${relPath}`, false, btnEl);
@@ -1489,8 +1741,7 @@ function renderPodcastQueueUI() {
         <span>${escapeHtml(item.zh)}</span>
       </div>
       <div class="pod-q-right">
-        <span class="lvl-pill">${item.lvl}</span>
-        ${item.u ? `<span class="unit-pill">${escapeHtml(formatUnitLabel(item.u))}</span>` : ""}
+        <span class="lvl-unit-pill">${item.lvl}${item.u ? ` · ${escapeHtml(formatUnitLabel(item.u))}` : ""}</span>
       </div>
     `;
     btn.addEventListener("click", () => {
@@ -1570,6 +1821,7 @@ function openPodcastModal() {
   if (!state.podcastList.length) rebuildPodcastQueue(true);
   else renderPodcastQueueUI();
   podcastModal.classList.remove("hidden");
+  syncBulletinLayer();
 }
 
 function openPodUnits(lvl) {
@@ -1678,19 +1930,18 @@ function pickSpotlightWord() {
 
 function renderSpotlight() {
   const item = state.spotlightItem;
-  const shouldHide = !item || state.dictQuery.trim().length > 0 || state.dictFilter !== "ALL" || state.dictPos !== "ALL";
+  const shouldHide = !item || state.dictQuery.trim().length > 0 || !state.dictFilters.includes("ALL") || !state.dictPosList.includes("ALL");
   spotlightCardEl.classList.toggle("hidden", shouldHide);
   if (shouldHide) return;
 
   spotlightCardEl.className = `spotlight-card g-${item.g}`;
-  spotLevelEl.textContent = item.lvl;
-  if (item.u) { spotUnitEl.textContent = formatUnitLabel(item.u); spotUnitEl.classList.remove("hidden"); }
-  else spotUnitEl.classList.add("hidden");
+  spotLevelEl.textContent = `${item.lvl}${item.u ? ` · ${formatUnitLabel(item.u)}` : ""}`;
 
   spotWordEl.innerHTML = renderGermanWordHtml(item);
-  spotAnatomyEl.innerHTML = renderAnatomyHtml(item);
+  spotAnatomyEl.innerHTML = renderAnatomyHtml(item) || renderVerbMetaHtml(item);
   spotZhEl.textContent = item.zh;
-  spotExEl.innerHTML = highlightInExample(item);
+  spotExEl.innerHTML = renderExampleWithTransHtml(item);
+  bindTransToggles(spotExEl);
   spotPlayExBtn.classList.toggle("hidden", !item.ex);
 }
 
@@ -1753,16 +2004,7 @@ function getFilteredDict() {
     return scored.map((x) => x.item);
   }
 
-  const f = state.dictFilter;
-  return state.vocab.filter((item) => {
-    if (!matchesPos(item, state.dictPos)) return false;
-    if (f === "A1" || f === "A2" || f === "B1") {
-      if (item.lvl !== f) return false;
-      if (state.dictUnit !== "ALL" && item.u !== state.dictUnit) return false;
-    } else if (f === "STAR") { if (!state.progress.stars[item.id]) return false; }
-    else if (f === "AGAIN") { if (!state.progress.again[item.id]) return false; }
-    return true;
-  });
+  return state.vocab.filter((item) => matchesMultiScope(item, state.dictFilters, state.dictUnits, state.dictPosList));
 }
 
 function renderDictionary() {
@@ -1770,9 +2012,8 @@ function renderDictionary() {
   const items = getFilteredDict();
   const shown = items.slice(0, state.dictVisibleCount);
 
-  const unitSuffix = !state.dictQuery.trim() && state.dictUnit !== "ALL" ? ` · ${formatUnitLabel(state.dictUnit)}` : "";
-  const posLabel = !state.dictQuery.trim() && state.dictPos !== "ALL" ? ` · ${state.dictPos}` : "";
-  resultMetaEl.textContent = `${items.length} Wörter${unitSuffix}${posLabel}`;
+  const sum = !state.dictQuery.trim() ? formatMultiFilterSummary(state.dictFilters, state.dictUnits, state.dictPosList, false) : { active: false };
+  resultMetaEl.textContent = `${items.length} Wörter${sum.active ? ` · ${sum.text}` : ""}`;
   wordListEl.innerHTML = "";
 
   if (items.length === 0) {
@@ -1792,15 +2033,14 @@ function renderDictionary() {
     card.className = `word-card g-${item.g}`;
     card.innerHTML = `
       <div class="wc-top">
-        <div class="wc-word">${renderGermanWordHtml(item)}${renderAnatomyHtml(item)}</div>
+        <div class="wc-word">${renderGermanWordHtml(item)}${renderAnatomyHtml(item) || renderVerbMetaHtml(item)}</div>
         <div class="wc-badges">
-          <span class="lvl-pill">${item.lvl}</span>
-          ${item.u ? `<span class="unit-pill">${escapeHtml(formatUnitLabel(item.u))}</span>` : ""}
+          <span class="lvl-unit-pill">${item.lvl}${item.u ? ` · ${escapeHtml(formatUnitLabel(item.u))}` : ""}</span>
           <button class="star-btn ${isStar ? "starred" : ""}" aria-label="Merken">${isStar ? "★" : "☆"}</button>
         </div>
       </div>
       <div class="wc-zh">${escapeHtml(item.zh)}</div>
-      ${item.ex ? `<div class="wc-ex">${highlightInExample(item)}</div>` : ""}
+      ${item.ex ? `<div class="wc-ex">${renderExampleWithTransHtml(item)}</div>` : ""}
       <div class="wc-actions handed-actions">
         <button class="audio-btn primary ico-only play-w" aria-label="Wort"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
         ${item.ex ? `<button class="audio-btn ico-only play-ex" aria-label="Satz"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>` : ""}
@@ -1823,6 +2063,7 @@ function renderDictionary() {
       e.currentTarget.textContent = nowStar ? "★" : "☆";
       e.currentTarget.classList.toggle("starred", nowStar);
     });
+    bindTransToggles(card);
     frag.appendChild(card);
   }
 
@@ -1868,7 +2109,7 @@ function startQuickMix() {
   addFrom(state.vocab, 15);
 
   state.deck = shuffleList(chosen); state.cardIdx = 0; state.revealed = false;
-  document.querySelectorAll("#practiceFilterRow .chip").forEach((c) => c.classList.remove("active"));
+  document.querySelectorAll("#practiceFilterRow .chip[data-deck]").forEach((c) => c.classList.remove("active"));
   practiceUnitRow.classList.add("hidden");
   practicePosRow.classList.add("hidden");
   if (practiceFilterLabel) practiceFilterLabel.textContent = "⚡ Mix";
@@ -1880,18 +2121,7 @@ function startQuickMix() {
 
 function buildPracticeDeck(shouldShuffle = false) {
   stopAutoShadow(); resetEchoState();
-  const f = state.deckFilter;
-  let list = state.vocab.filter((item) => {
-    if (!matchesPos(item, state.deckPos)) return false;
-    if (f === "A1" || f === "A2" || f === "B1") {
-      if (item.lvl !== f) return false;
-      if (state.deckUnit !== "ALL" && item.u !== state.deckUnit) return false;
-      return true;
-    }
-    if (f === "STAR") return Boolean(state.progress.stars[item.id]);
-    if (f === "AGAIN") return Boolean(state.progress.again[item.id]);
-    return true;
-  });
+  let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
   if (shouldShuffle) list = shuffleList(list);
   state.deck = list; state.cardIdx = 0; state.revealed = false;
   updateAllFilterLabels();
@@ -1904,7 +2134,7 @@ function renderPracticeCard(triggerAutoPlay = false) {
 
   if (!state.deck.length) {
     deckCounterEl.textContent = "0/0"; studyCardEl.className = "study-card";
-    cardLevelEl.textContent = "—"; cardUnitPillEl.classList.add("hidden");
+    cardLevelEl.textContent = "—";
     cardGenderEl.textContent = "—"; cardGenderEl.className = "gender-tag";
     cardSrsDotEl.textContent = "🌱"; cardMemoryPillEl.classList.add("hidden");
     cardWordEl.innerHTML = `<span class="headword">Leer 🌱</span>`;
@@ -1924,12 +2154,9 @@ function renderPracticeCard(triggerAutoPlay = false) {
 
   deckCounterEl.textContent = `${state.cardIdx + 1}/${state.deck.length}`;
   studyCardEl.className = `study-card g-${item.g}`;
-  cardLevelEl.textContent = item.lvl;
+  cardLevelEl.textContent = `${item.lvl}${item.u ? ` · ${formatUnitLabel(item.u)}` : ""}`;
 
-  if (item.u) { cardUnitPillEl.textContent = formatUnitLabel(item.u); cardUnitPillEl.classList.remove("hidden"); }
-  else cardUnitPillEl.classList.add("hidden");
-
-  const genderLabels = { der: "der", die: "die", das: "das", other: "Wort" };
+  const genderLabels = { der: "der", die: "die", das: "das", other: getVerbMeta(item).isVerb ? "Verb" : "Wort" };
   cardGenderEl.textContent = genderLabels[item.g] || "Wort";
   cardGenderEl.className = `gender-tag ${item.g}`;
   cardSrsDotEl.textContent = SRS_ICONS[getSrsStage(item.id)];
@@ -1947,11 +2174,12 @@ function renderPracticeCard(triggerAutoPlay = false) {
 
   cardWordEl.innerHTML = renderGermanWordHtml(item);
   cardZhEl.textContent = item.zh;
-  cardExEl.innerHTML = item.ex ? highlightInExample(item) : "—";
+  cardExEl.innerHTML = item.ex ? renderExampleWithTransHtml(item) : "—";
+  bindTransToggles(cardExEl);
 
   const hideWord = state.blindMode && !state.revealed;
   cardWordEl.classList.toggle("hidden", hideWord);
-  cardAnatomyEl.innerHTML = hideWord ? "" : renderAnatomyHtml(item);
+  cardAnatomyEl.innerHTML = hideWord ? "" : (renderAnatomyHtml(item) || renderVerbMetaHtml(item));
   blindHintEl.classList.toggle("hidden", !hideWord);
 
   cardAnswerEl.classList.toggle("hidden", !state.revealed);
@@ -2153,6 +2381,7 @@ function openAuditModal() {
     }).join("");
   }
   auditModal.classList.remove("hidden");
+  syncBulletinLayer();
 }
 
 function openInfoModal(key) {
@@ -2162,6 +2391,7 @@ function openInfoModal(key) {
   infoModalTitle.textContent = guide.title;
   infoModalBody.innerHTML = guide.rows.map(([ico, text]) => `<div class="info-row"><b>${ico}</b><span>${text}</span></div>`).join("");
   infoModal.classList.remove("hidden");
+  syncBulletinLayer();
 }
 
 /* =========================================================
@@ -2196,7 +2426,6 @@ window.WB = {
   formatUnitLabel,
   getUnitsForLevel,
   renderUnitStrip,
-  renderPosStrip,
   matchesPos,
   parseGermanWord,
   getCoreHeadword,
@@ -2211,27 +2440,63 @@ window.WB = {
   pausePodcastIfRunning,
   renderStats,
   updateAllFilterLabels,
+  ensureSfxContext,
+  setGrammarData,
+  getVerbMeta,
+  renderVerbMetaHtml,
+  renderExampleWithTransHtml,
+  bindTransToggles,
+  syncBulletinLayer,
+  toggleChipValue,
+  pruneUnitsForFilters,
+  renderMultiUnitStrip,
+  renderMultiPosStrip,
+  matchesMultiScope,
+  attachMultiToggleBtn,
+  applyRowChipClasses,
 };
 
 /* =========================================================
    11. NAVIGATION, COLLAPSIBLE FILTER DOCKS, EVENTS & BOOTSTRAP
    ========================================================= */
 function syncSavedFiltersUI() {
+  const dictRow = document.getElementById("dictFilterRow");
+  const pracRow = document.getElementById("practiceFilterRow");
+  const gameRow = document.getElementById("gameLevelRow");
+
+  attachMultiToggleBtn(dictRow, () => state.dictMulti, (on) => {
+    state.dictMulti = on;
+    if (!on) {
+      state.dictFilters = state.dictFilters.length ? [state.dictFilters[0]] : ["ALL"];
+      state.dictUnits = pruneUnitsForFilters(state.dictFilters, state.dictUnits.slice(0, 1));
+      state.dictPosList = state.dictPosList.length ? [state.dictPosList[0]] : ["ALL"];
+      if (!state.dictFilters.includes("ALL")) { state.dictPosList = ["ALL"]; state.dictPosOpen = false; dictPosRow.classList.add("hidden"); }
+    }
+    applyRowChipClasses(dictRow, "filter", state.dictFilters, state.dictMulti, state.dictPosOpen, state.dictUnitOpen);
+    saveProgress(); updateAllFilterLabels(); scrollActiveToTop(); renderDictionary();
+    showToast(on ? "☑️ Mehrfachauswahl AN" : "◻️ Einzelauswahl AN");
+  });
+
+  attachMultiToggleBtn(pracRow, () => state.deckMulti, (on) => {
+    state.deckMulti = on;
+    if (!on) {
+      state.deckFilters = state.deckFilters.length ? [state.deckFilters[0]] : ["ALL"];
+      state.deckUnits = pruneUnitsForFilters(state.deckFilters, state.deckUnits.slice(0, 1));
+      state.deckPosList = state.deckPosList.length ? [state.deckPosList[0]] : ["ALL"];
+      if (!state.deckFilters.includes("ALL")) { state.deckPosList = ["ALL"]; state.deckPosOpen = false; practicePosRow.classList.add("hidden"); }
+    }
+    applyRowChipClasses(pracRow, "deck", state.deckFilters, state.deckMulti, state.deckPosOpen, state.deckUnitOpen);
+    saveProgress(); buildPracticeDeck(false);
+    showToast(on ? "☑️ Mehrfachauswahl AN" : "◻️ Einzelauswahl AN");
+  });
+
   document.querySelectorAll("#searchScopeRow .unit-chip").forEach((b) => {
     b.classList.toggle("active", b.dataset.sscope === state.searchScope);
   });
-  document.querySelectorAll("#dictFilterRow .chip").forEach((c) => {
-    c.classList.toggle("active", c.dataset.filter === state.dictFilter);
-    c.classList.remove("sub-open");
-  });
-  document.querySelectorAll("#practiceFilterRow .chip").forEach((c) => {
-    c.classList.toggle("active", c.dataset.deck === state.deckFilter);
-    c.classList.remove("sub-open");
-  });
-  document.querySelectorAll("#gameLevelRow .chip").forEach((c) => {
-    c.classList.toggle("active", c.dataset.glvl === state.gameFilter);
-    c.classList.remove("sub-open");
-  });
+  applyRowChipClasses(dictRow, "filter", state.dictFilters, state.dictMulti, state.dictPosOpen, state.dictUnitOpen);
+  applyRowChipClasses(pracRow, "deck", state.deckFilters, state.deckMulti, state.deckPosOpen, state.deckUnitOpen);
+  applyRowChipClasses(gameRow, "glvl", state.gameFilters, state.gameMulti, false, false);
+
   document.querySelectorAll("#podFilterRow .chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.pfilter === state.podcastFilter);
     c.classList.remove("sub-open");
@@ -2251,36 +2516,30 @@ function validateSavedUnit(lvl, unit) {
 }
 
 function restoreOpenSubStripsOnBoot() {
-  state.dictUnit = validateSavedUnit(state.dictFilter, state.dictUnit);
-  state.deckUnit = validateSavedUnit(state.deckFilter, state.deckUnit);
-  state.gameUnit = validateSavedUnit(state.gameFilter, state.gameUnit);
+  state.dictUnits = pruneUnitsForFilters(state.dictFilters, state.dictUnits);
+  state.deckUnits = pruneUnitsForFilters(state.deckFilters, state.deckUnits);
+  state.gameUnits = pruneUnitsForFilters(state.gameFilters, state.gameUnits);
   state.podcastUnit = validateSavedUnit(state.podcastFilter, state.podcastUnit);
 
-  if (state.dictFilter === "ALL" && state.dictPos !== "ALL") {
+  if (!state.dictPosList.includes("ALL")) {
     state.dictPosOpen = true;
     openDictPos();
-    const chip = document.querySelector('#dictFilterRow .chip[data-filter="ALL"]');
-    if (chip) chip.classList.add("sub-open");
-  } else if (["A1", "A2", "B1"].includes(state.dictFilter) && state.dictUnit !== "ALL") {
-    state.dictUnitOpen = true;
-    if (openDictUnits(state.dictFilter)) {
-      const chip = document.querySelector(`#dictFilterRow .chip[data-filter="${state.dictFilter}"]`);
-      if (chip) chip.classList.add("sub-open");
-    }
   }
+  if (!state.dictUnits.includes("ALL")) {
+    state.dictUnitOpen = true;
+    openDictUnits();
+  }
+  applyRowChipClasses(document.getElementById("dictFilterRow"), "filter", state.dictFilters, state.dictMulti, state.dictPosOpen, state.dictUnitOpen);
 
-  if (state.deckFilter === "ALL" && state.deckPos !== "ALL") {
+  if (!state.deckPosList.includes("ALL")) {
     state.deckPosOpen = true;
     openPracticePos();
-    const chip = document.querySelector('#practiceFilterRow .chip[data-deck="ALL"]');
-    if (chip) chip.classList.add("sub-open");
-  } else if (["A1", "A2", "B1"].includes(state.deckFilter) && state.deckUnit !== "ALL") {
-    state.deckUnitOpen = true;
-    if (openPracticeUnits(state.deckFilter)) {
-      const chip = document.querySelector(`#practiceFilterRow .chip[data-deck="${state.deckFilter}"]`);
-      if (chip) chip.classList.add("sub-open");
-    }
   }
+  if (!state.deckUnits.includes("ALL")) {
+    state.deckUnitOpen = true;
+    openPracticeUnits();
+  }
+  applyRowChipClasses(document.getElementById("practiceFilterRow"), "deck", state.deckFilters, state.deckMulti, state.deckPosOpen, state.deckUnitOpen);
 
   if (["A1", "A2", "B1"].includes(state.podcastFilter) && state.podcastUnit !== "ALL") {
     state.podcastUnitOpen = true;
@@ -2449,13 +2708,13 @@ document.querySelectorAll(".tab-scroll").forEach((el) => {
 
 // Modal & Outside-Click Dismissals
 document.querySelectorAll(".info-dot-btn").forEach((btn) => btn.addEventListener("click", () => openInfoModal(btn.dataset.info)));
-closeInfoModalBtn.addEventListener("click", () => infoModal.classList.add("hidden"));
+closeInfoModalBtn.addEventListener("click", () => { infoModal.classList.add("hidden"); syncBulletinLayer(); });
 if (openAuditBtn) openAuditBtn.addEventListener("click", openAuditModal);
-if (closeAuditBtn) closeAuditBtn.addEventListener("click", () => auditModal.classList.add("hidden"));
+if (closeAuditBtn) closeAuditBtn.addEventListener("click", () => { auditModal.classList.add("hidden"); syncBulletinLayer(); });
 ["infoModal", "auditModal", "podcastModal", "catRosterModal"].forEach((id) => {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", (e) => {
-    if (e.target === el) { playSfx("tap"); el.classList.add("hidden"); }
+    if (e.target === el) { playSfx("tap"); el.classList.add("hidden"); syncBulletinLayer(); }
   });
 });
 
@@ -2477,7 +2736,7 @@ document.addEventListener("pointerdown", (e) => {
 topPodcastBtn.addEventListener("click", toggleGlobalPodcast);
 podOpenListBtn.addEventListener("click", openPodcastModal);
 podInfoTap.addEventListener("click", openPodcastModal);
-closePodcastModalBtn.addEventListener("click", () => podcastModal.classList.add("hidden"));
+closePodcastModalBtn.addEventListener("click", () => { podcastModal.classList.add("hidden"); syncBulletinLayer(); });
 
 podPlayPauseBtn.addEventListener("click", () => {
   playSfx("tap");
@@ -2704,109 +2963,138 @@ clearSearchHistBtn.addEventListener("click", () => {
   hideSearchHistory();
 });
 
-// Tab 1 Filter Chips
-function openDictUnits(lvl) {
-  return renderUnitStrip(dictUnitRow, lvl, state.dictUnit, (u) => {
-    state.dictUnit = u; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictUnits(lvl);
-    updateAllFilterLabels();
-    scrollActiveToTop();
-    renderDictionary();
+// Tab 1 Filter Chips (Supports Single & Multi-Select!)
+function openDictUnits() {
+  return renderMultiUnitStrip(dictUnitRow, state.dictFilters, state.dictUnits, (uKey) => {
+    state.dictUnits = toggleChipValue(state.dictUnits, uKey, state.dictMulti);
+    state.dictVisibleCount = PAGE_SIZE;
+    saveProgress(); openDictUnits(); updateAllFilterLabels(); scrollActiveToTop(); renderDictionary();
   });
 }
 
 function openDictPos() {
-  renderPosStrip(dictPosRow, state.dictPos, (pos) => {
-    state.dictPos = pos; state.dictVisibleCount = PAGE_SIZE; saveProgress(); openDictPos();
-    updateAllFilterLabels();
-    scrollActiveToTop();
-    renderDictionary();
+  renderMultiPosStrip(dictPosRow, state.dictPosList, (pos) => {
+    state.dictPosList = toggleChipValue(state.dictPosList, pos, state.dictMulti);
+    state.dictVisibleCount = PAGE_SIZE;
+    saveProgress(); openDictPos(); updateAllFilterLabels(); scrollActiveToTop(); renderDictionary();
   });
 }
 
-document.querySelectorAll("#dictFilterRow .chip").forEach((chip) => {
+document.querySelectorAll("#dictFilterRow .chip[data-filter]").forEach((chip) => {
   chip.addEventListener("click", () => {
     playSfx("tap");
     const target = chip.dataset.filter;
     const isLevel = target === "A1" || target === "A2" || target === "B1";
     const isAll = target === "ALL";
-    const sameLevel = isLevel && state.dictFilter === target;
-    const sameAll = isAll && state.dictFilter === "ALL";
-
-    document.querySelectorAll("#dictFilterRow .chip").forEach((c) => { c.classList.toggle("active", c === chip); c.classList.remove("sub-open"); });
-    state.dictFilter = target; state.dictVisibleCount = PAGE_SIZE;
+    const rowEl = document.getElementById("dictFilterRow");
+    state.dictVisibleCount = PAGE_SIZE;
 
     if (isAll) {
-      state.dictUnit = "ALL"; state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
-      state.dictPosOpen = sameAll ? !state.dictPosOpen : true;
-      if (state.dictPosOpen) { openDictPos(); chip.classList.add("sub-open"); }
+      if (!state.dictMulti) {
+        const sameAll = state.dictFilters.includes("ALL");
+        state.dictFilters = ["ALL"];
+        state.dictUnits = ["ALL"]; state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
+        state.dictPosOpen = sameAll ? !state.dictPosOpen : true;
+      } else {
+        state.dictPosOpen = !state.dictPosOpen;
+      }
+      if (state.dictPosOpen) openDictPos();
       else dictPosRow.classList.add("hidden");
     } else if (isLevel) {
-      state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
-      if (sameLevel) state.dictUnitOpen = !state.dictUnitOpen;
-      else { state.dictUnit = "ALL"; state.dictUnitOpen = true; }
-      if (state.dictUnitOpen) {
-        const hasUnits = openDictUnits(target);
-        if (hasUnits) chip.classList.add("sub-open");
-        else if (sameLevel) showToast("💡 Noch keine Einheit in vocab.json für " + target);
-      } else dictUnitRow.classList.add("hidden");
+      const wasActive = state.dictFilters.includes(target);
+      state.dictFilters = toggleChipValue(state.dictFilters, target, state.dictMulti);
+      state.dictUnits = pruneUnitsForFilters(state.dictFilters, state.dictUnits);
+      if (!state.dictMulti) {
+        state.dictPosList = ["ALL"]; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
+        state.dictUnitOpen = wasActive ? !state.dictUnitOpen : true;
+        if (!wasActive) state.dictUnits = ["ALL"];
+      } else {
+        state.dictUnitOpen = state.dictFilters.some((f) => f === "A1" || f === "A2" || f === "B1");
+      }
+      if (state.dictUnitOpen) openDictUnits();
+      else dictUnitRow.classList.add("hidden");
     } else {
-      state.dictUnit = "ALL"; state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
-      state.dictPos = "ALL"; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
+      state.dictFilters = toggleChipValue(state.dictFilters, target, state.dictMulti);
+      state.dictUnits = pruneUnitsForFilters(state.dictFilters, state.dictUnits);
+      if (!state.dictMulti) {
+        state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
+        state.dictPosList = ["ALL"]; state.dictPosOpen = false; dictPosRow.classList.add("hidden");
+      } else if (state.dictFilters.some((f) => f === "A1" || f === "A2" || f === "B1")) {
+        openDictUnits();
+      } else {
+        state.dictUnitOpen = false; dictUnitRow.classList.add("hidden");
+      }
     }
-    saveProgress();
-    updateAllFilterLabels();
-    scrollActiveToTop();
-    renderDictionary();
+
+    applyRowChipClasses(rowEl, "filter", state.dictFilters, state.dictMulti, state.dictPosOpen, state.dictUnitOpen);
+    saveProgress(); updateAllFilterLabels(); scrollActiveToTop(); renderDictionary();
   });
 });
 
 loadMoreBtn.addEventListener("click", () => { state.dictVisibleCount += PAGE_SIZE; renderDictionary(); });
 
-// Tab 2 Filter Chips
-function openPracticeUnits(lvl) {
-  return renderUnitStrip(practiceUnitRow, lvl, state.deckUnit, (u) => {
-    state.deckUnit = u; saveProgress(); openPracticeUnits(lvl); buildPracticeDeck(false);
+// Tab 2 Filter Chips (Supports Single & Multi-Select!)
+function openPracticeUnits() {
+  return renderMultiUnitStrip(practiceUnitRow, state.deckFilters, state.deckUnits, (uKey) => {
+    state.deckUnits = toggleChipValue(state.deckUnits, uKey, state.deckMulti);
+    saveProgress(); openPracticeUnits(); buildPracticeDeck(false);
   });
 }
 
 function openPracticePos() {
-  renderPosStrip(practicePosRow, state.deckPos, (pos) => {
-    state.deckPos = pos; saveProgress(); openPracticePos(); buildPracticeDeck(false);
+  renderMultiPosStrip(practicePosRow, state.deckPosList, (pos) => {
+    state.deckPosList = toggleChipValue(state.deckPosList, pos, state.deckMulti);
+    saveProgress(); openPracticePos(); buildPracticeDeck(false);
   });
 }
 
-document.querySelectorAll("#practiceFilterRow .chip").forEach((chip) => {
+document.querySelectorAll("#practiceFilterRow .chip[data-deck]").forEach((chip) => {
   chip.addEventListener("click", () => {
     playSfx("tap");
     const target = chip.dataset.deck;
     const isLevel = target === "A1" || target === "A2" || target === "B1";
     const isAll = target === "ALL";
-    const sameLevel = isLevel && state.deckFilter === target;
-    const sameAll = isAll && state.deckFilter === "ALL";
-
-    document.querySelectorAll("#practiceFilterRow .chip").forEach((c) => { c.classList.toggle("active", c === chip); c.classList.remove("sub-open"); });
-    state.deckFilter = target;
+    const rowEl = document.getElementById("practiceFilterRow");
 
     if (isAll) {
-      state.deckUnit = "ALL"; state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
-      state.deckPosOpen = sameAll ? !state.deckPosOpen : true;
-      if (state.deckPosOpen) { openPracticePos(); chip.classList.add("sub-open"); }
+      if (!state.deckMulti) {
+        const sameAll = state.deckFilters.includes("ALL");
+        state.deckFilters = ["ALL"];
+        state.deckUnits = ["ALL"]; state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
+        state.deckPosOpen = sameAll ? !state.deckPosOpen : true;
+      } else {
+        state.deckPosOpen = !state.deckPosOpen;
+      }
+      if (state.deckPosOpen) openPracticePos();
       else practicePosRow.classList.add("hidden");
     } else if (isLevel) {
-      state.deckPos = "ALL"; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
-      if (sameLevel) state.deckUnitOpen = !state.deckUnitOpen;
-      else { state.deckUnit = "ALL"; state.deckUnitOpen = true; }
-      if (state.deckUnitOpen) {
-        const hasUnits = openPracticeUnits(target);
-        if (hasUnits) chip.classList.add("sub-open");
-        else if (sameLevel) showToast("💡 Noch keine Einheit in vocab.json für " + target);
-      } else practiceUnitRow.classList.add("hidden");
+      const wasActive = state.deckFilters.includes(target);
+      state.deckFilters = toggleChipValue(state.deckFilters, target, state.deckMulti);
+      state.deckUnits = pruneUnitsForFilters(state.deckFilters, state.deckUnits);
+      if (!state.deckMulti) {
+        state.deckPosList = ["ALL"]; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
+        state.deckUnitOpen = wasActive ? !state.deckUnitOpen : true;
+        if (!wasActive) state.deckUnits = ["ALL"];
+      } else {
+        state.deckUnitOpen = state.deckFilters.some((f) => f === "A1" || f === "A2" || f === "B1");
+      }
+      if (state.deckUnitOpen) openPracticeUnits();
+      else practiceUnitRow.classList.add("hidden");
     } else {
-      state.deckUnit = "ALL"; state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
-      state.deckPos = "ALL"; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
+      state.deckFilters = toggleChipValue(state.deckFilters, target, state.deckMulti);
+      state.deckUnits = pruneUnitsForFilters(state.deckFilters, state.deckUnits);
+      if (!state.deckMulti) {
+        state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
+        state.deckPosList = ["ALL"]; state.deckPosOpen = false; practicePosRow.classList.add("hidden");
+      } else if (state.deckFilters.some((f) => f === "A1" || f === "A2" || f === "B1")) {
+        openPracticeUnits();
+      } else {
+        state.deckUnitOpen = false; practiceUnitRow.classList.add("hidden");
+      }
     }
-    saveProgress();
-    buildPracticeDeck(false);
+
+    applyRowChipClasses(rowEl, "deck", state.deckFilters, state.deckMulti, state.deckPosOpen, state.deckUnitOpen);
+    saveProgress(); buildPracticeDeck(false);
   });
 });
 
