@@ -1,0 +1,191 @@
+lvl;inf;p3;prt;prf
+B1;abbrechen;bricht ab;brach ab;abgebrochen
+B1;abhängen;hängt ab;hing ab;abgehangen
+B1;abschließen;schließt ab;schloss ab;abgeschlossen
+B1;abwaschen;wäscht ab;wusch ab;abgewaschen
+B1;anbieten;bietet an;bot an;angeboten
+B1;anerkennen;erkennt an;erkannte an;anerkannt
+B1;anfangen;fängt an;fing an;angefangen
+B1;ankommen;kommt an;kam an;angekommen*
+B1;annehmen;nimmt an;nahm an;angenommen
+B1;anrufen;ruft an;rief an;angerufen
+B1;ansehen;sieht an;sah an;angesehen
+B1;ansprechen;spricht an;sprach an;angesprochen
+B1;anwenden;wendet an;wandte an;angewandt
+B1;anziehen (sich);zieht sich an;zog sich an;angezogen
+B1;aufladen;lädt auf;lud auf;aufgeladen
+B1;aufnehmen;nimmt auf;nahm auf;aufgenommen
+B1;auffangen;fängt auf;fing auf;aufgefangen
+B1;aufgeben;gibt auf;gab auf;aufgegeben
+B1;aufstehen;steht auf;stand auf;aufgestanden*
+B1;auftreten;tritt auf;trat auf;aufgetreten*
+B1;ausbrechen;bricht aus;brach aus;ausgebrochen*
+B1;ausfallen;fällt aus;fiel aus;ausgefallen*
+B1;ausgeben;gibt aus;gab aus;ausgegeben
+B1;ausgehen;geht aus;ging aus;ausgegangen*
+B1;ausschlafen;schläft aus;schlief aus;ausgeschlafen
+B1;aussehen;sieht aus;sah aus;ausgesehen
+B1;ausziehen (sich);zieht sich aus;zog sich aus;ausgezogen
+B1;befinden (sich);befindet sich;befand sich;befunden
+B1;begeben (sich);begibt sich;begab sich;begeben
+B1;beginnen;beginnt;begann;begonnen
+B1;bekommen;bekommt;bekam;bekommen
+B1;beraten;berät;beriet;beraten
+B1;beschließen;beschließt;beschloss;beschlossen
+B1;bestehen;besteht;bestand;bestanden
+B1;bewegen;bewegt;bewog;bewogen
+B1;bewerben (sich);bewirbt sich;bewarb sich;beworben
+B1;bieten;bietet;bot;geboten
+B1;bitten;bittet;bat;gebeten
+B1;bleiben;bleibt;blieb;geblieben*
+B1;brechen (sich);bricht sich;brach sich;gebrochen
+B1;brennen;brennt;brannte;gebrannt
+B1;bringen;bringt;brachte;gebracht
+B1;dazu kommen;kommt dazu;kam dazu;dazugekommen*
+B1;denken;denkt;dachte;gedacht
+B1;dürfen;darf;durfte;gedurft
+B1;einfallen;fällt ein;fiel ein;eingefallen*
+B1;eingeben;gibt ein;gab ein;eingegeben
+B1;eingehen;geht ein;ging ein;eingegangen*
+B1;einladen;lädt ein;lud ein;eingeladen
+B1;einziehen;zieht ein;zog ein;eingezogen*
+B1;empfehlen;empfiehlt;empfahl;empfohlen
+B1;enthalten;enthält;enthielt;enthalten
+B1;entscheiden;entscheidet;entschied;entschieden
+B1;entstehen;entsteht;entstand;entstanden*
+B1;entwerfen;entwirft;entwarf;entworfen
+B1;erfahren;erfährt;erfuhr;erfahren
+B1;erfinden;erfindet;erfand;erfunden
+B1;erkennen;erkennt;erkannte;erkannt
+B1;essen;isst;aß;gegessen
+B1;fahren;fährt;fuhr;gefahren*
+B1;fallen;fällt;fiel;gefallen*
+B1;finden;findet;fand;gefunden
+B1;fliegen;fliegt;flog;geflogen*
+B1;fressen;frisst;fraß;gefressen
+B1;geben;gibt;gab;gegeben
+B1;gefallen;gefällt;gefiel;gefallen
+B1;gehen;geht;ging;gegangen*
+B1;gelingen;gelingt;gelang;gelungen*
+B1;genießen;genießt;genoss;genossen
+B1;gewinnen;gewinnt;gewann;gewonnen
+B1;gießen;gießt;goss;gegossen
+B1;haben;hat;hatte;gehabt
+B1;halten;hält;hielt;gehalten
+B1;hängen;hängt;hing;gehangen
+B1;heben;hebt;hob;gehoben
+B1;heißen;heißt;hieß;geheißen
+B1;helfen;hilft;half;geholfen
+B1;herausfinden;findet heraus;fand heraus;herausgefunden
+B1;herausnehmen;nimmt heraus;nahm heraus;herausgenommen
+B1;hereinkommen;kommt herein;kam herein;hereingekommen*
+B1;herunterladen;lädt herunter;lud herunter;heruntergeladen
+B1;hinfahren;fährt hin;fuhr hin;hingefahren*
+B1;hinfallen;fällt hin;fiel hin;hingefallen*
+B1;hingehen;geht hin;ging hin;hingegangen*
+B1;hinkommen;kommt hin;kam hin;hingekommen*
+B1;hinterlassen;hinterlässt;hinterließ;hinterlassen
+B1;hochladen;lädt hoch;lud hoch;hochgeladen
+B1;kennen;kennt;kannte;gekannt
+B1;klingen;klingt;klang;geklungen
+B1;kommen;kommt;kam;gekommen*
+B1;können;kann;konnte;gekonnt
+B1;laden;lädt;lud;geladen
+B1;laufen;läuft;lief;gelaufen*
+B1;leidtun;tut leid;tat leid;leidgetan
+B1;leihen;leiht;lieh;geliehen
+B1;lesen;liest;las;gelesen
+B1;liegen;liegt;lag;gelegen
+B1;losgehen;geht los;ging los;losgegangen*
+B1;lügen;lügt;log;gelogen
+B1;mitbringen;bringt mit;brachte mit;mitgebracht
+B1;mithelfen;hilft mit;half mit;mitgeholfen
+B1;mitkommen;kommt mit;kam mit;mitgekommen*
+B1;mitnehmen;nimmt mit;nahm mit;mitgenommen
+B1;mögen;mag;mochte;gemocht
+B1;müssen;muss;musste;gemusst
+B1;nachdenken;denkt nach;dachte nach;nachgedacht
+B1;nachschlagen;schlägt nach;schlug nach;nachgeschlagen
+B1;nachsprechen;spricht nach;sprach nach;nachgesprochen
+B1;nehmen;nimmt;nahm;genommen
+B1;nennen;nennt;nannte;genannt
+B1;raten;rät;riet;geraten
+B1;rausbringen;bringt raus;brachte raus;rausgebracht
+B1;rausschmeißen;schmeißt raus;schmiss raus;rausgeschmissen
+B1;recht haben;hat recht;hatte recht;recht gehabt
+B1;rennen;rennt;rannte;gerannt*
+B1;riechen;riecht;roch;gerochen
+B1;runterbringen;bringt runter;brachte runter;runtergebracht
+B1;schaffen;schafft;schuf;geschaffen
+B1;scheinen;scheint;schien;geschienen
+B1;schießen;schießt;schoss;geschossen
+B1;schlafen;schläft;schlief;geschlafen
+B1;schlagen;schlägt;schlug;geschlagen
+B1;schließen;schließt;schloss;geschlossen
+B1;schneiden;schneidet;schnitt;geschnitten
+B1;schreiben;schreibt;schrieb;geschrieben
+B1;schreien;schreit;schrie;geschrien
+B1;schwimmen;schwimmt;schwamm;geschwommen*
+B1;sehen;sieht;sah;gesehen
+B1;sein;ist;war;gewesen*
+B1;singen;singt;sang;gesungen
+B1;sitzen;sitzt;saß;gesessen
+B1;sitzenbleiben;bleibt sitzen;blieb sitzen;sitzengeblieben*
+B1;sollen;soll;sollte;gesollt
+B1;spinnen;spinnt;spann;gesponnen
+B1;sprechen;spricht;sprach;gesprochen
+B1;stattfinden;findet statt;fand statt;stattgefunden
+B1;stechen;sticht;stach;gestochen
+B1;stehen;steht;stand;gestanden
+B1;steigen;steigt;stieg;gestiegen*
+B1;sterben;stirbt;starb;gestorben*
+B1;streichen;streicht;strich;gestrichen
+B1;streiten;streitet;stritt;gestritten
+B1;teilnehmen;nimmt teil;nahm teil;teilgenommen
+B1;tragen;trägt;trug;getragen
+B1;treffen;trifft;traf;getroffen
+B1;treiben;treibt;trieb;getrieben
+B1;trinken;trinkt;trank;getrunken
+B1;tun;tut;tat;getan
+B1;überdenken;überdenkt;überdachte;überdacht
+B1;übernehmen;übernimmt;übernahm;übernommen
+B1;übertreiben;übertreibt;übertrieb;übertrieben
+B1;überweisen;überweist;überwies;überwiesen
+B1;umgehen;geht um;ging um;umgegangen*
+B1;umsehen (sich);sieht sich um;sah sich um;umgesehen
+B1;umsteigen;steigt um;stieg um;umgestiegen*
+B1;umziehen;zieht um;zog um;umgezogen*
+B1;unterhalten (sich);unterhält sich;unterhielt sich;unterhalten
+B1;unterschreiben;unterschreibt;unterschrieb;unterschrieben
+B1;verbieten;verbietet;verbot;verboten
+B1;verbringen;verbringt;verbrachte;verbracht
+B1;vergehen;vergeht;verging;vergangen*
+B1;vergessen;vergisst;vergaß;vergessen
+B1;vergleichen;vergleicht;verglich;verglichen
+B1;verlassen;verlässt;verließ;verlassen
+B1;verlieren;verliert;verlor;verloren
+B1;vermeiden;vermeidet;vermied;vermieden
+B1;versprechen;verspricht;versprach;versprochen
+B1;verstehen;versteht;verstand;verstanden
+B1;vertragen;verträgt;vertrug;vertragen
+B1;vorbeigehen;geht vorbei;ging vorbei;vorbeigegangen*
+B1;vorlesen;liest vor;las vor;vorgelesen
+B1;vorschlagen;schlägt vor;schlug vor;vorgeschlagen
+B1;wachsen;wächst;wuchs;gewachsen*
+B1;waschen;wäscht;wusch;gewaschen
+B1;wegbringen;bringt weg;brachte weg;weggebracht
+B1;wegfahren;fährt weg;fuhr weg;weggefahren*
+B1;weglaufen;läuft weg;lief weg;weggelaufen*
+B1;wegwerfen;wirft weg;warf weg;weggeworfen
+B1;wehtun (sich);tut sich weh;tat sich weh;wehgetan
+B1;weiterempfehlen;empfiehlt weiter;empfahl weiter;weiterempfohlen
+B1;werden;wird;wurde;geworden*
+B1;werfen;wirft;warf;geworfen
+B1;wiegen;wiegt;wog;gewogen
+B1;wissen;weiß;wusste;gewusst
+B1;wollen;will;wollte;gewollt
+B1;ziehen;zieht;zog;gezogen
+B1;zurückfahren;fährt zurück;fuhr zurück;zurückgefahren*
+B1;zurückkommen;kommt zurück;kam zurück;zurückgekommen*
+B1;zurückrufen;ruft zurück;rief zurück;zurückgerufen
+B1;zusammensitzen;sitzt zusammen;saß zusammen;zusammengesessen
