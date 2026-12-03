@@ -178,35 +178,50 @@
     if (performance.now() < musicDuckUntil) return;
     try {
       const ctx = window.WB.ensureSfxContext();
-      if (!ctx || ctx.state !== "running") return;
+      if (!ctx) return;
+      if (ctx.state !== "running") {
+        ctx.resume().catch(() => {});
+        return;
+      }
       const now = ctx.currentTime;
       const freq = GARDEN_NOTES[musicStep % GARDEN_NOTES.length];
-      musicStep++;
+      const idx = musicStep++;
 
-      const osc = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      osc.type = musicStep % 4 === 0 ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(freq, now);
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(920, now);
+      filter.frequency.setValueAtTime(1150, now);
+      filter.connect(ctx.destination);
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.022, now + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      const playVoice = (f, wave, peak, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(now);
+        osc.stop(now + dur + 0.04);
+      };
 
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 1.2);
+      // Warm kalimba chime + gentle lower chord note every 4th beat
+      playVoice(freq, idx % 4 === 0 ? "triangle" : "sine", 0.048, 1.35);
+      if (idx % 4 === 0) playVoice(freq * 0.5, "sine", 0.028, 1.8);
     } catch (_) {}
   }
 
   function startGardenMusic() {
     syncGardenMusicBtn();
-    if (!window.WB || !window.WB.state.gardenMusic || musicTimer !== null) return;
-    musicTimer = setInterval(playCozyChimeNote, 780);
+    if (!window.WB || !window.WB.state.gardenMusic) return;
+    try {
+      const ctx = window.WB.ensureSfxContext();
+      if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+    } catch (_) {}
+    if (musicTimer !== null) return;
+    setTimeout(playCozyChimeNote, 120);
+    musicTimer = setInterval(playCozyChimeNote, 820);
   }
 
   function stopGardenMusic() {

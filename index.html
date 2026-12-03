@@ -55,7 +55,7 @@
         <span class="pod-zh" id="podZh"></span>
       </div>
       <div class="pod-controls">
-        <button class="pod-btn play" id="podPlayPauseBtn" aria-label="Pause/Play">⏸</button>
+        <button class="pod-btn play" id="podPlayPauseBtn" aria-label="Pause/Play">⏸️</button>
         <button class="pod-btn" id="podOpenListBtn" aria-label="Playlist & Filter">🎛️</button>
       </div>
     </div>
@@ -106,15 +106,15 @@
             <div class="unit-strip hidden" id="dictUnitRow"></div>
             <div class="practice-top-row">
               <div class="chip-row" id="dictFilterRow">
-                <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">▾</i></button>
+                <button class="chip active has-sub" data-filter="ALL">Alle <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-filter="A1">A1 <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-filter="A2">A2 <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-filter="B1">B1 <i class="sub-arrow">🔽</i></button>
                 <button class="chip icon-chip" data-filter="STAR" aria-label="Merkliste">⭐</button>
                 <button class="chip icon-chip" data-filter="AGAIN" aria-label="Noch mal">🔁</button>
               </div>
               <button class="info-dot-btn" data-info="dict" aria-label="Info">ℹ️</button>
-              <button class="info-dot-btn" id="dictFilterClose" aria-label="Filter schließen">✕</button>
+              <button class="info-dot-btn" id="dictFilterClose" aria-label="Filter schließen">✖️</button>
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@
                 <span class="gender-tag" id="cardGender">das</span>
                 <span class="srs-dot" id="cardSrsDot" title="Lernstufe">🌱</span>
                 <span class="mem-pill hidden" id="cardMemoryPill" title="Erinnerungskraft">🧠 100%</span>
-                <button class="star-btn" id="cardStarBtn" aria-label="Merken">☆</button>
+                <button class="star-btn" id="cardStarBtn" aria-label="Merken">⭐</button>
               </div>
 
               <div class="card-main" id="cardRevealArea">
@@ -185,10 +185,10 @@
           </div>
 
           <div class="rate-row">
-            <button class="rate-btn nav" id="prevCardBtn" aria-label="Vorherige">‹</button>
+            <button class="rate-btn nav" id="prevCardBtn" aria-label="Vorherige">⬅️</button>
             <button class="rate-btn again" id="markAgainBtn" aria-label="Noch mal">🔁</button>
             <button class="rate-btn good" id="markKnownBtn" aria-label="Kann ich">✅</button>
-            <button class="rate-btn nav" id="nextCardBtn" aria-label="Nächste">›</button>
+            <button class="rate-btn nav" id="nextCardBtn" aria-label="Nächste">➡️</button>
           </div>
 
           </div>
@@ -200,14 +200,14 @@
             <div class="unit-strip hidden" id="practiceUnitRow"></div>
             <div class="practice-top-row">
               <div class="chip-row" id="practiceFilterRow">
-                <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">▾</i></button>
-                <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">▾</i></button>
+                <button class="chip active has-sub" data-deck="ALL">Alle <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-deck="A1">A1 <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-deck="A2">A2 <i class="sub-arrow">🔽</i></button>
+                <button class="chip has-sub" data-deck="B1">B1 <i class="sub-arrow">🔽</i></button>
                 <button class="chip icon-chip" data-deck="STAR" aria-label="Merkliste">⭐</button>
                 <button class="chip icon-chip" data-deck="AGAIN" aria-label="Noch mal">🔁</button>
               </div>
-              <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✕</button>
+              <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✖️</button>
             </div>
           </div>
           <button class="quick-mix-btn dock-mix" id="quickMixBtn">
@@ -215,7 +215,7 @@
               <strong>⚡ 5-Min-Mix</strong>
               <span id="dueCountBadge">Smart SRS · 15</span>
             </span>
-            <span class="qm-go">▶</span>
+            <span class="qm-go">▶️</span>
           </button>
           <div class="practice-dock-row">
             <div class="kb-switch-group">
@@ -247,7 +247,7 @@
                 <strong>🧠 Gedächtnis-Rettung</strong>
                 <span id="fadingCountBadge">Vergessenskurve · Fällige Wörter retten</span>
               </span>
-              <span class="qm-go">▶</span>
+              <span class="qm-go">▶️</span>
             </button>
 
             <!-- 5 Mini-Games Chooser (Max +1 ❤️/day per game!) -->
@@ -261,7 +261,7 @@
                   </div>
                   <span>Satz verstehen · max. +1 ❤️ täglich</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="launchGenderBtn">
@@ -273,7 +273,7 @@
                   </div>
                   <span>Artikel-Reflex · max. +1 ❤️ täglich</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="launchListenBtn">
@@ -285,7 +285,7 @@
                   </div>
                   <span>Ohren-Training · max. +1 ❤️ täglich</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="launchSentenceBtn">
@@ -297,7 +297,7 @@
                   </div>
                   <span>Wortstellung · max. +1 ❤️ täglich</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="launchSpellBtn">
@@ -309,7 +309,7 @@
                   </div>
                   <span>Schreiben & Groß/Klein · max. +1 ❤️ täglich</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
             </div>
 
@@ -349,7 +349,7 @@
                   </div>
                   <span>3 Variationen: dass · weil · ob · als · Passiv · Relativ</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="kbLaunchClozeBtn">
@@ -361,7 +361,7 @@
                   </div>
                   <span>Adjektivendungen · Kasus · Modalverben · Alltag</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="kbLaunchVerbsBtn">
@@ -373,7 +373,7 @@
                   </div>
                   <span>Präsens · Präteritum · Perfekt (hat / ist + Partizip)</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="kbLaunchPrepBtn">
@@ -385,7 +385,7 @@
                   </div>
                   <span>Präposition & Kasus-Blitz (Akkusativ vs. Dativ)</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="kbLaunchPhonetikBtn">
@@ -397,7 +397,7 @@
                   </div>
                   <span>Aussprache-Kontraste hören & mit 🎤 vergleichen</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
 
               <button class="game-tile" id="kbLaunchRefBtn">
@@ -408,7 +408,7 @@
                   </div>
                   <span>Verben (sein / sich) · Präpositionen · Einheiten</span>
                 </div>
-                <span class="gt-go">›</span>
+                <span class="gt-go">➡️</span>
               </button>
             </div>
           </div>
@@ -423,15 +423,15 @@
               <div class="unit-strip hidden" id="gameUnitRow" style="margin-bottom:5px;"></div>
               <div class="practice-top-row">
                 <div class="chip-row" id="gameLevelRow">
-                  <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">▾</i></button>
-                  <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">▾</i></button>
-                  <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">▾</i></button>
-                  <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">▾</i></button>
+                  <button class="chip active has-sub" data-glvl="ALL">Alle <i class="sub-arrow">🔽</i></button>
+                  <button class="chip has-sub" data-glvl="A1">A1 <i class="sub-arrow">🔽</i></button>
+                  <button class="chip has-sub" data-glvl="A2">A2 <i class="sub-arrow">🔽</i></button>
+                  <button class="chip has-sub" data-glvl="B1">B1 <i class="sub-arrow">🔽</i></button>
                   <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
                   <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
                 </div>
                 <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
-                <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✕</button>
+                <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✖️</button>
               </div>
             </div>
 
@@ -441,7 +441,7 @@
               <div class="practice-top-row">
                 <div class="chip-row" id="kbLevelStrip"></div>
                 <button type="button" class="unit-chip kb-csv-toggle active" id="kbCsvToggleBtn" aria-label="Vokabelheft an/aus" title="Vokabelheft an/aus">📓</button>
-                <button class="info-dot-btn" id="kbFilterClose" aria-label="Filter schließen">✕</button>
+                <button class="info-dot-btn" id="kbFilterClose" aria-label="Filter schließen">✖️</button>
               </div>
             </div>
           </div>
@@ -475,7 +475,7 @@
           </div>
 
           <div class="garden-sub-bar">
-            <span class="garden-care-hint">🎓 Pflanze/Katze antippen → Quiz</span>
+            <span class="garden-care-hint">🎓 Pflanze/Katze antippen ➡️ Quiz</span>
             <div class="garden-header-icons">
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Katzen-Haus">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
@@ -492,17 +492,17 @@
           <div class="garden-viewport" id="gardenViewport">
             <canvas id="gardenCanvas" width="960" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Es ist sonnig</span>
-            <span class="pan-hint-pill" id="panHintPill">⇆ ziehen</span>
+            <span class="pan-hint-pill" id="panHintPill">↔️ ziehen</span>
             <!-- In-Canvas Floating Quick-Action Bubble for Feed / Water (Stays Inside Garden!) -->
             <div class="garden-quick-bubble hidden" id="gardenQuickBubble"></div>
-            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Vollbild schließen">✕</button>
+            <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Vollbild schließen">✖️</button>
           </div>
 
           <div class="garden-panel hidden" id="gardenPanel"></div>
         </div>
       </section>
 
-      <!-- ==================== VIEW 5: STAND (OPENED FROM TOP-RIGHT ⚙️ → 📊) ==================== -->
+      <!-- ==================== VIEW 5: STAND (OPENED FROM TOP-RIGHT ⚙️ ➡️ 📊) ==================== -->
       <section class="tab-view" id="view-stats">
         <div class="tab-scroll">
           <div class="stats-hero">
@@ -539,7 +539,7 @@
 
           <div class="stats-card">
             <h2>📊 Fortschritt nach Niveau</h2>
-            <p class="stats-sub">Vergessenskurve (🌱 Neu → 🌿 1 T. → 🌸 3 T. → 🌳 7 T. → 🌲 14 T. → 👑 30 T.).</p>
+            <p class="stats-sub">Vergessenskurve (🌱 Neu ➡️ 🌿 1 T. ➡️ 🌸 3 T. ➡️ 🌳 7 T. ➡️ 🌲 14 T. ➡️ 👑 30 T.).</p>
             <div id="statsBars" class="stats-bars"></div>
           </div>
 
@@ -718,7 +718,7 @@
           <div class="sh-head">
             <span>🕒 Letzte Suchen</span>
             <div class="sh-head-actions">
-              <button type="button" class="sh-expand-btn hidden" id="expandSearchHistBtn">Alle ▾</button>
+              <button type="button" class="sh-expand-btn hidden" id="expandSearchHistBtn">Alle 🔽</button>
               <button type="button" class="sh-clear-all" id="clearSearchHistBtn">Leeren</button>
             </div>
           </div>
@@ -746,7 +746,7 @@
                 <circle cx="11" cy="11" r="7"></circle>
                 <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
               </svg>
-              <i class="sub-arrow">▾</i>
+              <i class="sub-arrow">🔽</i>
             </button>
             <input
               type="search"
@@ -756,7 +756,7 @@
               autocorrect="off"
               spellcheck="false"
             />
-            <button type="button" class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✕</button>
+            <button type="button" class="clear-search hidden" id="clearSearchBtn" aria-label="Löschen">✖️</button>
           </div>
         </div>
 
@@ -796,14 +796,14 @@
     <div class="game-sheet">
       <div class="gs-top">
         <strong>📻 Podcast-Playlist</strong>
-        <button class="gs-close" id="closePodcastModalBtn" aria-label="Schließen">✕</button>
+        <button class="gs-close" id="closePodcastModalBtn" aria-label="Schließen">✖️</button>
       </div>
 
       <div class="chip-row" id="podFilterRow" style="margin-bottom:7px;">
         <button class="chip active" data-pfilter="ALL">Alle</button>
-        <button class="chip has-sub" data-pfilter="A1">A1 <i class="sub-arrow">▾</i></button>
-        <button class="chip has-sub" data-pfilter="A2">A2 <i class="sub-arrow">▾</i></button>
-        <button class="chip has-sub" data-pfilter="B1">B1 <i class="sub-arrow">▾</i></button>
+        <button class="chip has-sub" data-pfilter="A1">A1 <i class="sub-arrow">🔽</i></button>
+        <button class="chip has-sub" data-pfilter="A2">A2 <i class="sub-arrow">🔽</i></button>
+        <button class="chip has-sub" data-pfilter="B1">B1 <i class="sub-arrow">🔽</i></button>
         <button class="chip icon-chip" data-pfilter="STAR" aria-label="Merkliste">⭐</button>
         <button class="chip icon-chip" data-pfilter="AGAIN" aria-label="Noch mal">🔁</button>
       </div>
@@ -831,7 +831,7 @@
     <div class="game-sheet">
       <div class="gs-top">
         <strong id="catRosterTitle">🐾 Katzen-Haus</strong>
-        <button class="gs-close" id="closeCatRosterBtn" aria-label="Schließen">✕</button>
+        <button class="gs-close" id="closeCatRosterBtn" aria-label="Schließen">✖️</button>
       </div>
       <div id="catRosterBody"></div>
     </div>
@@ -842,7 +842,7 @@
     <div class="game-sheet">
       <div class="gs-top">
         <strong>📜 Lern-Verlauf (Letzte 150)</strong>
-        <button class="gs-close" id="closeAuditBtn" aria-label="Schließen">✕</button>
+        <button class="gs-close" id="closeAuditBtn" aria-label="Schließen">✖️</button>
       </div>
       <div class="audit-list" id="auditBody"></div>
     </div>
@@ -858,7 +858,7 @@
         </div>
         <div class="gs-right">
           <span class="gs-combo hidden" id="gameModalCombo">🔥 ×3</span>
-          <button class="gs-close" id="closeGameModalBtn" aria-label="Schließen">✕</button>
+          <button class="gs-close" id="closeGameModalBtn" aria-label="Schließen">✖️</button>
         </div>
       </div>
       <div class="gs-bar"><div class="gs-bar-fill" id="gameModalBar" style="width:0%"></div></div>
@@ -871,7 +871,7 @@
     <div class="game-sheet info-sheet">
       <div class="gs-top">
         <strong id="infoModalTitle">ℹ️ Info</strong>
-        <button class="gs-close" id="closeInfoModalBtn" aria-label="Schließen">✕</button>
+        <button class="gs-close" id="closeInfoModalBtn" aria-label="Schließen">✖️</button>
       </div>
       <div class="info-list" id="infoModalBody"></div>
     </div>

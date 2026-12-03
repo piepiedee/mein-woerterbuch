@@ -123,7 +123,7 @@ const state = {
   size: "md",
   font: "sans",
   sfx: true,
-  gardenMusic: false,
+  gardenMusic: true,
 
   hand: "right",
   fsWord: "md",
@@ -1227,7 +1227,7 @@ function formatMultiFilterSummary(filters, units, posList, isMulti) {
       parts.push(`${pAct.length} Tags`);
     }
   }
-  if (!parts.length) return { text: isMulti ? "☑ Alle" : "Alle", active: Boolean(isMulti) };
+  if (!parts.length) return { text: isMulti ? "☑️ Alle" : "Alle", active: Boolean(isMulti) };
   return { text: parts.join(" · "), active: true };
 }
 
@@ -1248,7 +1248,7 @@ function attachMultiToggleBtn(rowEl, getMulti, setMulti) {
   }
   const on = getMulti();
   btn.classList.toggle("active", on);
-  btn.textContent = on ? "☑" : "☐";
+  btn.textContent = on ? "☑️" : "⬜";
   return btn;
 }
 
@@ -1257,7 +1257,7 @@ function applyRowChipClasses(rowEl, dataAttr, activeFilters, isMulti, posOpen = 
   const multiBtn = rowEl.querySelector(".multi-btn");
   if (multiBtn) {
     multiBtn.classList.toggle("active", Boolean(isMulti));
-    multiBtn.textContent = isMulti ? "☑" : "☐";
+    multiBtn.textContent = isMulti ? "☑️" : "⬜";
   }
   rowEl.querySelectorAll(`.chip[data-${dataAttr}]`).forEach((c) => {
     const val = c.dataset[dataAttr];
@@ -1686,7 +1686,7 @@ async function toggleEchoRecording() {
     cardRecordBtn.classList.add("recording"); cardRecordBtn.textContent = "⏹️";
     echoStatusEl.classList.remove("hidden");
     echoStatusEl.textContent = lastEchoTarget === "ex" ? "🎙️ Satz sprechen! (⏹️ Stopp)" : "🎙️ Wort sprechen! (⏹️ Stopp)";
-    recAutoStopTimer = setTimeout(() => { if (isRecording && mediaRecorder) mediaRecorder.stop(); }, 6000);
+    recAutoStopTimer = setTimeout(() => { if (isRecording && mediaRecorder) mediaRecorder.stop(); }, 30000);
   } catch (_) {
     setAudioSessionType("playback");
     showToast("🎤 Bitte erlaube kurz den Mikrofon-Zugriff!");
@@ -1899,7 +1899,7 @@ function renderSearchHistoryDropdown() {
   if (expandSearchHistBtn) {
     const hasMore = hist.length > 2;
     expandSearchHistBtn.classList.toggle("hidden", !hasMore);
-    expandSearchHistBtn.textContent = searchHistoryExpanded ? "Weniger ▴" : `Alle (${hist.length}) ▾`;
+    expandSearchHistBtn.textContent = searchHistoryExpanded ? "Weniger 🔼" : `Alle (${hist.length}) 🔽`;
   }
   const shown = searchHistoryExpanded ? hist : hist.slice(0, 2);
   searchHistoryList.innerHTML = "";
@@ -1907,7 +1907,7 @@ function renderSearchHistoryDropdown() {
   shown.forEach((term, idx) => {
     const row = document.createElement("div");
     row.className = "sh-item";
-    row.innerHTML = `<button type="button" class="sh-pick">🕒 ${escapeHtml(term)}</button><button type="button" class="sh-del" aria-label="Entfernen">✕</button>`;
+    row.innerHTML = `<button type="button" class="sh-pick">🕒 ${escapeHtml(term)}</button><button type="button" class="sh-del" aria-label="Entfernen">✖️</button>`;
     row.querySelector(".sh-pick").addEventListener("mousedown", (e) => e.preventDefault());
     row.querySelector(".sh-pick").addEventListener("click", () => {
       playSfx("tap");
