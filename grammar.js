@@ -1757,7 +1757,7 @@
           recBtn.textContent = "⏹️";
           statusEl.classList.remove("hidden");
           statusEl.textContent = "🎙️ Laut nachsprechen! (⏹️ Stopp)";
-          kbAutoStopTimer = setTimeout(() => { if (kbRecording && kbRecorder) kbRecorder.stop(); }, 6500);
+          kbAutoStopTimer = setTimeout(() => { if (kbRecording && kbRecorder) kbRecorder.stop(); }, 30000);
         } catch (_) {
           setAudioSessionType("playback");
           WB().showToast("🎤 Bitte Mikrofon-Zugriff erlauben!");
