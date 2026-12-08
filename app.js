@@ -124,6 +124,7 @@ const state = {
   font: "sans",
   sfx: true,
   gardenMusic: true,
+  defLang: "zh",
 
   hand: "right",
   fsWord: "md",
@@ -183,6 +184,7 @@ const qsSpeedBtn = document.getElementById("qsSpeedBtn");
 const qsThemeBtn = document.getElementById("qsThemeBtn");
 const qsHandBtn = document.getElementById("qsHandBtn");
 const qsSkinBtn = document.getElementById("qsSkinBtn");
+const qsDefLangBtn = document.getElementById("qsDefLangBtn");
 const qsOpenStatsBtn = document.getElementById("qsOpenStatsBtn");
 
 const bulletinBar = document.getElementById("bulletinBar");
@@ -669,6 +671,7 @@ function loadProgress() {
       if (p.font) state.font = p.font;
       if (typeof p.sfx === "boolean") state.sfx = p.sfx;
       if (typeof p.gardenMusic === "boolean") state.gardenMusic = p.gardenMusic;
+      if (["zh", "en", "both"].includes(p.defLang)) state.defLang = p.defLang;
       if (typeof p.deckLastCardId === "string") state.deckLastCardId = p.deckLastCardId;
       if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
       if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
@@ -724,6 +727,7 @@ function saveProgress() {
         font: state.font,
         sfx: state.sfx,
         gardenMusic: state.gardenMusic,
+        defLang: state.defLang,
         deckLastCardId: state.deckLastCardId,
         autoPlay: state.autoPlay,
         slowMode: state.slowMode,
@@ -766,12 +770,17 @@ function applyAppearance() {
     const activeSkin = LIGHT_SKINS.includes(state.themeMode) ? state.themeMode : (state.lastLightTheme || "forest");
     qsSkinBtn.textContent = SKIN_ICONS[activeSkin] || "🌿";
   }
+  if (qsDefLangBtn) {
+    qsDefLangBtn.textContent = state.defLang === "en" ? "EN" : state.defLang === "both" ? "🌐" : "中";
+    qsDefLangBtn.classList.toggle("active", state.defLang !== "zh");
+  }
 
   document.querySelectorAll("#themeSeg .theme-swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.themeMode));
   document.querySelectorAll("#densitySeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.density === state.density));
   document.querySelectorAll("#sizeSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === state.size));
   document.querySelectorAll("#fontSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.font === state.font));
   document.querySelectorAll("#sfxSeg .seg-btn").forEach((b) => b.classList.toggle("active", (b.dataset.sfx === "on") === state.sfx));
+  document.querySelectorAll("#defLangSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.deflang === state.defLang));
 
   document.querySelectorAll("#handSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.hand === state.hand));
   document.querySelectorAll("#fsWordSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.fsw === state.fsWord));
@@ -1426,11 +1435,27 @@ function renderAnatomyHtml(item) {
 
 const TRANS_ICON_SVG = `<svg class="trans-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/></svg>`;
 
+function getWordDefText(item) {
+  if (!item) return "";
+  const zh = (item.zh || "").trim();
+  const en = (item.en || "").trim();
+  if (state.defLang === "en") {
+    if (en) return en;
+    return item.exz ? "" : zh;
+  }
+  if (state.defLang === "both") {
+    if (zh && en) return `${zh} · ${en}`;
+    return zh || en;
+  }
+  return zh || en;
+}
+
 function renderExampleWithTransHtml(item, customHtml = "") {
   const bodyHtml = customHtml || highlightInExample(item);
   if (!bodyHtml) return "";
   if (!item || !item.exz) return bodyHtml;
-  return `<span class="ex-sent-tap" data-has-trans="1">${bodyHtml}<button type="button" class="ex-trans-btn" aria-label="Übersetzung">${TRANS_ICON_SVG}</button></span><div class="ex-zh-line hidden">${escapeHtml(item.exz)}</div>`;
+  const showExTrans = state.defLang === "en" || state.defLang === "both";
+  return `<span class="ex-sent-tap" data-has-trans="1">${bodyHtml}<button type="button" class="ex-trans-btn" aria-label="Übersetzung">${TRANS_ICON_SVG}</button></span><div class="ex-zh-line${showExTrans ? "" : " hidden"}">${escapeHtml(item.exz)}</div>`;
 }
 
 function bindTransToggles(rootEl) {
@@ -1762,7 +1787,7 @@ function renderPodcastQueueUI() {
     btn.innerHTML = `
       <div class="pod-q-left">
         <strong class="pod-q-title">${isCurrent ? "🔊 " : `${i + 1}. `}${escapeHtml(item.w)}</strong>
-        <span>${escapeHtml(item.zh)}</span>
+        <span>${escapeHtml(getWordDefText(item) || item.zh || "")}</span>
       </div>
       <div class="pod-q-right">
         <span class="lvl-unit-pill">${item.lvl}${item.u ? ` · ${escapeHtml(formatUnitLabel(item.u))}` : ""}</span>
@@ -1795,7 +1820,7 @@ async function runPodcastLoop(myRun) {
 
     podCounterEl.textContent = `📻 ${state.podcastIdx + 1}/${state.podcastList.length}`;
     podWordEl.textContent = item.w;
-    podZhEl.textContent = item.zh;
+    podZhEl.textContent = getWordDefText(item) || item.zh || "";
     syncPodcastActiveRow();
 
     preloadAudio(item.aex);
@@ -1961,9 +1986,11 @@ function renderSpotlight() {
   spotlightCardEl.className = `spotlight-card g-${item.g}`;
   spotLevelEl.textContent = `${item.lvl}${item.u ? ` · ${formatUnitLabel(item.u)}` : ""}`;
 
+  const spotDef = getWordDefText(item);
   spotWordEl.innerHTML = renderGermanWordHtml(item);
   spotAnatomyEl.innerHTML = renderAnatomyHtml(item) || renderVerbMetaHtml(item);
-  spotZhEl.textContent = item.zh;
+  spotZhEl.textContent = spotDef;
+  spotZhEl.classList.toggle("hidden", !spotDef);
   spotExEl.innerHTML = renderExampleWithTransHtml(item);
   bindTransToggles(spotExEl);
   spotPlayExBtn.classList.toggle("hidden", !item.ex);
@@ -1980,11 +2007,21 @@ function scoreWordField(item, qRaw, qFold, wordRe, prefixRe) {
 }
 
 function scoreZhField(item, qRaw) {
-  if (!item._zhLow || !item._zhLow.includes(qRaw)) return 0;
-  if (item._zhLow === qRaw) return 110;
-  if (item._zhParts.some((seg) => seg === qRaw)) return 98;
-  if (item._zhParts.some((seg) => seg.startsWith(qRaw))) return 80;
-  return 52;
+  let best = 0;
+  if (item._zhLow && item._zhLow.includes(qRaw)) {
+    if (item._zhLow === qRaw) best = 110;
+    else if (item._zhParts.some((seg) => seg === qRaw)) best = 98;
+    else if (item._zhParts.some((seg) => seg.startsWith(qRaw))) best = 80;
+    else best = 52;
+  }
+  if (item._enLow && item._enLow.includes(qRaw)) {
+    let eScore = 52;
+    if (item._enLow === qRaw) eScore = 110;
+    else if (item._enParts && item._enParts.some((seg) => seg === qRaw)) eScore = 98;
+    else if (item._enParts && item._enParts.some((seg) => seg.startsWith(qRaw))) eScore = 80;
+    best = Math.max(best, eScore);
+  }
+  return best;
 }
 
 function scoreExField(item, qRaw, qFold, wordRe) {
@@ -2063,7 +2100,7 @@ function renderDictionary() {
           <button class="star-btn ${isStar ? "starred" : ""}" aria-label="Merken">${isStar ? "★" : "☆"}</button>
         </div>
       </div>
-      <div class="wc-zh">${escapeHtml(item.zh)}</div>
+      ${getWordDefText(item) ? `<div class="wc-zh">${escapeHtml(getWordDefText(item))}</div>` : ""}
       ${item.ex ? `<div class="wc-ex">${renderExampleWithTransHtml(item)}</div>` : ""}
       <div class="wc-actions handed-actions">
         <button class="audio-btn primary ico-only play-w" aria-label="Wort"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
@@ -2206,8 +2243,10 @@ function renderPracticeCard(triggerAutoPlay = false) {
   cardStarBtn.textContent = isStar ? "★" : "☆";
   cardStarBtn.classList.toggle("starred", isStar);
 
+  const cardDef = getWordDefText(item);
   cardWordEl.innerHTML = renderGermanWordHtml(item);
-  cardZhEl.textContent = item.zh;
+  cardZhEl.textContent = cardDef;
+  cardZhEl.classList.toggle("hidden", !cardDef);
   cardExEl.innerHTML = item.ex ? renderExampleWithTransHtml(item) : "—";
   bindTransToggles(cardExEl);
 
@@ -2465,6 +2504,7 @@ window.WB = {
   setPersistentBulletin,
   launchConfetti,
   escapeHtml,
+  getWordDefText,
   formatUnitLabel,
   getUnitsForLevel,
   renderUnitStrip,
@@ -2690,6 +2730,16 @@ qsHandBtn.addEventListener("click", () => {
   showToast(state.hand === "left" ? "👈 Links-Hand aktiv" : "👉 Rechts-Hand aktiv");
 });
 
+function setDefLang(mode) {
+  state.defLang = mode;
+  applyAppearance(); saveProgress();
+  renderSpotlight();
+  if (state.activeTab === "dict") renderDictionary();
+  if (state.activeTab === "practice" && state.deck.length) renderPracticeCard(false);
+  if (!podcastModal.classList.contains("hidden")) renderPodcastQueueUI();
+  if (window.refreshLangDependentViews) window.refreshLangDependentViews();
+}
+
 qsSkinBtn.addEventListener("click", () => {
   playSfx("tap");
   const cur = LIGHT_SKINS.includes(state.themeMode) ? state.themeMode : (state.lastLightTheme || "forest");
@@ -2700,6 +2750,17 @@ qsSkinBtn.addEventListener("click", () => {
   const names = { forest: "🌿 Wald", cafe: "☕ Café", sakura: "🌸 Sakura" };
   showToast(`Design: ${names[next]}`);
 });
+
+if (qsDefLangBtn) {
+  qsDefLangBtn.addEventListener("click", () => {
+    playSfx("tap");
+    const order = ["zh", "en", "both"];
+    const next = order[(order.indexOf(state.defLang) + 1) % order.length];
+    setDefLang(next);
+    const labels = { zh: "🇨🇳 Nur Chinesisch", en: "🇬🇧 Nur Englisch", both: "🌐 Chinesisch + Englisch" };
+    showToast(labels[next]);
+  });
+}
 
 qsOpenStatsBtn.addEventListener("click", () => {
   playSfx("tap");
@@ -2876,6 +2937,9 @@ document.querySelectorAll("#fontSeg .seg-btn").forEach((btn) => {
 document.querySelectorAll("#sfxSeg .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => { state.sfx = btn.dataset.sfx === "on"; applyAppearance(); saveProgress(); if (state.sfx) playSfx("correct"); });
 });
+document.querySelectorAll("#defLangSeg .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => { playSfx("tap"); setDefLang(btn.dataset.deflang); });
+});
 
 document.querySelectorAll("#handSeg .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => { playSfx("tap"); state.hand = btn.dataset.hand; applyAppearance(); saveProgress(); });
@@ -2991,12 +3055,14 @@ searchInput.addEventListener("keydown", (e) => {
   }
 });
 
+clearSearchBtn.addEventListener("mousedown", (e) => e.preventDefault());
 clearSearchBtn.addEventListener("click", () => {
   if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
   hideSearchHistory();
   scrollActiveToTop();
   renderDictionary();
+  if (document.activeElement !== searchInput) searchInput.focus({ preventScroll: true });
 });
 
 clearSearchHistBtn.addEventListener("mousedown", (e) => e.preventDefault());
@@ -3273,6 +3339,7 @@ async function init() {
       const core = getCoreHeadword(item);
       const wRaw = (item.w || "").replace(/^(der\/die|die\/der|der|die|das)\s+/i, "");
       const zhLow = (item.zh || "").toLowerCase();
+      const enLow = (item.en || "").toLowerCase();
       return {
         ...item,
         _headLow: core.toLowerCase(),
@@ -3286,6 +3353,8 @@ async function init() {
         _exExp: foldExpanded(item.ex),
         _zhLow: zhLow,
         _zhParts: zhLow.split(/[;,/，；、\s]+/).filter(Boolean),
+        _enLow: enLow,
+        _enParts: enLow.split(/[;,/]+/).map((s) => s.trim()).filter(Boolean),
         _uLow: (item.u || "").toLowerCase(),
       };
     });
