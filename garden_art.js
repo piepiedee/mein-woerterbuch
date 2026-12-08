@@ -494,7 +494,7 @@
         R(ctx, cx - 10, by - 7, 20, 7, "#345980");
         R(ctx, cx - 9, by - 6, 18, 5, "#5998d6");
         R(ctx, cx - 8, by - 7, 16, 3, "#d9e9f7");
-        if ((stateObj.bowlFood || 0) > 0) {
+        if ((plot.food || 0) > 0) {
           R(ctx, cx - 6, by - 9, 12, 3, "#e68a3e");
           R(ctx, cx - 4, by - 11, 8, 3, "#f5aa56");
           R(ctx, cx - 2, by - 10, 4, 2, "#58b4eb");

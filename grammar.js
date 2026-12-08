@@ -45,6 +45,7 @@
     levels: ["ALL"],   // ["ALL"] | ["A1", "A2", ...]
     unitIds: ["ALL"],  // ["ALL"] | ["A2_E1", "A2_E2", ...]
     multi: false,
+    unitOpen: false,
   };
 
   // Dedicated Echo-Studio state for Phonetik & Redemittel Shadowing
@@ -579,15 +580,31 @@
 
     kbLevelStrip.innerHTML = "";
     const makeLvlChip = (lvlKey, label) => {
+      const isLvl = lvlKey !== "ALL";
+      const isAct = kbState.levels.includes(lvlKey);
+      const subOpen = isLvl && isAct && kbState.unitOpen;
       const btn = document.createElement("button");
-      btn.className = `chip ${kbState.levels.includes(lvlKey) ? "active" : ""}`;
-      btn.textContent = label;
+      btn.className = `chip ${isLvl ? "has-sub " : ""}${isAct ? "active " : ""}${subOpen ? "sub-open" : ""}`.trim();
+      btn.innerHTML = isLvl ? `${esc(label)} <i class="sub-arrow">🔽</i>` : esc(label);
       btn.addEventListener("click", () => {
         WB().playSfx("tap");
-        kbState.levels = WB().toggleChipValue(kbState.levels, lvlKey, kbState.multi);
-        const validUnits = allUnits.filter((u) => kbState.levels.includes("ALL") || kbState.levels.includes(u.lvl)).map((u) => u.id);
-        const keptUnits = kbState.unitIds.filter((id) => validUnits.includes(id));
-        kbState.unitIds = keptUnits.length ? keptUnits : ["ALL"];
+        if (!isLvl) {
+          kbState.levels = ["ALL"];
+          kbState.unitIds = ["ALL"];
+          kbState.unitOpen = false;
+        } else {
+          const wasActive = kbState.levels.includes(lvlKey);
+          kbState.levels = WB().toggleChipValue(kbState.levels, lvlKey, kbState.multi);
+          const validUnits = allUnits.filter((u) => kbState.levels.includes("ALL") || kbState.levels.includes(u.lvl)).map((u) => u.id);
+          const keptUnits = kbState.unitIds.filter((id) => validUnits.includes(id));
+          kbState.unitIds = keptUnits.length ? keptUnits : ["ALL"];
+          if (!kbState.multi) {
+            kbState.unitOpen = wasActive ? !kbState.unitOpen : true;
+            if (!wasActive) kbState.unitIds = ["ALL"];
+          } else {
+            kbState.unitOpen = kbState.levels.some((l) => l !== "ALL");
+          }
+        }
         renderGrammatikFilters();
       });
       kbLevelStrip.appendChild(btn);
@@ -600,6 +617,9 @@
       if (!on) {
         kbState.levels = kbState.levels.length ? [kbState.levels[0]] : ["ALL"];
         kbState.unitIds = kbState.unitIds.length ? [kbState.unitIds[0]] : ["ALL"];
+        kbState.unitOpen = kbState.levels.some((l) => l !== "ALL") && !kbState.unitIds.includes("ALL");
+      } else {
+        kbState.unitOpen = kbState.levels.some((l) => l !== "ALL");
       }
       renderGrammatikFilters();
       WB().showToast(on ? "☑️ Mehrfachauswahl AN" : "◻️ Einzelauswahl AN");
@@ -611,28 +631,33 @@
     kbState.unitIds = cleanUnits.length ? cleanUnits : ["ALL"];
 
     kbUnitGrid.innerHTML = "";
-    const allUnitBtn = document.createElement("button");
-    allUnitBtn.className = `unit-chip ${kbState.unitIds.includes("ALL") ? "active" : ""}`;
-    allUnitBtn.textContent = `Alle (${unitsForLvl.length})`;
-    allUnitBtn.addEventListener("click", () => {
-      WB().playSfx("tap");
-      kbState.unitIds = ["ALL"];
-      renderGrammatikFilters();
-    });
-    kbUnitGrid.appendChild(allUnitBtn);
-
-    const singleLevel = !kbState.levels.includes("ALL") && kbState.levels.length === 1;
-    for (const u of unitsForLvl) {
-      const btn = document.createElement("button");
-      btn.className = `unit-chip ${kbState.unitIds.includes(u.id) ? "active" : ""}`;
-      btn.textContent = singleLevel ? u.unit : `${u.lvl}·${u.unit}`;
-      btn.title = u.title;
-      btn.addEventListener("click", () => {
+    if (kbState.unitOpen && unitsForLvl.length > 0 && !kbState.levels.includes("ALL")) {
+      const allUnitBtn = document.createElement("button");
+      allUnitBtn.className = `unit-chip ${kbState.unitIds.includes("ALL") ? "active" : ""}`;
+      const singleLevel = kbState.levels.length === 1;
+      allUnitBtn.textContent = singleLevel ? `Alle ${kbState.levels[0]}` : "Alle Einh.";
+      allUnitBtn.addEventListener("click", () => {
         WB().playSfx("tap");
-        kbState.unitIds = WB().toggleChipValue(kbState.unitIds, u.id, kbState.multi);
+        kbState.unitIds = ["ALL"];
         renderGrammatikFilters();
       });
-      kbUnitGrid.appendChild(btn);
+      kbUnitGrid.appendChild(allUnitBtn);
+
+      for (const u of unitsForLvl) {
+        const btn = document.createElement("button");
+        btn.className = `unit-chip ${kbState.unitIds.includes(u.id) ? "active" : ""}`;
+        btn.textContent = singleLevel ? u.unit : `${u.lvl}·${u.unit}`;
+        btn.title = u.title;
+        btn.addEventListener("click", () => {
+          WB().playSfx("tap");
+          kbState.unitIds = WB().toggleChipValue(kbState.unitIds, u.id, kbState.multi);
+          renderGrammatikFilters();
+        });
+        kbUnitGrid.appendChild(btn);
+      }
+      kbUnitGrid.classList.remove("hidden");
+    } else {
+      kbUnitGrid.classList.add("hidden");
     }
 
     updateGrammatikMeta();
@@ -1691,9 +1716,9 @@
         <div style="text-align:center;"><span class="echo-status hidden" id="kbPhStatus"></span></div>
 
         <div class="rate-row" style="grid-template-columns:46px 1fr 46px;margin-top:12px;">
-          <button class="rate-btn nav" id="kbPhPrev">‹</button>
+          <button class="rate-btn nav" id="kbPhPrev">⬅️</button>
           <button class="rate-btn good" id="kbPhDone">✅ Geübt!</button>
-          <button class="rate-btn nav" id="kbPhNext">›</button>
+          <button class="rate-btn nav" id="kbPhNext">➡️</button>
         </div>
       `;
       bindSentTrans(gameModalBody.querySelector("#kbPhSent"));

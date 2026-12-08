@@ -1,7 +1,7 @@
 /* =========================================================
-   GARDEN.JS — v7.2 Living Pixel Garden + Realistic Pet Care
+   GARDEN.JS — v7.5 Living Pixel Garden + Realistic Pet Care
    3 Meal Slots (Morgen / Nachmittag / Abend) | Wilted & Unhappy
-   2-Day Go-Home 5/5 Rescue Challenge | 0-KB Music Box | Multi-Select
+   Standalone 1-Portion Bowls | 10s Idle Auto-Pan | defLang Sync
    ========================================================= */
 (function () {
   const G = window.GART;
@@ -53,6 +53,9 @@
   let camInitialized = false;
   let rafId = null;
   let lastFrame = performance.now();
+  let lastGardenInteractMs = performance.now();
+  let autoPanDir = 1;
+  let autoPanPauseT = 0;
 
   let selectedPlotKey = null;
   let selectedCatId = null;
@@ -115,6 +118,21 @@
 
   function getGarden() { return window.WB.state.progress.garden; }
   function getMaxCats() { return Math.max(1, Math.min(10, window.WB.state.maxCats || 5)); }
+
+  function getWordDef(item, requireWord = false) {
+    if (!item) return "";
+    const mode = (window.WB && window.WB.state && window.WB.state.defLang) || "zh";
+    const zh = (item.zh || "").trim();
+    const en = (item.en || "").trim();
+    if (mode === "en") {
+      if (en) return en;
+      return (!requireWord && item.exz) ? "" : zh;
+    }
+    if (mode === "both") {
+      return (zh && en) ? `${zh} · ${en}` : (zh || en);
+    }
+    return zh || en;
+  }
 
   /* =========================================================
      1. SQUARE-PIXEL CANVAS, PANORAMIC CAMERA & 0-KB MUSIC BOX
@@ -206,7 +224,6 @@
         osc.stop(now + dur + 0.04);
       };
 
-      // Warm kalimba chime + gentle lower chord note every 4th beat
       playVoice(freq, idx % 4 === 0 ? "triangle" : "sine", 0.048, 1.35);
       if (idx % 4 === 0) playVoice(freq * 0.5, "sine", 0.028, 1.8);
     } catch (_) {}
@@ -255,6 +272,7 @@
 
   window.onGardenTabActiveChange = function (isActive) {
     if (isActive) {
+      lastGardenInteractMs = performance.now();
       syncCanvasResolution();
       startGardenLoop();
       startGardenMusic();
@@ -554,6 +572,18 @@
       closeGardenPanel();
     }
 
+    if ((g.bowlFood || 0) > 0) {
+      let rem = g.bowlFood;
+      for (const plot of Object.values(g.plots || {})) {
+        if (plot.type === "bowl" && plot.food === undefined) {
+          plot.food = rem > 0 ? 1 : 0;
+          if (rem > 0) rem--;
+        }
+      }
+      g.bowlFood = 0;
+      changed = true;
+    }
+
     syncYarnBalls();
     if (changed) window.WB.saveProgress();
     refreshGardenHud();
@@ -671,11 +701,12 @@
     }
 
     const curSlot = getCurrentMealSlot();
-    const bowls = findPlotsOfType("bowl");
-    if (bowls.length > 0 && (g.bowlFood || 0) > 0 && !cs.fedSlotsToday[curSlot.key] && (actor.hunger < 65 || trait === "foodie")) {
-      const b = bowls[0];
+    const filledBowls = findPlotsOfType("bowl").filter((b) => (b.plot.food || 0) > 0);
+    if (filledBowls.length > 0 && !cs.fedSlotsToday[curSlot.key] && (actor.hunger < 65 || trait === "foodie")) {
+      const b = filledBowls[Math.floor(Math.random() * filledBowls.length)];
       return {
-        type: "eat_bowl", tx: Math.max(G.MEADOW_X + 12, b.cx + (Math.random() < 0.5 ? -10 : 10)),
+        type: "eat_bowl", bowlKey: b.key,
+        tx: Math.max(G.MEADOW_X + 12, b.cx + (Math.random() < 0.5 ? -10 : 10)),
         ty: b.by + 2, actMode: "eat", holdTime: 5.5, speed: 25, diary: "Hat aus dem Futternapf gefressen",
       };
     }
@@ -713,7 +744,7 @@
       });
       const cherries = findPlotsOfType("cherry").filter((c) => c.plot.stage >= 2);
       if (cherries.length > 0) {
-        const ch = cherries[0];
+        const ch = cherries[Math.floor(Math.random() * cherries.length)];
         candidates.push({
           w: sleepW + (trait === "nature" ? 44 : 10),
           goal: { type: "nap_cherry", tx: Math.min(608, ch.cx + 12), ty: Math.min(G.WORLD_H - 14, ch.by + 3), actMode: "sleep", holdTime: 15 + Math.random() * 10, speed: 15, diary: "Hat unter dem Kirschbaum ein Nickerchen gemacht" },
@@ -722,7 +753,7 @@
       if (isDark) {
         const lanterns = findPlotsOfType("lantern");
         if (lanterns.length > 0) {
-          const lt = lanterns[0];
+          const lt = lanterns[Math.floor(Math.random() * lanterns.length)];
           candidates.push({
             w: 50 + (trait === "nocturnal" ? 45 : 15),
             goal: { type: "lantern_sit", tx: Math.min(608, lt.cx + 14), ty: lt.by + 2, actMode: "sit", holdTime: 14 + Math.random() * 8, speed: 17, diary: "Hat im warmen Laternenlicht geschnurrt" },
@@ -741,7 +772,7 @@
       }
       const fountains = findPlotsOfType("fountain");
       if (fountains.length > 0) {
-        const fn = fountains[0];
+        const fn = fountains[Math.floor(Math.random() * fountains.length)];
         candidates.push({
           w: 28 + (trait === "curious" ? 30 : 0),
           goal: { type: "drink_fountain", tx: Math.max(G.MEADOW_X + 12, fn.cx - 12), ty: fn.by + 2, forceFacing: 1, actMode: "eat", holdTime: 6, speed: 17, diary: "Hat am Trinkbrunnen geplanscht" },
@@ -778,7 +809,7 @@
       }
       const benches = findPlotsOfType("bench");
       if (benches.length > 0) {
-        const bn = benches[0];
+        const bn = benches[Math.floor(Math.random() * benches.length)];
         candidates.push({
           w: 22 + (trait === "dreamer" ? 42 : 0),
           goal: { type: "groom_bench", tx: bn.cx, ty: Math.min(G.WORLD_H - 14, bn.by + 4), actMode: "groom", holdTime: 12 + Math.random() * 8, speed: 15, diary: "Hat sich an der Holzbank geputzt" },
@@ -834,12 +865,23 @@
     const g = getGarden();
     const isDark = env.phase === "night" || env.phase === "twilight";
 
+    const maxCam = Math.max(0, G.WORLD_W - viewW);
     if (Math.abs(camVel) > 0.5) {
       camX += camVel * dt;
       camVel *= Math.pow(0.06, dt);
-      const maxCam = Math.max(0, G.WORLD_W - viewW);
       if (camX < 0) { camX = 0; camVel = 0; }
       if (camX > maxCam) { camX = maxCam; camVel = 0; }
+    } else if (maxCam > 8 && activePointerId === null && !selectedPlotKey && !selectedCatId) {
+      const modalOpen = (gameModal && !gameModal.classList.contains("hidden")) || (catRosterModal && !catRosterModal.classList.contains("hidden"));
+      if (!modalOpen && performance.now() - lastGardenInteractMs >= 10000) {
+        if (autoPanPauseT > 0) {
+          autoPanPauseT -= dt;
+        } else {
+          camX += autoPanDir * 14 * dt;
+          if (camX <= 0) { camX = 0; autoPanDir = 1; autoPanPauseT = 1.2; }
+          else if (camX >= maxCam) { camX = maxCam; autoPanDir = -1; autoPanPauseT = 1.2; }
+        }
+      }
     }
 
     if (rainbowT > 0) rainbowT = Math.max(0, rainbowT - dt);
@@ -1065,8 +1107,9 @@
           if (a.goal.diary) logCatDiary(catId, a.goal.diary);
 
           const bowlSlot = getCurrentMealSlot();
-          if (a.goal.type === "eat_bowl" && (g.bowlFood || 0) > 0 && !cs.fedSlotsToday[bowlSlot.key]) {
-            g.bowlFood -= 1;
+          const bowlPlot = a.goal.bowlKey ? g.plots[a.goal.bowlKey] : null;
+          if (a.goal.type === "eat_bowl" && bowlPlot && (bowlPlot.food || 0) > 0 && !cs.fedSlotsToday[bowlSlot.key]) {
+            bowlPlot.food = 0;
             cs.fedSlotsToday[bowlSlot.key] = true;
             cs.feedsToday = ["m", "a", "n"].filter((k) => Boolean(cs.fedSlotsToday[k])).length;
             cs.lastFedDate = window.WB.todayKey(); cs.feedsDate = window.WB.todayKey();
@@ -1171,6 +1214,7 @@
   let activePointerId = null, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
 
   gardenCanvas.addEventListener("pointerdown", (e) => {
+    lastGardenInteractMs = performance.now();
     if (activePointerId !== null) return;
     activePointerId = e.pointerId;
     isPanning = false; camVel = 0;
@@ -1180,6 +1224,7 @@
 
   gardenCanvas.addEventListener("pointermove", (e) => {
     if (e.pointerId !== activePointerId) return;
+    lastGardenInteractMs = performance.now();
     const rect = gardenCanvas.getBoundingClientRect();
     const dxPx = e.clientX - startClientX;
     if (!isPanning && Math.abs(dxPx) > 7) { isPanning = true; panHintPill.style.opacity = "0"; }
@@ -1194,6 +1239,7 @@
   });
 
   gardenCanvas.addEventListener("pointerup", (e) => {
+    lastGardenInteractMs = performance.now();
     if (e.pointerId !== activePointerId) return;
     activePointerId = null;
     if (isPanning) { isPanning = false; return; }
@@ -1261,15 +1307,15 @@
         gardenQuickBubble.querySelector("#gqbWaterBtn").addEventListener("click", () => triggerPlotWaterQuiz(col, row));
       }
     } else if (plot.type === "bowl") {
-      const bowlAmt = g.bowlFood || 0;
+      const bowlAmt = plot.food ? 1 : 0;
       gardenQuickBubble.innerHTML = `
-        <button type="button" class="gqb-btn" id="gqbBowlBtn" ${bowlAmt >= 5 ? "disabled" : ""}>
-          ${bowlAmt >= 5 ? "✨ Napf voll (5/5)" : `🐟 Napf füllen (${bowlAmt}/5)`}
+        <button type="button" class="gqb-btn" id="gqbBowlBtn" ${bowlAmt >= 1 ? "disabled" : ""}>
+          ${bowlAmt >= 1 ? "✨ Napf voll (1/1)" : "🐟 Napf füllen (0/1)"}
         </button>
       `;
       gardenQuickBubble.classList.remove("hidden");
       gardenQuickBubble.querySelector("#gqbBowlBtn").addEventListener("click", () => {
-        if ((g.bowlFood || 0) >= 5) return;
+        if ((plot.food || 0) >= 1) return;
         triggerBowlFillQuiz(col, row);
       });
     } else {
@@ -1309,7 +1355,7 @@
           const wObj = vocab[Math.floor(Math.random() * vocab.length)];
           window.WB.pausePodcastIfRunning();
           window.WB.playAudioFile(wObj.aw, wObj.w);
-          window.WB.showToast(`📬 Wort-Postkarte: „${wObj.w}“ — ${wObj.zh}`);
+          window.WB.showToast(`📬 Wort-Postkarte: „${wObj.w}“ — ${getWordDef(wObj, true)}`);
         } else {
           window.WB.playSfx("tap");
           window.WB.showToast("📬 Der Garten-Postbote grüßt freundlich!");
@@ -1424,8 +1470,8 @@
     const usedIds = new Set();
 
     function pickCareQuestion() {
-      let pool = prioritizeFading(vocab.filter((v) => v.zh && !usedIds.has(v.id)));
-      if (!pool.length) { usedIds.clear(); pool = prioritizeFading(vocab.filter((v) => v.zh)); }
+      let pool = prioritizeFading(vocab.filter((v) => (v.zh || v.en) && !usedIds.has(v.id)));
+      if (!pool.length) { usedIds.clear(); pool = prioritizeFading(vocab.filter((v) => v.zh || v.en)); }
       const item = pool[Math.floor(Math.random() * Math.min(6, pool.length))] || vocab[0];
       usedIds.add(item.id);
 
@@ -1460,7 +1506,7 @@
         promptHtml = `
           <div class="quiz-prompt-box">
             <div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div>
-            <div class="quiz-sub-zh" style="margin-bottom:8px;">${window.WB.escapeHtml(item.zh)}</div>
+            <div class="quiz-sub-zh" style="margin-bottom:8px;">${window.WB.escapeHtml(getWordDef(item, true))}</div>
           </div>
         `;
         answerHtml = `<div class="gender-btn-row"><button class="g-sort-btn der" data-ans="der">der</button><button class="g-sort-btn die" data-ans="die">die</button><button class="g-sort-btn das" data-ans="das">das</button></div>`;
@@ -1485,14 +1531,14 @@
         promptHtml = `
           <div class="quiz-prompt-box">
             <div class="cloze-sentence" id="careClozeSent">${blanked}</div>
-            <div class="quiz-sub-zh" style="margin-bottom:9px;">${window.WB.escapeHtml(item.zh)}</div>
+            <div class="quiz-sub-zh" style="margin-bottom:9px;">${window.WB.escapeHtml(getWordDef(item, true))}</div>
             <button class="audio-btn primary ico-only" id="carePlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
           </div>
         `;
         answerHtml = `<div class="quiz-options" id="careOpts">${opts.map((o) => `<button class="quiz-opt-btn" data-ans="${window.WB.escapeHtml(o)}">${window.WB.escapeHtml(o)}</button>`).join("")}</div>`;
         item._careTarget = matchedWord;
       } else {
-        const distractors = pickUniqueDistractors(vocab, item.zh, (v) => v.zh, 3);
+        const distractors = pickUniqueDistractors(vocab, getWordDef(item, true), (v) => getWordDef(v, true), 3);
         const opts = shuffleArr([item, ...distractors]);
         promptHtml = `
           <div class="quiz-prompt-box">
@@ -1500,7 +1546,7 @@
             <button class="audio-btn primary ico-only" id="carePlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
           </div>
         `;
-        answerHtml = `<div class="quiz-options" id="careOpts">${opts.map((o) => `<button class="quiz-opt-btn" data-ans="${window.WB.escapeHtml(o.id)}">${window.WB.escapeHtml(o.zh)}</button>`).join("")}</div>`;
+        answerHtml = `<div class="quiz-options" id="careOpts">${opts.map((o) => `<button class="quiz-opt-btn" data-ans="${window.WB.escapeHtml(o.id)}">${window.WB.escapeHtml(getWordDef(o, true))}</button>`).join("")}</div>`;
       }
 
       gameModalBody.innerHTML = `
@@ -1590,7 +1636,7 @@
                 <div class="quiz-feedback g-${item.g}">
                   <div style="font-weight:900;color:var(--accent-ink);margin-bottom:5px;">💪 Nicht aufgeben — weiter üben! ${actionDoneText}</div>
                   <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
-                  <div style="font-size:0.86rem;color:var(--ink-2);margin-top:4px;">${window.WB.escapeHtml(item.zh)}</div>
+                  <div style="font-size:0.86rem;color:var(--ink-2);margin-top:4px;">${window.WB.escapeHtml(getWordDef(item, true))}</div>
                   ${window.WB.renderAnatomyHtml(item)}
                   ${window.WB.renderMiniAudioHtml(item)}
                 </div>
@@ -1603,7 +1649,7 @@
                 <div class="quiz-feedback g-${item.g}">
                   <div style="font-weight:900;color:var(--die);margin-bottom:5px;">❌ Fast! Noch eine Frage (${fails}/3)</div>
                   <div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>
-                  <div style="font-size:0.86rem;color:var(--ink-2);margin-top:4px;">${window.WB.escapeHtml(item.zh)}</div>
+                  <div style="font-size:0.86rem;color:var(--ink-2);margin-top:4px;">${window.WB.escapeHtml(getWordDef(item, true))}</div>
                   ${window.WB.renderAnatomyHtml(item)}
                   ${window.WB.renderMiniAudioHtml(item)}
                 </div>
@@ -1787,17 +1833,20 @@
 
   function triggerBowlFillQuiz(col, row) {
     const g = getGarden();
-    if ((g.bowlFood || 0) >= 5) return;
+    const key = `${col},${row}`;
+    const plot = g.plots[key];
+    if (!plot || plot.type !== "bowl" || (plot.food || 0) >= 1) return;
     startCareQuiz({
       title: "🐟 Futternapf füllen",
       actionDoneText: "Der Futternapf ist gefüllt!",
       logEmoji: "🐟",
       onComplete: (passed) => {
-        g.bowlFood = Math.min(5, (g.bowlFood || 0) + 1);
+        const curPlot = g.plots[key];
+        if (curPlot && curPlot.type === "bowl") curPlot.food = 1;
         window.WB.saveProgress();
         refreshGardenHud();
         window.WB.playSfx("plant");
-        if (selectedPlotKey === `${col},${row}`) {
+        if (selectedPlotKey === key) {
           showPlotQuickBubble(col, row);
           if (!document.body.classList.contains("garden-fs")) renderGardenPanel(col, row);
         }
@@ -1917,6 +1966,7 @@
     }
 
     if (plot.isPlant && wordObj) {
+      const gDef = getWordDef(wordObj, false);
       gardenPanel.innerHTML = `
         <div class="gp-head">
           <span class="gp-title">${cat.ico} ${cat.name}${timerBadge}</span>
@@ -1928,7 +1978,7 @@
           </div>
         </div>
         <div style="margin-bottom:4px;">${window.WB.renderGermanWordHtml(wordObj)}${window.WB.renderAnatomyHtml(wordObj)}</div>
-        <div style="font-size:0.92rem;font-weight:700;color:var(--ink-2);margin-bottom:3px;">${window.WB.escapeHtml(wordObj.zh)}</div>
+        ${gDef ? `<div style="font-size:0.92rem;font-weight:700;color:var(--ink-2);margin-bottom:3px;">${window.WB.escapeHtml(gDef)}</div>` : ""}
         ${wordObj.ex ? `<div style="font-size:0.85rem;color:var(--muted);">${window.WB.renderExampleWithTransHtml(wordObj)}</div>` : ""}
       `;
       window.WB.bindTransToggles(gardenPanel);
@@ -1940,10 +1990,10 @@
         delete g.plots[key]; g.seeds += cat.cost; window.WB.saveProgress(); refreshGardenHud(); closeGardenPanel();
       });
     } else if (plot.type === "bowl") {
-      const bowlAmt = g.bowlFood || 0;
+      const bowlAmt = plot.food ? 1 : 0;
       gardenPanel.innerHTML = `
         <div class="gp-head">
-          <span class="gp-title">🐟 Futternapf (${bowlAmt}/5 drin)</span>
+          <span class="gp-title">🐟 Futternapf (${bowlAmt}/1 Portion)</span>
           <div class="gp-top-actions">
             <button class="audio-btn danger ico-only" id="gpRemoveBtn" aria-label="Entfernen">🧹</button>
             <button class="gp-close" id="gpCloseBtn">✕</button>
@@ -2002,7 +2052,7 @@
     const chosenMode = pickTypes[Math.floor(Math.random() * pickTypes.length)];
     const source = chosenMode === "gender"
       ? shuffleArr(vocab.filter((v) => v.g === "der" || v.g === "die" || v.g === "das")).slice(0, 5)
-      : shuffleArr(vocab.filter((v) => v.zh)).slice(0, 5);
+      : shuffleArr(vocab.filter((v) => v.zh || v.en)).slice(0, 5);
 
     let idx = 0, score = 0;
 
@@ -2057,7 +2107,7 @@
         const { head } = window.WB.parseGermanWord(item);
         const lenCls = head.length >= 20 ? "xlong-w" : head.length >= 14 ? "long-w" : "";
         gameModalBody.innerHTML = `
-          <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
+          <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(getWordDef(item, true))}</div></div>
           <div class="gender-btn-row"><button class="g-sort-btn der" data-g="der">der</button><button class="g-sort-btn die" data-g="die">die</button><button class="g-sort-btn das" data-g="das">das</button></div>
           <div id="ulFb"></div>
         `;
@@ -2070,13 +2120,14 @@
             if (ok) { score++; window.WB.playSfx("correct"); } else window.WB.playSfx("wrong");
             applyLearningOutcome(item, ok, "🏠");
             const fbEl = gameModalBody.querySelector("#ulFb");
-            fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><strong style="color:${ok ? "var(--das)" : "var(--die)"};">${ok ? "✅ Richtig!" : `❌ ${item.g}`}</strong><div style="display:flex;justify-content:center;margin-top:4px;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="ulNextBtn">${idx + 1 < 5 ? "→" : "🏁"}</button>`;
+            fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><strong style="color:${ok ? "var(--das)" : "var(--die)"};">${ok ? "✅ Richtig!" : `❌ ${item.g}`}</strong><div style="display:flex;justify-content:center;margin-top:4px;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="ulNextBtn">${idx + 1 < 5 ? "➡️" : "🏁"}</button>`;
             window.WB.bindMiniAudio(fbEl, item);
             fbEl.querySelector("#ulNextBtn").addEventListener("click", () => { idx++; renderStep(); });
           });
         });
       } else {
-        const distractors = pickUniqueDistractors(vocab.filter((v) => v.zh), item.zh, (v) => v.zh, 3);
+        const targetDef = getWordDef(item, true);
+        const distractors = pickUniqueDistractors(vocab.filter((v) => v.zh || v.en), targetDef, (v) => getWordDef(v, true), 3);
         const opts = shuffleArr([item, ...distractors]);
         gameModalBody.innerHTML = `
           <div class="quiz-prompt-box"><button class="audio-btn primary big-ico" id="ulPlayW"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button></div>
@@ -2091,16 +2142,16 @@
         opts.forEach((opt) => {
           const btn = document.createElement("button");
           btn.className = "quiz-opt-btn";
-          btn.textContent = opt.zh;
+          btn.textContent = getWordDef(opt, true);
           btn.addEventListener("click", () => {
             if (answered) return;
             answered = true;
             const ok = opt.id === item.id;
             if (ok) { score++; btn.classList.add("correct"); window.WB.playSfx("correct"); }
-            else { btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
+            else { btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === targetDef) b.classList.add("correct"); }); }
             applyLearningOutcome(item, ok, "🏠");
             const fbEl = gameModalBody.querySelector("#ulFb");
-            fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="ulNextBtn">${idx + 1 < 5 ? "→" : "🏁"}</button>`;
+            fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="ulNextBtn">${idx + 1 < 5 ? "➡️" : "🏁"}</button>`;
             window.WB.bindMiniAudio(fbEl, item);
             fbEl.querySelector("#ulNextBtn").addEventListener("click", () => { idx++; renderStep(); });
           });
@@ -2507,7 +2558,7 @@
       gameModalBody.innerHTML = `
         <div class="quiz-prompt-box">
           <div class="cloze-sentence" id="clozeSent">${q.blankedHtml}</div>
-          <div class="quiz-sub-zh" style="margin-bottom:10px;">${window.WB.escapeHtml(q.item.zh)}</div>
+          <div class="quiz-sub-zh" style="margin-bottom:10px;">${window.WB.escapeHtml(getWordDef(q.item, true))}</div>
           <button class="audio-btn primary ico-only" id="clozePlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button>
         </div>
         <div class="quiz-options" id="clozeOpts"></div>
@@ -2531,7 +2582,7 @@
           sentEl.innerHTML = window.WB.renderExampleWithTransHtml(q.item);
           window.WB.bindTransToggles(sentEl);
           const fbEl = gameModalBody.querySelector("#clozeFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${q.item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}${window.WB.renderMiniAudioHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${q.item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(q.item)}</div>${window.WB.renderAnatomyHtml(q.item)}${window.WB.renderMiniAudioHtml(q.item)}</div><button class="next-q-btn" id="nextClozeBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>`;
           window.WB.bindMiniAudio(fbEl, q.item);
           fbEl.querySelector("#nextClozeBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
@@ -2559,7 +2610,7 @@
       const lenCls = head.length >= 20 ? "xlong-w" : head.length >= 14 ? "long-w" : "";
       setModalHeader("🎨 Artikel", idx, questions.length, combo);
       gameModalBody.innerHTML = `
-        <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(item.zh)}</div></div>
+        <div class="quiz-prompt-box"><div class="gender-noun-big ${lenCls}">___ ${window.WB.escapeHtml(head)}</div><div class="quiz-sub-zh">${window.WB.escapeHtml(getWordDef(item, true))}</div></div>
         <div class="gender-btn-row"><button class="g-sort-btn der" data-g="der">der</button><button class="g-sort-btn die" data-g="die">die</button><button class="g-sort-btn das" data-g="das">das</button></div>
         <div id="gFb"></div>
       `;
@@ -2573,7 +2624,7 @@
           applyLearningOutcome(item, isRight, "🎨");
           window.WB.playAudioFile(item.aw, item.w);
           const fbEl = gameModalBody.querySelector("#gFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;margin-bottom:5px;color:${isRight ? "var(--das)" : "var(--die)"};">${isRight ? "✅" : `❌ ${item.g}`}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextGBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>`;
           window.WB.bindMiniAudio(fbEl, item);
           fbEl.querySelector("#nextGBtn").addEventListener("click", () => { idx++; renderQ(); });
         });
@@ -2585,7 +2636,7 @@
   // 3. 🎧 Hör-Blitz
   function startListenGame() {
     window.WB.pausePodcastIfRunning();
-    const pool = prioritizeFading(getGamePool().filter((v) => v.zh));
+    const pool = prioritizeFading(getGamePool().filter((v) => v.zh || v.en));
     if (pool.length < 4) { window.WB.showToast("⚠️ Mindestens 4 Wörter nötig!"); return; }
 
     const questions = pool.slice(0, Math.min(8, pool.length));
@@ -2596,7 +2647,8 @@
       const item = questions[idx];
       preloadQuestionPair(item, questions[idx + 1]);
       setModalHeader("🎧 Hör-Blitz", idx, questions.length, combo);
-      const distractors = pickUniqueDistractors(pool, item.zh, (v) => v.zh, 3);
+      const targetDef = getWordDef(item, true);
+      const distractors = pickUniqueDistractors(pool, targetDef, (v) => getWordDef(v, true), 3);
       const options = shuffleArr([item, ...distractors]);
 
       gameModalBody.innerHTML = `
@@ -2613,15 +2665,15 @@
       const optsEl = gameModalBody.querySelector("#hbOpts");
       let answered = false;
       options.forEach((opt) => {
-        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
+        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = getWordDef(opt, true);
         btn.addEventListener("click", () => {
           if (answered) return; answered = true;
           const isRight = opt.id === item.id;
           if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
-          else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
+          else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === targetDef) b.classList.add("correct"); }); }
           applyLearningOutcome(item, isRight, "🎧");
           const fbEl = gameModalBody.querySelector("#hbFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);margin-top:5px;">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);margin-top:5px;">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextHbBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>`;
           window.WB.bindTransToggles(fbEl);
           window.WB.bindMiniAudio(fbEl, item);
           fbEl.querySelector("#nextHbBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -2671,10 +2723,11 @@
       const targetChunks = splitIntoSmartChunks(item.ex), targetStr = targetChunks.join(" ");
       let pool = shuffleNotSolved(targetChunks), placed = [], solved = false, hadMistake = false;
       let checkMarks = null;
+      const spPrompt = getWordDef(item, false) || item.exz || item.zh || "";
 
       setModalHeader("🫧 Satz-Puzzle", idx, questions.length, combo);
       gameModalBody.innerHTML = `
-        <div class="quiz-prompt-box" style="padding:13px;"><div class="quiz-sub-zh" style="margin-bottom:9px;"><strong>${window.WB.escapeHtml(item.zh)}</strong></div><button class="audio-btn primary ico-only" id="spPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button></div>
+        <div class="quiz-prompt-box" style="padding:13px;"><div class="quiz-sub-zh" style="margin-bottom:9px;"><strong>${window.WB.escapeHtml(spPrompt)}</strong></div><button class="audio-btn primary ico-only" id="spPlayBtn"><span class="wave-bars"><i></i><i></i><i></i></span><span>💬</span></button></div>
         <div class="sp-tray" id="spTray"></div><div class="sp-pool" id="spPool"></div>
         <div class="sp-actions" id="spActions"><button class="audio-btn ico-only" id="spResetBtn">↩️</button><button class="next-q-btn" id="spCheckBtn" style="margin-top:0;flex:1;">✅ Prüfen</button></div>
         <div id="spFb"></div>
@@ -2734,7 +2787,7 @@
           applyLearningOutcome(item, !hadMistake, "🫧");
           paintBubbles();
           gameModalBody.querySelector("#spActions").classList.add("hidden");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;color:var(--das);margin-bottom:5px;">✅ Richtig!</div><div style="font-size:0.96rem;margin-bottom:7px;">${window.WB.renderExampleWithTransHtml(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}"><div style="font-weight:900;color:var(--das);margin-bottom:5px;">✅ Richtig!</div><div style="font-size:0.96rem;margin-bottom:7px;">${window.WB.renderExampleWithTransHtml(item)}</div><div style="display:flex;justify-content:center;">${window.WB.renderGermanWordHtml(item)}</div>${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextSpBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>`;
           window.WB.bindTransToggles(fbEl);
           window.WB.bindMiniAudio(fbEl, item);
           fbEl.querySelector("#nextSpBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -2780,7 +2833,7 @@
         <div class="quiz-prompt-box">
           <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px;">
             ${art ? `<span class="art-badge ${item.g}">${art}</span>` : ""}
-            <span class="quiz-sub-zh"><strong>${window.WB.escapeHtml(item.zh)}</strong></span>
+            <span class="quiz-sub-zh"><strong>${window.WB.escapeHtml(getWordDef(item, true))}</strong></span>
           </div>
           <button class="audio-btn primary ico-only" id="spWPlay"><span class="wave-bars"><i></i><i></i><i></i></span><span>🔊</span></button>
         </div>
@@ -2934,7 +2987,7 @@
             ${window.WB.renderAnatomyHtml(item)}
             ${window.WB.renderMiniAudioHtml(item)}
           </div>
-          <button class="next-q-btn" id="nextSpellBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+          <button class="next-q-btn" id="nextSpellBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
         `;
         window.WB.bindMiniAudio(fbEl, item);
         fbEl.querySelector("#nextSpellBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -2965,7 +3018,8 @@
       preloadQuestionPair(item, questions[idx + 1]);
       setModalHeader("🧠 Rettung", idx, questions.length, combo);
       const ret = window.WB.getMemoryRetention(item.id);
-      const distractors = pickUniqueDistractors(vocab, item.zh, (v) => v.zh, 3);
+      const targetDef = getWordDef(item, true);
+      const distractors = pickUniqueDistractors(vocab, targetDef, (v) => getWordDef(v, true), 3);
       const options = shuffleArr([item, ...distractors]);
 
       gameModalBody.innerHTML = `
@@ -2984,15 +3038,15 @@
       const optsEl = gameModalBody.querySelector("#rsOpts");
       let answered = false;
       options.forEach((opt) => {
-        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = opt.zh;
+        const btn = document.createElement("button"); btn.className = "quiz-opt-btn"; btn.textContent = getWordDef(opt, true);
         btn.addEventListener("click", () => {
           if (answered) return; answered = true;
           const isRight = opt.id === item.id;
           if (isRight) { score++; combo++; btn.classList.add("correct"); window.WB.playSfx("correct"); window.WB.haptic(15); }
-          else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === item.zh) b.classList.add("correct"); }); }
+          else { combo = 0; btn.classList.add("wrong"); window.WB.playSfx("wrong"); optsEl.querySelectorAll(".quiz-opt-btn").forEach((b) => { if (b.textContent === targetDef) b.classList.add("correct"); }); }
           applyLearningOutcome(item, isRight, "🧠");
           const fbEl = gameModalBody.querySelector("#rsFb");
-          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}">${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextRsBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>`;
+          fbEl.innerHTML = `<div class="quiz-feedback g-${item.g}">${item.ex ? `<div style="font-size:0.86rem;color:var(--ink-2);">${window.WB.renderExampleWithTransHtml(item)}</div>` : ""}${window.WB.renderAnatomyHtml(item)}${window.WB.renderMiniAudioHtml(item)}</div><button class="next-q-btn" id="nextRsBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>`;
           window.WB.bindTransToggles(fbEl);
           window.WB.bindMiniAudio(fbEl, item);
           fbEl.querySelector("#nextRsBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -3009,6 +3063,13 @@
   document.getElementById("launchListenBtn").addEventListener("click", startListenGame);
   document.getElementById("launchSentenceBtn").addEventListener("click", startSentencePuzzleGame);
   document.getElementById("launchSpellBtn").addEventListener("click", startSpellingGame);
+
+  window.refreshLangDependentViews = function () {
+    if (selectedPlotKey && !gardenPanel.classList.contains("hidden")) {
+      const [c, r] = selectedPlotKey.split(",").map(Number);
+      if (!Number.isNaN(c) && !Number.isNaN(r)) renderGardenPanel(c, r);
+    }
+  };
 
   window.initGardenModule = function () {
     syncCanvasResolution();

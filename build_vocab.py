@@ -115,6 +115,7 @@ def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[
             example = row[2].strip() if len(row) > 2 else ""
             einheit = row[3].strip() if len(row) > 3 else ""
             exz = row[4].strip() if len(row) > 4 else ""
+            en = row[5].strip() if len(row) > 5 else ""
 
             low_w = word.lower()
             if row_idx == 0 and ("german" in low_w or "wort" in low_w or "word" in low_w):
@@ -146,6 +147,8 @@ def load_all_entries(limit_per_file: Optional[int] = None, audio_jobs: Optional[
                 item["u"] = einheit
             if exz:
                 item["exz"] = exz
+            if en:
+                item["en"] = en
 
             entries.append(item)
 

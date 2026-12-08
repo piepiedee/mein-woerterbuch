@@ -36,6 +36,7 @@
             <button type="button" class="qs-ico-btn" id="qsThemeBtn" aria-label="Tag / Nacht / Auto">🌗</button>
             <button type="button" class="qs-ico-btn" id="qsHandBtn" aria-label="Links / Rechts">👉</button>
             <button type="button" class="qs-ico-btn" id="qsSkinBtn" aria-label="Design-Skin">🌿</button>
+            <button type="button" class="qs-ico-btn lang-txt" id="qsDefLangBtn" aria-label="Bedeutung: 中 / EN / Beide">中</button>
             <button type="button" class="qs-ico-btn accent" id="qsOpenStatsBtn" aria-label="Stand & Einstellungen">📊</button>
           </div>
         </div>
@@ -430,17 +431,16 @@
                   <button class="chip icon-chip" data-glvl="STAR" aria-label="Merkliste">⭐</button>
                   <button class="chip icon-chip" data-glvl="AGAIN" aria-label="Noch mal">🔁</button>
                 </div>
-                <button class="info-dot-btn" data-info="games" aria-label="Info">ⓘ</button>
                 <button class="info-dot-btn" id="gameFilterClose" aria-label="Filter schließen">✖️</button>
               </div>
             </div>
 
             <!-- Sub-drawer B: Grammatik Filters + Vokabelheft Toggle -->
             <div id="gameGramFilterBody" class="hidden">
-              <div class="unit-strip" id="kbUnitGrid" style="margin-bottom:6px;"></div>
+              <div class="unit-strip hidden" id="kbUnitGrid" style="margin-bottom:5px;"></div>
               <div class="practice-top-row">
                 <div class="chip-row" id="kbLevelStrip"></div>
-                <button type="button" class="unit-chip kb-csv-toggle active" id="kbCsvToggleBtn" aria-label="Vokabelheft an/aus" title="Vokabelheft an/aus">📓</button>
+                <button type="button" class="chip icon-chip kb-csv-toggle active" id="kbCsvToggleBtn" aria-label="Vokabelheft an/aus" title="Vokabelheft an/aus">📓</button>
                 <button class="info-dot-btn" id="kbFilterClose" aria-label="Filter schließen">✖️</button>
               </div>
             </div>
@@ -601,6 +601,15 @@
               <div class="seg-group" id="sfxSeg">
                 <button class="seg-btn active" data-sfx="on">AN</button>
                 <button class="seg-btn" data-sfx="off">AUS</button>
+              </div>
+            </div>
+
+            <div class="display-row">
+              <span class="disp-lbl">🌐 Bedeutungssprache</span>
+              <div class="seg-group" id="defLangSeg">
+                <button class="seg-btn active" data-deflang="zh">中文</button>
+                <button class="seg-btn" data-deflang="en">EN</button>
+                <button class="seg-btn" data-deflang="both">Beide</button>
               </div>
             </div>
           </div>
