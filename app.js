@@ -1202,13 +1202,23 @@ function matchesMultiScope(item, filters, units, posList) {
     if (!posList.some((p) => matchesPos(item, p))) return false;
   }
   if (!filters || filters.includes("ALL")) return true;
-  if (filters.includes("STAR") && state.progress.stars[item.id]) return true;
-  if (filters.includes("AGAIN") && state.progress.again[item.id]) return true;
-  if (filters.includes(item.lvl)) {
-    if (!units || units.includes("ALL")) return true;
-    return units.includes(`${item.lvl}::${item.u}`);
+
+  const lvlFilters = filters.filter((f) => f === "A1" || f === "A2" || f === "B1");
+  const statusFilters = filters.filter((f) => f === "STAR" || f === "AGAIN");
+
+  if (lvlFilters.length) {
+    if (!lvlFilters.includes(item.lvl)) return false;
+    if (units && !units.includes("ALL") && !units.includes(`${item.lvl}::${item.u}`)) {
+      const hasUnitForThisLvl = units.some((uk) => uk.startsWith(`${item.lvl}::`));
+      if (hasUnitForThisLvl) return false;
+    }
   }
-  return false;
+  if (statusFilters.length) {
+    const matchStar = statusFilters.includes("STAR") && Boolean(state.progress.stars[item.id]);
+    const matchAgain = statusFilters.includes("AGAIN") && Boolean(state.progress.again[item.id]);
+    if (!matchStar && !matchAgain) return false;
+  }
+  return lvlFilters.length > 0 || statusFilters.length > 0;
 }
 
 function formatMultiFilterSummary(filters, units, posList, isMulti) {
@@ -1727,7 +1737,7 @@ function pausePodcastIfRunning() {
     podcastPlaySeq++;
     abortElementPlay(podcastPlayer);
     podcastPlayer.pause();
-    podPlayPauseBtn.textContent = "▶";
+    podPlayPauseBtn.textContent = "▶️";
   }
 }
 
@@ -1795,7 +1805,7 @@ function renderPodcastQueueUI() {
     `;
     btn.addEventListener("click", () => {
       playSfx("tap");
-      state.podcastIdx = i; state.podcastPaused = false; podPlayPauseBtn.textContent = "⏸";
+      state.podcastIdx = i; state.podcastPaused = false; podPlayPauseBtn.textContent = "⏸️";
       if (!state.podcastRunning) {
         state.podcastRunning = true; podcastBar.classList.remove("hidden"); topPodcastBtn.classList.add("active");
       }
@@ -3055,14 +3065,26 @@ searchInput.addEventListener("keydown", (e) => {
   }
 });
 
-clearSearchBtn.addEventListener("mousedown", (e) => e.preventDefault());
-clearSearchBtn.addEventListener("click", () => {
+let clearSearchTouchTs = 0;
+function performSearchClear() {
   if (state.dictQuery.trim().length >= 2) addSearchHistory(state.dictQuery);
   clearTempSearch();
   hideSearchHistory();
   scrollActiveToTop();
   renderDictionary();
-  if (document.activeElement !== searchInput) searchInput.focus({ preventScroll: true });
+  searchInput.focus({ preventScroll: true });
+}
+
+clearSearchBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+clearSearchBtn.addEventListener("mousedown", (e) => e.preventDefault());
+clearSearchBtn.addEventListener("touchend", (e) => {
+  e.preventDefault();
+  clearSearchTouchTs = Date.now();
+  performSearchClear();
+}, { passive: false });
+clearSearchBtn.addEventListener("click", () => {
+  if (Date.now() - clearSearchTouchTs < 450) return;
+  performSearchClear();
 });
 
 clearSearchHistBtn.addEventListener("mousedown", (e) => e.preventDefault());

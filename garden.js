@@ -284,6 +284,7 @@
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      lastGardenInteractMs = performance.now();
       startGardenLoop();
       if (gardenViewEl && gardenViewEl.classList.contains("active")) startGardenMusic();
     } else {
@@ -584,6 +585,16 @@
       changed = true;
     }
 
+    for (const plot of Object.values(g.plots || {})) {
+      if (plot.type === "bowl") {
+        const clamped = (plot.food || 0) > 0 ? 1 : 0;
+        if (plot.food !== clamped) {
+          plot.food = clamped;
+          changed = true;
+        }
+      }
+    }
+
     syncYarnBalls();
     if (changed) window.WB.saveProgress();
     refreshGardenHud();
@@ -680,7 +691,7 @@
 
   function isToyTaken(toyKey, ignoreId) {
     for (const [id, a] of Object.entries(catActors)) {
-      if (id !== ignoreId && (a.toyKey === toyKey || (a.goal && a.goal.toyKey === toyKey))) return true;
+      if (id !== ignoreId && (a.toyKey === toyKey || (a.goal && (a.goal.toyKey === toyKey || a.goal.bowlKey === toyKey)))) return true;
     }
     return false;
   }
@@ -702,8 +713,9 @@
 
     const curSlot = getCurrentMealSlot();
     const filledBowls = findPlotsOfType("bowl").filter((b) => (b.plot.food || 0) > 0);
-    if (filledBowls.length > 0 && !cs.fedSlotsToday[curSlot.key] && (actor.hunger < 65 || trait === "foodie")) {
-      const b = filledBowls[Math.floor(Math.random() * filledBowls.length)];
+    const freeBowls = filledBowls.filter((b) => !isToyTaken(b.key, catId));
+    if (freeBowls.length > 0 && !cs.fedSlotsToday[curSlot.key] && (actor.hunger < 65 || trait === "foodie")) {
+      const b = freeBowls[Math.floor(Math.random() * freeBowls.length)];
       return {
         type: "eat_bowl", bowlKey: b.key,
         tx: Math.max(G.MEADOW_X + 12, b.cx + (Math.random() < 0.5 ? -10 : 10)),
@@ -871,13 +883,15 @@
       camVel *= Math.pow(0.06, dt);
       if (camX < 0) { camX = 0; camVel = 0; }
       if (camX > maxCam) { camX = maxCam; camVel = 0; }
-    } else if (maxCam > 8 && activePointerId === null && !selectedPlotKey && !selectedCatId) {
-      const modalOpen = (gameModal && !gameModal.classList.contains("hidden")) || (catRosterModal && !catRosterModal.classList.contains("hidden"));
-      if (!modalOpen && performance.now() - lastGardenInteractMs >= 10000) {
+    } else if (maxCam > 8 && activePointerId === null) {
+      camVel = 0;
+      const anyModalOpen = Boolean(document.querySelector(".game-modal:not(.hidden)"));
+      const panelOpen = gardenPanel && !gardenPanel.classList.contains("hidden");
+      if (!anyModalOpen && !panelOpen && performance.now() - lastGardenInteractMs >= 10000) {
         if (autoPanPauseT > 0) {
           autoPanPauseT -= dt;
         } else {
-          camX += autoPanDir * 14 * dt;
+          camX += autoPanDir * 18 * dt;
           if (camX <= 0) { camX = 0; autoPanDir = 1; autoPanPauseT = 1.2; }
           else if (camX >= maxCam) { camX = maxCam; autoPanDir = -1; autoPanPauseT = 1.2; }
         }
@@ -1115,6 +1129,11 @@
             cs.lastFedDate = window.WB.todayKey(); cs.feedsDate = window.WB.todayKey();
             a.hunger = Math.min(100, a.hunger + 38);
             window.WB.saveProgress(); refreshGardenHud();
+            if (selectedPlotKey === a.goal.bowlKey) {
+              const [bc, br] = a.goal.bowlKey.split(",").map(Number);
+              showPlotQuickBubble(bc, br);
+              if (!document.body.classList.contains("garden-fs")) renderGardenPanel(bc, br);
+            }
             sayQuietly(a, "Mampf! 🐟♥", true); spawnSparklesAt(a.x, a.y - 8, "♥", 4);
           } else if (a.goal.type === "play_yarn") {
             const yb = yarnBalls.find((b) => b.key === a.goal.yarnKey);
@@ -1212,6 +1231,16 @@
      5. 1-THUMB PANORAMIC DRAG (MULTI-TOUCH SAFE), TAP & FULLSCREEN
      ========================================================= */
   let activePointerId = null, isPanning = false, startClientX = 0, startCamX = 0, lastClientX = 0, lastMoveTime = 0;
+
+  if (gardenViewEl) {
+    gardenViewEl.addEventListener("pointerdown", () => {
+      lastGardenInteractMs = performance.now();
+    }, { passive: true });
+  }
+  window.addEventListener("blur", () => { activePointerId = null; isPanning = false; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") { activePointerId = null; isPanning = false; }
+  });
 
   gardenCanvas.addEventListener("pointerdown", (e) => {
     lastGardenInteractMs = performance.now();
