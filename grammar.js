@@ -1,7 +1,7 @@
 /* =========================================================
-   GRAMMAR.JS — v7.1 Grammatik Core + Zero-API Vokabelheft Miner
-   Multi-Select [☐/☑] Levels & Units | Smart Stammformen
-   Bottom Mode+Filter Dock | 📓 Compact Tags | 译 Translations
+   GRAMMAR.JS — v7.5 Grammatik Core + Zero-API Vokabelheft Miner
+   Multi-Select [⬜/☑️] Levels & Units | Smart Stammformen
+   Bottom Mode+Filter Dock | 📓 Inside Chip Row | ➡️ Emoji UI
    ========================================================= */
 (function () {
   const gamesModeSeg = document.getElementById("gamesModeSeg");
@@ -442,7 +442,7 @@
   }
 
   /* =========================================================
-     2. BOTTOM MODE + MULTI-SELECT [☐/☑] FILTER DOCK SYNC
+     2. BOTTOM MODE + MULTI-SELECT [⬜/☑️] FILTER DOCK SYNC
      ========================================================= */
   function getMergedUnits() {
     ensureMinedUpToDate();
@@ -533,7 +533,7 @@
       return;
     }
     if (!gameFilterToggle || !gameFilterLabel) return;
-    let lbl = kbState.multi ? "☑ Alle" : "Alle";
+    let lbl = kbState.multi ? "☑️ Alle" : "Alle";
     let active = Boolean(kbState.multi);
     const uAct = kbState.unitIds.filter((x) => x !== "ALL");
     const lAct = kbState.levels.filter((x) => x !== "ALL");
@@ -578,6 +578,9 @@
     const cleanLvls = kbState.levels.filter((l) => l === "ALL" || avail.includes(l));
     kbState.levels = cleanLvls.length ? cleanLvls : ["ALL"];
 
+    if (kbCsvToggleBtn && kbCsvToggleBtn.parentElement === kbLevelStrip) {
+      kbLevelStrip.removeChild(kbCsvToggleBtn);
+    }
     kbLevelStrip.innerHTML = "";
     const makeLvlChip = (lvlKey, label) => {
       const isLvl = lvlKey !== "ALL";
@@ -611,6 +614,7 @@
     };
     makeLvlChip("ALL", "Alle");
     for (const l of avail) makeLvlChip(l, l);
+    if (kbCsvToggleBtn) kbLevelStrip.appendChild(kbCsvToggleBtn);
 
     WB().attachMultiToggleBtn(kbLevelStrip, () => kbState.multi, (on) => {
       kbState.multi = on;
@@ -804,11 +808,9 @@
         if (trapNorm[i] !== corrNorm[i]) { firstDiff = i; break; }
       }
       if (firstDiff < 0) return null;
-      // Adjacent swap (e.g. "er malte" vs "malte er") -> accept either word
       if (firstDiff + 1 < trapNorm.length && trapNorm[firstDiff] === corrNorm[firstDiff + 1] && trapNorm[firstDiff + 1] === corrNorm[firstDiff]) {
         return { words: trapWords, wrongIndices: [firstDiff, firstDiff + 1] };
       }
-      // Single moved word (e.g. verb moved forward in trap)
       const withoutMoved = [...trapNorm.slice(0, firstDiff), ...trapNorm.slice(firstDiff + 1)];
       const corrMinusWord = [...corrNorm];
       const posInCorr = corrMinusWord.lastIndexOf(trapNorm[firstDiff]);
@@ -914,7 +916,7 @@
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
                 ${renderKbAudioRow(false)}
               </div>
-              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
             `;
             bindSentTrans(fbEl);
             bindKbAudioRow(fbEl, item.a, fullCorrect);
@@ -968,7 +970,7 @@
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
                 ${renderKbAudioRow(false)}
               </div>
-              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
             `;
             bindSentTrans(fbEl);
             bindKbAudioRow(fbEl, item.a, fullCorrect);
@@ -1021,7 +1023,7 @@
                 ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
                 ${renderKbAudioRow(false)}
               </div>
-              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+              <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
             `;
             bindSentTrans(fbEl);
             bindKbAudioRow(fbEl, item.a, fullCorrect);
@@ -1121,7 +1123,7 @@
               ${item.tip ? `<div class="anatomy-chip">💡 ${esc(item.tip)}</div>` : ""}
               ${renderKbAudioRow(false)}
             </div>
-            <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            <button class="next-q-btn" id="kbNextTrBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
           `;
           bindSentTrans(fbEl);
           bindKbAudioRow(fbEl, item.a, fullCorrect);
@@ -1283,7 +1285,7 @@
               ${q.tip ? `<div class="anatomy-chip">💡 ${esc(q.tip)}</div>` : ""}
               ${renderKbAudioRow(Boolean(q.isDialog))}
             </div>
-            <button class="next-q-btn" id="kbNextClozeBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            <button class="next-q-btn" id="kbNextClozeBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
           `;
           bindSentTrans(fbEl);
           bindKbAudioRow(fbEl, q.a, q.fullText, q.aq || "", q.q || "");
@@ -1385,7 +1387,7 @@
             <span class="kb-rule-pill">Perfekt · hat oder ist?</span>
             <div class="verb-trio-row">
               <span class="vt-chip">${esc(v.inf)}</span>
-              <span class="vt-arrow">→</span>
+              <span class="vt-arrow">➡️</span>
               <span class="vt-chip blank">___ ${esc(barePart)}</span>
             </div>
           </div>
@@ -1412,7 +1414,7 @@
                 <div style="font-size:0.88rem;font-weight:800;">${esc(v.inf)}${v.p3 ? ` (${esc(v.p3)})` : ""} · ${esc(v.prt)} · ${esc(v.prf)}</div>
                 ${renderKbAudioRow(false, "🔊")}
               </div>
-              <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+              <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
             `;
             bindKbAudioRow(fbEl, v.a, `${v.inf}, ${v.prt}, ${v.prf}`);
             fbEl.querySelector("#kbNextVBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -1452,7 +1454,7 @@
           <span class="kb-rule-pill">${labelAsk}</span>
           <div class="verb-trio-row">
             <span class="vt-chip">${esc(v.inf)}</span>
-            <span class="vt-arrow">→</span>
+            <span class="vt-arrow">➡️</span>
             ${promptRightHtml}
           </div>
         </div>
@@ -1485,7 +1487,7 @@
               ${v.sein ? `<div class="anatomy-chip">💡 Perfekt mit <strong>sein</strong> (*)</div>` : ""}
               <button type="button" class="audio-btn ico-only" id="kbVerbReplayAudio" style="margin-top:6px;"><span>🔊</span></button>
             </div>
-            <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            <button class="next-q-btn" id="kbNextVBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
           `;
           fbEl.querySelector("#kbVerbReplayAudio").addEventListener("click", (e) => WB().playAudioFile(answerAudioPath, answerSpoken, e.currentTarget));
           fbEl.querySelector("#kbNextVBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -1594,7 +1596,7 @@
                 <div style="font-size:0.88rem;font-weight:800;">${esc(pv.v)} + ${esc(pv.p)} (${esc(pv.kasus)})</div>
                 ${renderKbAudioRow(false)}
               </div>
-              <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+              <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
             `;
             bindKbAudioRow(fbEl, pv.a, pv.ex || `${pv.v} ${pv.p}`);
             fbEl.querySelector("#kbNextPrepBtn").addEventListener("click", () => { idx++; renderQ(); });
@@ -1651,7 +1653,7 @@
               ${blankInfo.note ? `<div class="anatomy-chip">💡 ${esc(blankInfo.note)}</div>` : ""}
               ${renderKbAudioRow(false)}
             </div>
-            <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "→" : "🎉"}</button>
+            <button class="next-q-btn" id="kbNextPrepBtn">${idx + 1 < questions.length ? "➡️" : "🎉"}</button>
           `;
           bindKbAudioRow(fbEl, pv.a, pv.ex || `${pv.v} ${pv.p}`);
           fbEl.querySelector("#kbNextPrepBtn").addEventListener("click", () => { idx++; renderQ(); });
