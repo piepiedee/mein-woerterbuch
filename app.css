@@ -1820,14 +1820,17 @@ html[data-hand="left"] .practice-dock-row { flex-direction: row-reverse; }
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
 }
 .quick-mix-btn.bottom-mix { margin-top: var(--gap-sm); }
-.quick-mix-btn.dock-mix {
-  pointer-events: auto;
-  padding: 7px 12px;
-  border-radius: 13px;
+.quick-mix-btn.filter-mix-opt {
+  padding: 6px 11px;
+  border-radius: 11px;
   margin-top: 0;
+  box-shadow: none;
+}
+.quick-mix-btn.filter-mix-opt.active {
+  box-shadow: 0 0 0 2px #ffd970;
 }
 #view-practice .tab-scroll {
-  padding-bottom: calc(172px + env(safe-area-inset-bottom));
+  padding-bottom: calc(122px + env(safe-area-inset-bottom));
 }
 .quick-mix-btn.rescue-banner {
   margin-bottom: var(--gap-sm);
