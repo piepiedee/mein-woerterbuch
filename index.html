@@ -134,21 +134,41 @@
             </div>
           </div>
 
-          <!-- 3D WebGL Booster Pack Landing Stage -->
+          <!-- 3D WebGL Booster Pack Landing Stage (1-in-10,000 Layout Blend) -->
           <div class="lesen-pack-stage hidden" id="lesenPackStage">
-            <canvas id="lesenRibbons" aria-hidden="true"></canvas>
-            <div class="lesen-pack-wrap" id="lesenPackWrap">
-              <canvas id="lesenPack3d" aria-hidden="true"></canvas>
-              <button type="button" class="lesen-pouch" id="lesenPouch" aria-label="Nach rechts ziehen oder tippen zum Öffnen"></button>
-              <b class="lesen-pile-count" id="lesenPileCount">×15</b>
-            </div>
-            <div class="lesen-pack-shadow"></div>
-            <div class="lesen-pack-actions">
-              <span class="lesen-pack-hint">👉 Rechts über das Siegel ziehen oder tippen</span>
-              <div class="lesen-pack-btn-row">
-                <button type="button" class="lesen-pack-size-btn" id="packSizeBtn">📦 Karten <span class="x-pill" id="packSizePill">×5</span></button>
-                <button type="button" class="lesen-pack-skip" id="lesenPackSkipBtn">🃏 Direkt zu Karten</button>
+            <div class="lesen-hero">
+              <h1 class="lesen-hero-title"><span class="gold-num" id="lesenHeroLeft">4,119</span> <span id="lesenHeroRight">Wörter</span></h1>
+              <p class="lesen-hero-sub" id="lesenHeroSub">Zieh das Siegel auf — entdecke 1–5 Karten pro Pack!</p>
+
+              <div class="lesen-status-pill">
+                <span class="lesen-status-dot"></span>
+                <span id="lesenStatusLabel">Fällig</span>
+                <span class="lesen-status-count" id="lesenStatusCount">0</span>
               </div>
+
+              <div class="lesen-level-row">
+                <b class="lesen-level-num" id="lesenDailyNum">🎯 0/15</b>
+                <div class="lesen-level-bar" id="lesenLevelBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <span class="streak-pill" id="lesenStreakBadge">🔥 0</span>
+              </div>
+            </div>
+
+            <div class="lesen-stage-area">
+              <canvas id="lesenRibbons" aria-hidden="true"></canvas>
+              <div class="lesen-pack-wrap" id="lesenPackWrap">
+                <canvas id="lesenPack3d" aria-hidden="true"></canvas>
+                <button type="button" class="lesen-pouch" id="lesenPouch" aria-label="Nach rechts ziehen oder tippen zum Öffnen"></button>
+                <b class="lesen-pile-count" id="lesenPileCount">×5</b>
+              </div>
+              <div class="lesen-pack-shadow"></div>
+            </div>
+
+            <div class="lesen-pack-actions">
+              <div class="lesen-pack-btn-row">
+                <button type="button" class="lesen-pack-skip" id="lesenPackSkipBtn">🃏 Swipe-Modus</button>
+                <button type="button" class="lesen-pack-size-btn" id="packSizeBtn">Karten <span class="x-pill" id="packSizePill">×5</span></button>
+              </div>
+              <div class="lesen-tray-wrap" id="lesenTrayWrap"></div>
             </div>
           </div>
 

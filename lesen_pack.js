@@ -148,33 +148,45 @@
       return;
     }
 
-    // Center Medallion
-    const [mTop, mBot, mInk] = style.medallion;
-    const cx = 52, cy = 62, mRad = 24;
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,24,0.48)";
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetY = 2;
-    const mg = ctx.createRadialGradient(cx - 7, cy - 7, 2, cx, cy, mRad);
-    mg.addColorStop(0, mTop);
-    mg.addColorStop(1, mBot);
-    ctx.fillStyle = mg;
-    ctx.beginPath();
-    ctx.arc(cx, cy, mRad, 0, TAU);
-    ctx.fill();
-    ctx.restore();
+    // Center Medallion (or Atmospheric Halo behind 3D WebGL Earth for "ALL" Pack)
+    const cx = 52, cy = 64, mRad = 24;
+    if (meta.themeKey === "ALL") {
+      const halo = ctx.createRadialGradient(cx, cy, mRad * 0.82, cx, cy, mRad * 1.38);
+      halo.addColorStop(0, "rgba(120,190,255,0.65)");
+      halo.addColorStop(1, "rgba(120,190,255,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, mRad * 1.38, 0, TAU);
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+    } else {
+      const [mTop, mBot, mInk] = style.medallion;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,24,0.48)";
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
+      const mg = ctx.createRadialGradient(cx - 7, cy - 7, 2, cx, cy, mRad);
+      mg.addColorStop(0, mTop);
+      mg.addColorStop(1, mBot);
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, mRad, 0, TAU);
+      ctx.fill();
+      ctx.restore();
 
-    ctx.strokeStyle = "rgba(255,255,255,0.88)";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, mRad, 0, TAU);
-    ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.88)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, mRad, 0, TAU);
+      ctx.stroke();
 
-    ctx.fillStyle = mInk;
-    ctx.font = style.badge === "DE" ? "900 18px Segoe UI, sans-serif" : "18px Segoe UI Emoji, Apple Color Emoji, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(style.badge, cx, cy + 1);
+      ctx.fillStyle = mInk;
+      ctx.font = style.badge === "DE" ? "900 18px Segoe UI, sans-serif" : "18px Segoe UI Emoji, Apple Color Emoji, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(style.badge, cx, cy + 1);
+    }
 
     // Title Pill
     const title = meta.title || style.title;
@@ -267,24 +279,84 @@
     "  gl_Position = vec4(q.x * 5.25 / uAspect, q.y * 5.25, -q.z * 0.3, w);\n" +
     "}";
 
+  const EARTH_LAND = [
+    [[-168,66],[-156,71],[-140,70],[-125,70],[-110,68],[-95,72],[-82,73],[-78,68],[-64,60],[-55,52],[-66,45],[-70,42],[-75,36],[-81,31],[-80,25],[-84,30],[-90,29],[-97,26],[-97,20],[-91,18],[-87,21],[-87,15],[-83,10],[-78,8],[-86,11],[-92,14],[-97,16],[-105,20],[-110,24],[-117,33],[-123,38],[-124,46],[-130,55],[-140,60],[-152,59],[-162,55]],
+    [[-55,60],[-44,60],[-22,70],[-20,78],[-35,83],[-58,82],[-70,77],[-55,70]],
+    [[-78,8],[-72,12],[-62,10],[-52,5],[-50,0],[-35,-6],[-38,-14],[-41,-22],[-48,-27],[-54,-34],[-58,-38],[-65,-42],[-68,-52],[-72,-53],[-75,-46],[-72,-36],[-71,-20],[-76,-14],[-81,-5],[-80,1]],
+    [[-17,21],[-10,30],[-6,35],[10,37],[20,32],[32,31],[35,28],[38,18],[43,12],[51,12],[48,4],[40,-3],[40,-15],[35,-22],[32,-28],[27,-34],[19,-35],[15,-28],[12,-17],[13,-8],[9,0],[9,4],[-4,5],[-10,5],[-16,12]],
+    [[-9,37],[-9,43],[-1,44],[-4,48],[2,51],[8,54],[12,56],[5,60],[8,63],[15,69],[28,71],[40,67],[60,69],[70,73],[90,76],[105,78],[115,74],[140,73],[160,70],[180,69],[180,65],[162,58],[156,51],[142,54],[140,48],[132,43],[128,36],[122,31],[121,25],[115,22],[108,21],[109,12],[105,9],[99,8],[103,2],[98,10],[97,17],[92,22],[87,21],[80,15],[78,8],[73,16],[72,21],[66,25],[57,25],[52,28],[48,30],[59,22],[52,17],[45,13],[39,22],[35,28],[36,36],[27,37],[23,36],[19,42],[14,45],[12,42],[8,44],[3,43],[0,39],[-5,36]],
+    [[114,-22],[122,-17],[130,-12],[136,-12],[142,-11],[146,-19],[153,-26],[151,-34],[146,-39],[140,-38],[135,-35],[129,-32],[123,-34],[115,-34]],
+    [[130,32],[135,34],[140,36],[142,40],[145,44],[140,40],[133,34]],
+    [[44,-16],[50,-15],[47,-25],[44,-23]],
+  ];
+
+  let earthCanvas = null;
+  function paintEarth() {
+    if (earthCanvas) return earthCanvas;
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext("2d");
+    const X = (lon) => ((lon + 180) / 360) * 512;
+    const Y = (lat) => ((90 - lat) / 180) * 256;
+    const rng = makeRng(4543);
+    let g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#0c3f8f"); g.addColorStop(0.3, "#0f58b8"); g.addColorStop(0.5, "#1668c9");
+    g.addColorStop(0.7, "#0f58b8"); g.addColorStop(1, "#0c3f8f");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+
+    const land = () => {
+      ctx.beginPath();
+      for (const poly of EARTH_LAND) {
+        for (let i = 0; i < poly.length; i++) {
+          if (i === 0) ctx.moveTo(X(poly[i][0]), Y(poly[i][1]));
+          else ctx.lineTo(X(poly[i][0]), Y(poly[i][1]));
+        }
+        ctx.closePath();
+      }
+      ctx.rect(0, Y(-72), 512, 30);
+    };
+    ctx.save(); ctx.shadowColor = "#4fb3f0"; ctx.shadowBlur = 5; ctx.fillStyle = "#2f8fd8"; land(); ctx.fill(); ctx.restore();
+    ctx.save(); land(); ctx.clip();
+    g = ctx.createLinearGradient(0, 0, 0, 256);
+    for (const [lat, col] of [[90,"#f4f8fb"],[74,"#e3ecec"],[64,"#4a8848"],[45,"#5f9650"],[30,"#c8b474"],[15,"#4f9648"],[0,"#2a7a3c"],[-15,"#4f9648"],[-28,"#c5ad72"],[-45,"#5c9450"],[-68,"#e9f0f2"],[-90,"#ffffff"]]) {
+      g.addColorStop((90 - lat) / 180, col);
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = rng() < 0.5 ? "rgba(20,60,25,0.16)" : "rgba(240,230,170,0.14)";
+      ctx.beginPath(); ctx.ellipse(rng() * 512, rng() * 256, 1 + rng() * 3, 1 + rng() * 2, rng() * 3, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = "#f6fafc"; ctx.fillRect(0, 0, 512, Y(82));
+    for (let i = 0; i < 85; i++) {
+      const lat = (rng() * 2 - 1) * 72;
+      ctx.fillStyle = `rgba(255,255,255,${0.18 + rng() * 0.36})`;
+      ctx.beginPath(); ctx.ellipse(rng() * 512, Y(lat), 8 + rng() * 24, 1.5 + rng() * 3.5, (rng() - 0.5) * 0.5, 0, TAU); ctx.fill();
+    }
+    return (earthCanvas = c);
+  }
+
   const PACK_FS =
     "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" +
-    "uniform sampler2D uTex, uTexB;\n" +
+    "uniform sampler2D uTex, uTexB, uTexE;\n" +
     "uniform mat3 uM;\n" +
-    "uniform float uTear, uPass, uAlpha;\n" +
+    "uniform float uTear, uPass, uTime, uAlpha, uSpin;\n" +
     "uniform vec3 uGlow;\n" +
     "varying vec2 vUV;\n" +
     "varying float vSide, vTheta;\n" +
     "const float HH = 1.4423;\n" +
     "const float V0 = 0.118;\n" +
     "float tri(float x) { return abs(fract(x) - 0.5) * 2.0; }\n" +
+    "vec2 globe(vec2 uv) { return (vec2(uv.x * 2.0 - 1.0, (1.0 - 2.0 * uv.y) * HH) - vec2(0.0, 0.2)) / 0.46; }\n" +
     "float pillow(vec2 uv) {\n" +
     "  float x = abs(uv.x * 2.0 - 1.0);\n" +
     "  float fu = pow(max(1.0 - x * x * x, 0.0), 0.7);\n" +
     "  float gv = smoothstep(0.085, 0.22, uv.y) * (1.0 - smoothstep(0.78, 0.915, uv.y));\n" +
     "  return 0.17 * fu * gv + 0.004;\n" +
     "}\n" +
-    "float height(vec2 uv) {\n" +
+    "float height(vec2 uv, float side) {\n" +
     "  float h = pillow(uv);\n" +
     "  float inMid = smoothstep(0.085, 0.105, uv.y) * (1.0 - smoothstep(0.895, 0.915, uv.y));\n" +
     "  float seal = 1.0 - inMid;\n" +
@@ -292,6 +364,7 @@
     "  float dS = min(abs(uv.y - 0.095), abs(uv.y - 0.905));\n" +
     "  h += inMid * 0.0026 * sin(uv.x * 58.0 + sin(uv.y * 9.0) * 1.6) * exp(-dS * 11.0);\n" +
     "  h += 0.0035 * sin(uv.x * 7.0 + uv.y * 5.0 + sin(uv.y * 11.0) * 2.0);\n" +
+    "  if (side > 0.0 && uSpin > -500.0) { vec2 g = globe(uv); float r2 = dot(g, g); if (r2 < 1.0) h += 0.21 * sqrt(1.0 - r2); }\n" +
     "  return h;\n" +
     "}\n" +
     "void main() {\n" +
@@ -303,8 +376,8 @@
     "  if (uPass < 0.5) { if (strip && uv.x < uTear) discard; }\n" +
     "  else { if (!strip || uv.x > uTear) discard; }\n" +
     "  float e = 0.002;\n" +
-    "  float hx = (height(uv + vec2(e, 0.0)) - height(uv - vec2(e, 0.0))) / (4.0 * e);\n" +
-    "  float hy = -(height(uv + vec2(0.0, e)) - height(uv - vec2(0.0, e))) / (4.0 * e * HH);\n" +
+    "  float hx = (height(uv + vec2(e, 0.0), vSide) - height(uv - vec2(e, 0.0), vSide)) / (4.0 * e);\n" +
+    "  float hy = -(height(uv + vec2(0.0, e), vSide) - height(uv - vec2(0.0, e), vSide)) / (4.0 * e * HH);\n" +
     "  vec3 N = normalize(vec3(-hx, -hy, 1.0));\n" +
     "  if (uPass > 0.5) { float c = cos(vTheta), s = sin(vTheta); N.xy = vec2(N.x * c + N.y * s, -N.x * s + N.y * c); }\n" +
     "  if (vSide < 0.0) N = -N;\n" +
@@ -321,6 +394,22 @@
     "  float env = pow(0.5 + 0.5 * sin(R.y * 7.0 + R.x * 3.5 + 1.2), 7.0) * 0.28;\n" +
     "  float fres = pow(1.0 - Nw.z, 3.0);\n" +
     "  vec3 col = alb * diff + (sp + env) * vec3(1.0, 0.97, 0.92) + fres * vec3(0.62, 0.68, 1.0) * 0.36;\n" +
+    "  if (vSide > 0.0 && uSpin > -500.0) {\n" +
+    "    vec2 g = globe(uv); float r = length(g);\n" +
+    "    if (r < 1.0) {\n" +
+    "      vec3 n = vec3(g, sqrt(1.0 - r * r));\n" +
+    "      vec3 t = vec3(n.x * 0.917 - n.y * 0.399, n.x * 0.399 + n.y * 0.917, n.z);\n" +
+    "      float a = uSpin < -9.0 ? uTime * 0.22 + 1.9 : uSpin + 0.32 * sin(uTime * 0.35);\n" +
+    "      vec3 q = vec3(t.x * cos(a) + t.z * sin(a), t.y, -t.x * sin(a) + t.z * cos(a));\n" +
+    "      vec3 tex = texture2D(uTexE, vec2(atan(q.x, q.z) / 6.2832 + 0.5, 0.5 - asin(clamp(q.y, -1.0, 1.0)) / 3.1416)).rgb;\n" +
+    "      vec3 Ns = normalize(uM * n); if (Ns.z < 0.0) Ns = -Ns;\n" +
+    "      float day = smoothstep(-0.3, 0.55, dot(Ns, L1));\n" +
+    "      float sea = step(tex.r * 1.45, tex.b) * step(tex.g, tex.b);\n" +
+    "      vec3 ec = tex * (0.26 + 0.9 * day) + sea * pow(max(dot(Ns, normalize(L1 + V)), 0.0), 34.0) * 0.7 + pow(max(dot(Ns, normalize(L1 + V)), 0.0), 120.0) * 0.5;\n" +
+    "      ec = mix(ec, vec3(0.5, 0.76, 1.0), pow(1.0 - Ns.z, 2.3) * 0.8);\n" +
+    "      col = mix(col, ec, 1.0 - smoothstep(0.965, 1.0, r));\n" +
+    "    }\n" +
+    "  }\n" +
     "  if (inner) {\n" +
     "    float rib = 0.82 + 0.18 * sin(uv.x * 265.0);\n" +
     "    col = vec3(0.76, 0.72, 0.68) * rib * (0.35 + 0.5 * diff) + uGlow * 0.55 + sp * 0.35;\n" +
@@ -579,12 +668,22 @@
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
-      for (const n of ["uM", "uTear", "uPass", "uFly", "uAspect", "uKappa", "uScale", "uYShift", "uAlpha", "uGlow", "uTex", "uTexB"]) {
+      for (const n of ["uM", "uTear", "uPass", "uFly", "uAspect", "uKappa", "uScale", "uYShift", "uTime", "uAlpha", "uGlow", "uTex", "uTexB", "uTexE", "uSpin"]) {
         glState.u[n] = gl.getUniformLocation(prog, n);
       }
-      glState.tex = [gl.createTexture(), gl.createTexture()];
+      glState.tex = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
       gl.uniform1i(glState.u.uTex, 0);
       gl.uniform1i(glState.u.uTexB, 1);
+      gl.uniform1i(glState.u.uTexE, 2);
+
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, glState.tex[2]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintEarth());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -639,6 +738,8 @@
     gl.uniform1f(u.uKappa, 0.55 + 1.25 * glState.progress);
     gl.uniform1f(u.uScale, 1 - 0.4 * glState.spin);
     gl.uniform1f(u.uYShift, 0.16);
+    gl.uniform1f(u.uTime, t);
+    gl.uniform1f(u.uSpin, currentMeta.themeKey === "ALL" ? -99.0 : -2000.0);
 
     const shine = Math.min(1, glState.progress * 3);
     gl.uniform3f(u.uGlow, glState.glow[0] * shine, glState.glow[1] * shine, glState.glow[2] * shine);
@@ -1104,5 +1205,131 @@
     }
   });
 
-  window.LesenPack = { show, hide, updateMeta, isVisible };
+  // Offscreen 3D Mini-Pack Baker for Recessed Pack Tray
+  const miniBaker = { tried: false, ok: false, gl: null, canvas: null, u: {}, tex: [], count: 0 };
+  const thumbCache = new Map();
+  const MINI_POSES = [
+    { yaw: 0.24, pitch: -0.05, roll: 0.055 },
+    { yaw: -0.22, pitch: -0.04, roll: -0.06 },
+    { yaw: 0.18, pitch: 0.04, roll: -0.05 },
+    { yaw: -0.25, pitch: -0.06, roll: 0.06 },
+    { yaw: 0.28, pitch: -0.03, roll: -0.045 },
+    { yaw: -0.19, pitch: 0.03, roll: 0.05 },
+  ];
+
+  function initMiniBaker() {
+    if (miniBaker.tried) return miniBaker.ok;
+    miniBaker.tried = true;
+    try {
+      const c = document.createElement("canvas");
+      c.width = 220; c.height = 296;
+      const gl = c.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+      if (!gl) return false;
+      const compile = (type, src) => {
+        const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, PACK_VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, PACK_FS));
+      gl.bindAttribLocation(prog, 0, "aP");
+      gl.linkProgram(prog); gl.useProgram(prog);
+
+      const NU = 30, NV = 48, verts = [];
+      for (const side of [1, -1]) {
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+          const u0 = i / NU, u1 = (i + 1) / NU, v0 = j / NV, v1 = (j + 1) / NV;
+          verts.push(u0, v0, side, u1, v0, side, u1, v1, side, u0, v0, side, u1, v1, side, u0, v1, side);
+        }
+      }
+      miniBaker.count = verts.length / 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+      for (const n of ["uM", "uTear", "uPass", "uFly", "uAspect", "uKappa", "uScale", "uYShift", "uTime", "uAlpha", "uGlow", "uTex", "uTexB", "uTexE", "uSpin"]) {
+        miniBaker.u[n] = gl.getUniformLocation(prog, n);
+      }
+      miniBaker.tex = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
+      gl.uniform1i(miniBaker.u.uTex, 0);
+      gl.uniform1i(miniBaker.u.uTexB, 1);
+      gl.uniform1i(miniBaker.u.uTexE, 2);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, miniBaker.tex[2]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintEarth());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0, 0, 0, 0);
+      miniBaker.gl = gl; miniBaker.canvas = c; miniBaker.ok = true;
+      return true;
+    } catch (_) {
+      miniBaker.ok = false;
+      return false;
+    }
+  }
+
+  function packThumb(themeKey, title, count, angleIdx = 0) {
+    const poseIdx = Math.abs(angleIdx) % MINI_POSES.length;
+    const cacheKey = `${themeKey}|${title}|${count}|${poseIdx}`;
+    if (thumbCache.has(cacheKey)) return thumbCache.get(cacheKey);
+    const meta = { themeKey, title, count };
+
+    if (initMiniBaker() && miniBaker.ok) {
+      try {
+        const gl = miniBaker.gl, u = miniBaker.u;
+        for (let i = 0; i < 2; i++) {
+          const sq = document.createElement("canvas");
+          sq.width = sq.height = 512;
+          paintLabelSquare(sq, i === 1, meta);
+          gl.activeTexture(gl.TEXTURE0 + i);
+          gl.bindTexture(gl.TEXTURE_2D, miniBaker.tex[i]);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sq);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        const pose = MINI_POSES[poseIdx];
+        const cy = Math.cos(pose.yaw), sy = Math.sin(pose.yaw);
+        const cx = Math.cos(pose.pitch), sx = Math.sin(pose.pitch);
+        const cz = Math.cos(pose.roll), sz = Math.sin(pose.roll);
+        const m = [
+          cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz,
+          -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz,
+          sy * cx, -sx, cy * cx,
+        ];
+        gl.viewport(0, 0, 220, 296);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix3fv(u.uM, false, m);
+        gl.uniform1f(u.uAspect, 220 / 296);
+        gl.uniform1f(u.uTear, 0);
+        gl.uniform1f(u.uKappa, 0.55);
+        gl.uniform1f(u.uScale, 1.24);
+        gl.uniform1f(u.uYShift, 0.0);
+        gl.uniform1f(u.uTime, 1.5 + poseIdx * 1.1);
+        gl.uniform1f(u.uSpin, themeKey === "ALL" ? -99.0 : -2000.0);
+        gl.uniform3f(u.uGlow, 0, 0, 0);
+        gl.uniform1f(u.uPass, 0);
+        gl.uniform1f(u.uFly, 0);
+        gl.uniform1f(u.uAlpha, 1);
+        gl.drawArrays(gl.TRIANGLES, 0, miniBaker.count);
+        const url = miniBaker.canvas.toDataURL("image/png");
+        thumbCache.set(cacheKey, url);
+        return url;
+      } catch (_) {}
+    }
+    const c = document.createElement("canvas");
+    c.width = 208; c.height = 300;
+    paintPackLabel(c, false, meta);
+    const url = c.toDataURL();
+    thumbCache.set(cacheKey, url);
+    return url;
+  }
+
+  window.LesenPack = { show, hide, updateMeta, packThumb, isVisible };
 })();
