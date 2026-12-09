@@ -263,6 +263,15 @@ const deckCounterEl = document.getElementById("deckCounter");
 const lesenCardAreaEl = document.getElementById("lesenCardArea");
 const lesenDimEl = document.getElementById("lesenDim");
 const packModeToggleBtn = document.getElementById("packModeToggle");
+const lesenHeroLeft = document.getElementById("lesenHeroLeft");
+const lesenHeroRight = document.getElementById("lesenHeroRight");
+const lesenHeroSub = document.getElementById("lesenHeroSub");
+const lesenStatusLabel = document.getElementById("lesenStatusLabel");
+const lesenStatusCount = document.getElementById("lesenStatusCount");
+const lesenDailyNum = document.getElementById("lesenDailyNum");
+const lesenLevelBar = document.getElementById("lesenLevelBar");
+const lesenStreakBadge = document.getElementById("lesenStreakBadge");
+const lesenTrayWrap = document.getElementById("lesenTrayWrap");
 const packSizeBtn = document.getElementById("packSizeBtn");
 const packSizePill = document.getElementById("packSizePill");
 const packResultBar = document.getElementById("packResultBar");
@@ -989,6 +998,12 @@ function updateDailyUI() {
   dailyCountTextEl.textContent = `${d.count}/${DAILY_GOAL}`;
   dailyFillEl.style.width = `${pct}%`;
   streakBadgeEl.textContent = `🔥 ${d.streak}`;
+  if (lesenDailyNum) lesenDailyNum.textContent = `🎯 ${d.count}/${DAILY_GOAL}`;
+  if (lesenStreakBadge) lesenStreakBadge.textContent = `🔥 ${d.streak}`;
+  if (lesenLevelBar) {
+    const lit = Math.min(10, Math.round((d.count / DAILY_GOAL) * 10));
+    Array.from(lesenLevelBar.children).forEach((cell, i) => cell.classList.toggle("on", i < lit));
+  }
 }
 
 function launchConfetti() {
@@ -2280,12 +2295,47 @@ function switchToSwipeMode() {
   showToast("🃏 Karten-Modus AN (Wischen)");
 }
 
+function renderLesenHeroAndTray() {
+  const meta = getLesenPackMeta();
+  const dueN = state.vocab.filter((v) => isWordDue(v.id) || state.progress.again[v.id]).length;
+  if (lesenHeroLeft) lesenHeroLeft.textContent = state.vocab.length ? state.vocab.length.toLocaleString("de-DE") : "0";
+  if (lesenHeroRight) lesenHeroRight.textContent = "Wörter";
+  if (lesenHeroSub) lesenHeroSub.textContent = `Pack: ${meta.title} · Zieh das Siegel auf!`;
+  if (lesenStatusLabel) lesenStatusLabel.textContent = dueN > 0 ? "Fällig · Deck" : "Aktives Deck";
+  if (lesenStatusCount) lesenStatusCount.textContent = dueN > 0 ? `${dueN} / ${state.deck.length}` : String(state.deck.length);
+  updateDailyUI();
+
+  if (!lesenTrayWrap || !window.LesenPack || !window.LesenPack.packThumb) return;
+  const trayDefs = [
+    { key: "mix", title: "5-Min-Mix", badge: "⚡", count: Math.min(15, state.vocab.length) },
+    { key: "ALL", title: "Wörterbuch", badge: "Alle", count: state.vocab.length },
+    { key: "A1", title: "Niveau A1", badge: "A1", count: state.vocab.filter((v) => v.lvl === "A1").length },
+    { key: "A2", title: "Niveau A2", badge: "A2", count: state.vocab.filter((v) => v.lvl === "A2").length },
+    { key: "B1", title: "Niveau B1", badge: "B1", count: state.vocab.filter((v) => v.lvl === "B1").length },
+    { key: "STAR", title: "Merkliste", badge: "⭐", count: Object.keys(state.progress.stars).length },
+    { key: "AGAIN", title: "Noch mal", badge: "🔁", count: Object.keys(state.progress.again).length },
+  ].filter((d) => d.key !== meta.themeKey && d.count > 0);
+
+  if (!trayDefs.length) {
+    lesenTrayWrap.classList.add("hidden");
+    lesenTrayWrap.innerHTML = "";
+    return;
+  }
+  lesenTrayWrap.classList.remove("hidden");
+  const btnsHtml = trayDefs.map((d, idx) => {
+    const src = window.LesenPack.packThumb(d.key, d.title, Math.min(state.packSize, d.count), idx);
+    return `<button type="button" class="lesen-tray-pack" data-tray-theme="${d.key}" title="${escapeHtml(d.title)}"><img class="lesen-tray-thumb" alt="" src="${src}"><b class="lesen-tray-count">${d.badge}</b></button>`;
+  }).join("");
+  lesenTrayWrap.innerHTML = `<div class="lesen-tray-shell">${btnsHtml}</div>`;
+}
+
 function presentLesenPackIfPending() {
   if (!lesenCardAreaEl) return;
   if (state.packMode && state.packPending && state.deck.length > 0 && window.LesenPack && state.activeTab === "practice" && !state.shadowRunning) {
     state.inPackCeremony = false;
     syncLesenViewClasses();
     lesenCardAreaEl.classList.add("hidden");
+    renderLesenHeroAndTray();
     window.LesenPack.show(
       getLesenPackMeta(),
       () => {
@@ -3575,7 +3625,31 @@ if (packSizeBtn) {
     saveProgress();
     if (window.LesenPack && window.LesenPack.isVisible()) {
       window.LesenPack.updateMeta(getLesenPackMeta());
+      renderLesenHeroAndTray();
     }
+  });
+}
+if (lesenTrayWrap) {
+  lesenTrayWrap.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tray-theme]");
+    if (!btn) return;
+    const theme = btn.dataset.trayTheme;
+    playSfx("tap");
+    if (theme === "mix") {
+      startQuickMix();
+      return;
+    }
+    state.deckMulti = false;
+    state.deckFilters = [theme];
+    state.deckUnits = ["ALL"];
+    state.deckPosList = ["ALL"];
+    state.deckUnitOpen = false;
+    state.deckPosOpen = false;
+    practiceUnitRow.classList.add("hidden");
+    practicePosRow.classList.add("hidden");
+    applyRowChipClasses(document.getElementById("practiceFilterRow"), "deck", state.deckFilters, state.deckMulti, false, false);
+    saveProgress();
+    buildPracticeDeck(false, true);
   });
 }
 if (packToSwipeBtn) packToSwipeBtn.addEventListener("click", () => { playSfx("tap"); switchToSwipeMode(); });
