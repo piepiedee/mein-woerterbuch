@@ -134,62 +134,113 @@
             </div>
           </div>
 
-          <div class="card-stage">
-            <article class="study-card" id="studyCard">
-              <div class="swipe-overlay left" id="stampLeft">
-                <span class="so-ico">🔁</span>
-                <strong>NOCH MAL</strong>
+          <!-- 3D WebGL Booster Pack Landing Stage -->
+          <div class="lesen-pack-stage hidden" id="lesenPackStage">
+            <canvas id="lesenRibbons" aria-hidden="true"></canvas>
+            <div class="lesen-pack-wrap" id="lesenPackWrap">
+              <canvas id="lesenPack3d" aria-hidden="true"></canvas>
+              <button type="button" class="lesen-pouch" id="lesenPouch" aria-label="Nach rechts ziehen oder tippen zum Öffnen"></button>
+              <b class="lesen-pile-count" id="lesenPileCount">×15</b>
+            </div>
+            <div class="lesen-pack-shadow"></div>
+            <div class="lesen-pack-actions">
+              <span class="lesen-pack-hint">👉 Rechts über das Siegel ziehen oder tippen</span>
+              <div class="lesen-pack-btn-row">
+                <button type="button" class="lesen-pack-size-btn" id="packSizeBtn">📦 Karten <span class="x-pill" id="packSizePill">×5</span></button>
+                <button type="button" class="lesen-pack-skip" id="lesenPackSkipBtn">🃏 Direkt zu Karten</button>
               </div>
-              <div class="swipe-overlay right" id="stampRight">
-                <span class="so-ico">✅</span>
-                <strong>KANN ICH!</strong>
-              </div>
-
-              <div class="card-top-row">
-                <span class="lvl-unit-pill" id="cardLevel">B1</span>
-                <span class="gender-tag" id="cardGender">das</span>
-                <span class="srs-dot" id="cardSrsDot" title="Lernstufe">🌱</span>
-                <span class="mem-pill hidden" id="cardMemoryPill" title="Erinnerungskraft">🧠 100%</span>
-                <button class="star-btn" id="cardStarBtn" aria-label="Merken">⭐</button>
-              </div>
-
-              <div class="card-main" id="cardRevealArea">
-                <div class="card-word-wrap" id="cardWord"></div>
-                <div id="cardAnatomy"></div>
-                <p class="blind-hint hidden" id="blindHint">🎧</p>
-
-                <div class="card-audio-row compact-icons">
-                  <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Wort hören">
-                    <span class="wave-bars"><i></i><i></i><i></i></span>
-                    <span>🔊</span>
-                  </button>
-                  <button class="audio-btn big-ico" id="cardPlayEx" aria-label="Satz hören">
-                    <span class="wave-bars"><i></i><i></i><i></i></span>
-                    <span>💬</span>
-                  </button>
-                  <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Nachsprechen">🎤</button>
-                  <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Meine Stimme">🗣️</button>
-                  <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Vergleich">🔁</button>
-                </div>
-
-                <div class="echo-status hidden" id="echoStatus"></div>
-                <div class="shadow-status hidden" id="shadowStatus">🎙️</div>
-
-                <div class="card-answer hidden" id="cardAnswer">
-                  <div class="card-zh" id="cardZh"></div>
-                  <div class="card-ex" id="cardEx"></div>
-                </div>
-
-                <button class="reveal-btn icon-reveal" id="revealBtn" aria-label="Aufdecken">👀</button>
-              </div>
-            </article>
+            </div>
           </div>
 
-          <div class="rate-row">
-            <button class="rate-btn nav" id="prevCardBtn" aria-label="Vorherige">⬅️</button>
-            <button class="rate-btn again" id="markAgainBtn" aria-label="Noch mal">🔁</button>
-            <button class="rate-btn good" id="markKnownBtn" aria-label="Kann ich">✅</button>
-            <button class="rate-btn nav" id="nextCardBtn" aria-label="Nächste">➡️</button>
+          <div id="lesenCardArea">
+            <div class="pack-result-bar hidden" id="packResultBar">
+              <button type="button" class="pack-soft-pill" id="packToSwipeBtn">🃏 Karten-Modus</button>
+              <span class="pack-result-prog" id="packResultProg">1 / 5</span>
+              <button type="button" class="pack-soft-pill" id="packSkipAllBtn">⏭️ Pack</button>
+            </div>
+
+            <div class="card-stage" id="cardStage">
+              <div class="card-stack" id="cardStack" aria-hidden="true"></div>
+              <article class="study-card" id="studyCard">
+                <div class="card-body">
+                  <i class="edge" style="--z:-1px"></i>
+                  <i class="edge" style="--z:-2px"></i>
+                  <i class="edge" style="--z:-3px"></i>
+                  <div class="card-back" aria-hidden="true"></div>
+                  <div class="card-inner">
+                    <div class="foil-skin" aria-hidden="true"></div>
+                    <div class="twinkles" id="cardTwinkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="card-face-surface">
+                      <div class="holo-sheen" aria-hidden="true"></div>
+                      <div class="foil-glare"></div>
+
+                      <div class="swipe-overlay left" id="stampLeft">
+                        <span class="so-ico">🔁</span>
+                        <strong>NOCH MAL</strong>
+                      </div>
+                      <div class="swipe-overlay right" id="stampRight">
+                        <span class="so-ico">✅</span>
+                        <strong>KANN ICH!</strong>
+                      </div>
+
+                      <div class="card-top-row">
+                        <span class="lvl-unit-pill" id="cardLevel">B1</span>
+                        <span class="gender-tag" id="cardGender">das</span>
+                        <span class="srs-dot" id="cardSrsDot" title="Lernstufe">🌱</span>
+                        <span class="mem-pill hidden" id="cardMemoryPill" title="Erinnerungskraft">🧠 100%</span>
+                        <button class="star-btn" id="cardStarBtn" aria-label="Merken">⭐</button>
+                      </div>
+
+                      <div class="card-main" id="cardRevealArea">
+                        <div class="card-word-wrap" id="cardWord"></div>
+                        <div id="cardAnatomy"></div>
+                        <p class="blind-hint hidden" id="blindHint">🎧</p>
+
+                        <div class="card-audio-row compact-icons">
+                          <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Wort hören">
+                            <span class="wave-bars"><i></i><i></i><i></i></span>
+                            <span>🔊</span>
+                          </button>
+                          <button class="audio-btn big-ico" id="cardPlayEx" aria-label="Satz hören">
+                            <span class="wave-bars"><i></i><i></i><i></i></span>
+                            <span>💬</span>
+                          </button>
+                          <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Nachsprechen">🎤</button>
+                          <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Meine Stimme">🗣️</button>
+                          <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Vergleich">🔁</button>
+                        </div>
+
+                        <div class="echo-status hidden" id="echoStatus"></div>
+                        <div class="shadow-status hidden" id="shadowStatus">🎙️</div>
+
+                        <div class="card-answer hidden" id="cardAnswer">
+                          <div class="card-zh" id="cardZh"></div>
+                          <div class="card-ex" id="cardEx"></div>
+                        </div>
+
+                        <button class="reveal-btn icon-reveal" id="revealBtn" aria-label="Aufdecken">👀</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="pack-cta-row hidden" id="packCtaRow">
+              <button type="button" class="pack-again-pill" id="packAgainBtn" aria-label="Noch mal">🔁</button>
+              <button type="button" class="next-pack-cta" id="packNextCtaBtn">
+                <span>✨</span>
+                <span id="packNextCtaLabel">Nächste Karte</span>
+                <span class="arrow-circle">➡️</span>
+              </button>
+            </div>
+
+            <div class="rate-row" id="swipeRateRow">
+              <button class="rate-btn nav" id="prevCardBtn" aria-label="Vorherige">⬅️</button>
+              <button class="rate-btn again" id="markAgainBtn" aria-label="Noch mal">🔁</button>
+              <button class="rate-btn good" id="markKnownBtn" aria-label="Kann ich">✅</button>
+              <button class="rate-btn nav" id="nextCardBtn" aria-label="Nächste">➡️</button>
+            </div>
           </div>
 
           </div>
@@ -225,6 +276,7 @@
                 <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
                 <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
                 <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+                <button class="tool-ico-btn active" id="packModeToggle" aria-label="Pack-Modus" title="3D Pack-Ritual an/aus">🎁</button>
                 <span class="deck-counter-inline" id="deckCounter">0/0</span>
               </div>
               <button class="info-dot-btn mini-dock-info" data-info="practice" aria-label="Info">ℹ️</button>
@@ -886,11 +938,15 @@
     </div>
   </div>
 
+  <div class="lesen-dim" id="lesenDim" aria-hidden="true"></div>
+  <div class="lesen-flash" id="lesenFlash" aria-hidden="true"></div>
+  <canvas id="lesenFx" hidden aria-hidden="true"></canvas>
   <div class="confetti-layer" id="confettiLayer"></div>
 
   <script src="./app.js"></script>
   <script src="./garden_art.js"></script>
   <script src="./garden.js"></script>
   <script src="./grammar.js"></script>
+  <script src="./lesen_pack.js"></script>
 </body>
 </html>
