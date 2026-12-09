@@ -2220,6 +2220,7 @@ function startQuickMix() {
 
   state.deck = shuffleList(chosen); state.cardIdx = 0; state.revealed = false;
   document.querySelectorAll("#practiceFilterRow .chip[data-deck]").forEach((c) => c.classList.remove("active"));
+  if (quickMixBtn) quickMixBtn.classList.add("active");
   practiceUnitRow.classList.add("hidden");
   practicePosRow.classList.add("hidden");
   if (practiceFilterLabel) practiceFilterLabel.textContent = "⚡ Mix";
@@ -2365,6 +2366,7 @@ function presentLesenPackIfPending() {
 
 function buildPracticeDeck(shouldShuffle = false, triggerPack = false) {
   stopAutoShadow(); resetEchoState();
+  if (quickMixBtn) quickMixBtn.classList.remove("active");
   let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
   if (shouldShuffle) list = shuffleList(list);
   state.deck = list;

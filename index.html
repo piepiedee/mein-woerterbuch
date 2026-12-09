@@ -265,9 +265,16 @@
 
           </div>
 
-        <!-- Bottom Thumb-Reach Bar: Filter Drawer (top) + 5-Min-Mix (mid) + Tools/Filter (bottom) -->
+        <!-- Bottom Thumb-Reach Bar: Filter Drawer (with 5-Min-Mix option) + Tools/Filter -->
         <div class="filter-dock collapsed" id="practiceFilterDock">
           <div class="filter-dock-panel">
+            <button type="button" class="quick-mix-btn filter-mix-opt" id="quickMixBtn">
+              <span class="qm-left">
+                <strong>⚡ 5-Min-Mix</strong>
+                <span id="dueCountBadge">Smart SRS · 15</span>
+              </span>
+              <span class="qm-go">▶️</span>
+            </button>
             <div class="unit-strip hidden" id="practicePosRow"></div>
             <div class="unit-strip hidden" id="practiceUnitRow"></div>
             <div class="practice-top-row">
@@ -282,13 +289,6 @@
               <button class="info-dot-btn" id="practiceFilterClose" aria-label="Filter schließen">✖️</button>
             </div>
           </div>
-          <button class="quick-mix-btn dock-mix" id="quickMixBtn">
-            <span class="qm-left">
-              <strong>⚡ 5-Min-Mix</strong>
-              <span id="dueCountBadge">Smart SRS · 15</span>
-            </span>
-            <span class="qm-go">▶️</span>
-          </button>
           <div class="practice-dock-row">
             <div class="kb-switch-group">
               <div class="practice-tools icon-bar">
