@@ -114,6 +114,7 @@ const state = {
 
   deckFilters: ["ALL"], deckUnits: ["ALL"], deckPosList: ["ALL"], deckMulti: false, deckUnitOpen: false, deckPosOpen: false,
   deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: false, slowMode: false,
+  packMode: true, packSize: 5, packPending: true, inPackCeremony: false, packCardsList: [], packCardPos: 0,
 
   gameFilters: ["ALL"], gameUnits: ["ALL"], gamePosList: ["ALL"], gameMulti: false,
 
@@ -256,9 +257,28 @@ const dailyCountTextEl = document.getElementById("dailyCountText");
 const streakBadgeEl = document.getElementById("streakBadge");
 const dailyFillEl = document.getElementById("dailyFill");
 const quickMixBtn = document.getElementById("quickMixBtn");
+const viewPracticeEl = document.getElementById("view-practice");
 const dueCountBadge = document.getElementById("dueCountBadge");
 const deckCounterEl = document.getElementById("deckCounter");
+const lesenCardAreaEl = document.getElementById("lesenCardArea");
+const lesenDimEl = document.getElementById("lesenDim");
+const packModeToggleBtn = document.getElementById("packModeToggle");
+const packSizeBtn = document.getElementById("packSizeBtn");
+const packSizePill = document.getElementById("packSizePill");
+const packResultBar = document.getElementById("packResultBar");
+const packToSwipeBtn = document.getElementById("packToSwipeBtn");
+const packResultProg = document.getElementById("packResultProg");
+const packSkipAllBtn = document.getElementById("packSkipAllBtn");
+const packCtaRow = document.getElementById("packCtaRow");
+const packAgainBtn = document.getElementById("packAgainBtn");
+const packNextCtaBtn = document.getElementById("packNextCtaBtn");
+const packNextCtaLabel = document.getElementById("packNextCtaLabel");
+const cardStageEl = document.getElementById("cardStage");
+const cardStackEl = document.getElementById("cardStack");
 const studyCardEl = document.getElementById("studyCard");
+let cardAnimating = false;
+let foilTimer1 = null;
+let foilTimer2 = null;
 const stampLeftEl = document.getElementById("stampLeft");
 const stampRightEl = document.getElementById("stampRight");
 const cardLevelEl = document.getElementById("cardLevel");
@@ -675,6 +695,8 @@ function loadProgress() {
       if (typeof p.deckLastCardId === "string") state.deckLastCardId = p.deckLastCardId;
       if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
       if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
+      if (typeof p.packMode === "boolean") state.packMode = p.packMode;
+      if (typeof p.packSize === "number") state.packSize = Math.max(1, Math.min(5, Math.round(p.packSize)));
 
       if (p.hand === "left" || p.hand === "right") state.hand = p.hand;
       if (p.fsWord) state.fsWord = p.fsWord;
@@ -731,6 +753,8 @@ function saveProgress() {
         deckLastCardId: state.deckLastCardId,
         autoPlay: state.autoPlay,
         slowMode: state.slowMode,
+        packMode: state.packMode,
+        packSize: state.packSize,
         hand: state.hand,
         fsWord: state.fsWord,
         fsArt: state.fsArt,
@@ -2186,11 +2210,110 @@ function startQuickMix() {
   if (practiceFilterLabel) practiceFilterLabel.textContent = "⚡ Mix";
   if (practiceFilterToggle) practiceFilterToggle.classList.add("filtered");
   collapseAllFilterDocks();
-  renderPracticeCard(true);
+  state.inPackCeremony = false;
+  if (state.packMode) {
+    state.packPending = true;
+    presentLesenPackIfPending();
+  } else {
+    state.packPending = false;
+    syncLesenViewClasses();
+    renderPracticeCard(true, true);
+  }
   showToast(`⚡ Smart 5-Min-Mix (${state.deck.length} Wörter)!`);
 }
 
-function buildPracticeDeck(shouldShuffle = false) {
+function getLesenPackMeta() {
+  const lbl = practiceFilterLabel ? practiceFilterLabel.textContent : "Alle";
+  const count = Math.min(state.packSize, state.deck.length);
+  if (lbl === "⚡ Mix") return { themeKey: "mix", title: "5-Min-Mix", count };
+  let themeKey = "ALL";
+  if (state.deckFilters.includes("STAR")) themeKey = "STAR";
+  else if (state.deckFilters.includes("AGAIN")) themeKey = "AGAIN";
+  else if (state.deckFilters.includes("B1")) themeKey = "B1";
+  else if (state.deckFilters.includes("A2")) themeKey = "A2";
+  else if (state.deckFilters.includes("A1")) themeKey = "A1";
+  return { themeKey, title: lbl === "Alle" ? "Wörterbuch" : lbl, count };
+}
+
+function buildPackBatchFromDeck() {
+  const len = state.deck.length;
+  if (!len) { state.packCardsList = []; state.packCardPos = 0; return; }
+  const count = Math.min(state.packSize, len);
+  const list = [];
+  for (let i = 0; i < count; i++) list.push((state.cardIdx + i) % len);
+  state.packCardsList = list;
+  state.packCardPos = 0;
+}
+
+function syncLesenViewClasses() {
+  if (!viewPracticeEl) return;
+  const onPackStage = Boolean(state.packMode && state.packPending && state.deck.length > 0 && !state.shadowRunning);
+  const onCeremony = Boolean(state.packMode && state.inPackCeremony && state.packCardsList.length > 0 && !onPackStage && !state.shadowRunning);
+  viewPracticeEl.classList.toggle("pack-stage-active", onPackStage);
+  viewPracticeEl.classList.toggle("pack-ceremony", onCeremony);
+  if (packResultBar) packResultBar.classList.toggle("hidden", !onCeremony);
+  if (packCtaRow) packCtaRow.classList.toggle("hidden", !onCeremony);
+  if (packSizePill) packSizePill.textContent = `×${state.packSize}`;
+  if (onCeremony) {
+    const total = state.packCardsList.length;
+    const pos = Math.min(state.packCardPos, total - 1);
+    const isLast = pos >= total - 1;
+    if (packResultProg) packResultProg.textContent = `${pos + 1} / ${total}`;
+    if (packNextCtaLabel) packNextCtaLabel.textContent = isLast ? "Nächstes Pack" : "Nächste Karte";
+    if (packNextCtaBtn && packNextCtaBtn.firstElementChild) {
+      packNextCtaBtn.firstElementChild.textContent = isLast ? "🎁" : "✨";
+    }
+  }
+}
+
+function switchToSwipeMode() {
+  state.packMode = false;
+  state.packPending = false;
+  state.inPackCeremony = false;
+  if (lesenDimEl) lesenDimEl.style.opacity = "0";
+  if (window.LesenPack) window.LesenPack.hide();
+  if (lesenCardAreaEl) lesenCardAreaEl.classList.remove("hidden");
+  syncPracticeToggles();
+  syncLesenViewClasses();
+  saveProgress();
+  renderPracticeCard(false, false);
+  showToast("🃏 Karten-Modus AN (Wischen)");
+}
+
+function presentLesenPackIfPending() {
+  if (!lesenCardAreaEl) return;
+  if (state.packMode && state.packPending && state.deck.length > 0 && window.LesenPack && state.activeTab === "practice" && !state.shadowRunning) {
+    state.inPackCeremony = false;
+    syncLesenViewClasses();
+    lesenCardAreaEl.classList.add("hidden");
+    window.LesenPack.show(
+      getLesenPackMeta(),
+      () => {
+        state.packPending = false;
+        state.inPackCeremony = true;
+        buildPackBatchFromDeck();
+        state.cardIdx = state.packCardsList[0] || 0;
+        if (state.deck[state.cardIdx]) {
+          state.deckLastCardId = state.deck[state.cardIdx].id;
+          saveProgress();
+        }
+        state.revealed = false;
+        syncLesenViewClasses();
+        lesenCardAreaEl.classList.remove("hidden");
+        renderPracticeCard(true, true);
+        if (lesenDimEl) setTimeout(() => { lesenDimEl.style.opacity = "0"; }, 220);
+      },
+      switchToSwipeMode
+    );
+  } else {
+    if (window.LesenPack) window.LesenPack.hide();
+    if (lesenDimEl) lesenDimEl.style.opacity = "0";
+    syncLesenViewClasses();
+    lesenCardAreaEl.classList.remove("hidden");
+  }
+}
+
+function buildPracticeDeck(shouldShuffle = false, triggerPack = false) {
   stopAutoShadow(); resetEchoState();
   let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
   if (shouldShuffle) list = shuffleList(list);
@@ -2203,13 +2326,44 @@ function buildPracticeDeck(shouldShuffle = false) {
   state.cardIdx = resumeIdx;
   if (state.deck[resumeIdx]) state.deckLastCardId = state.deck[resumeIdx].id;
   state.revealed = false;
+  if (triggerPack && state.packMode) {
+    state.inPackCeremony = false;
+    state.packPending = true;
+  }
   updateAllFilterLabels();
+  syncLesenViewClasses();
   renderPracticeCard(false);
+  if (state.activeTab === "practice") presentLesenPackIfPending();
 }
 
-function renderPracticeCard(triggerAutoPlay = false) {
+function renderPracticeStack() {
+  if (!cardStageEl || !cardStackEl) return;
+  const remaining = state.inPackCeremony
+    ? Math.max(0, state.packCardsList.length - 1 - state.packCardPos)
+    : Math.max(0, state.deck.length - 1);
+  const shown = Math.min(3, remaining);
+  if (shown <= 0) {
+    cardStageEl.style.removeProperty("--stack-overhang");
+    cardStackEl.innerHTML = "";
+    return;
+  }
+  cardStageEl.style.setProperty("--stack-overhang", `${shown * 7.5}px`);
+  let html = "";
+  for (let i = shown; i >= 1; i--) {
+    html += `<div class="stack-sheet" style="--stack-depth:${i}"></div>`;
+  }
+  cardStackEl.innerHTML = html;
+}
+
+function renderPracticeCard(triggerAutoPlay = false, animateEnter = false) {
   studyCardEl.style.transform = ""; studyCardEl.style.opacity = "1";
+  studyCardEl.style.removeProperty("--swipe-x");
+  studyCardEl.style.removeProperty("--swipe-y");
+  studyCardEl.style.removeProperty("--swipe-angle");
+  studyCardEl.style.removeProperty("--rx");
+  studyCardEl.style.removeProperty("--ry");
   stampLeftEl.style.opacity = "0"; stampRightEl.style.opacity = "0";
+  renderPracticeStack();
 
   if (!state.deck.length) {
     deckCounterEl.textContent = "0/0"; studyCardEl.className = "study-card";
@@ -2231,8 +2385,33 @@ function renderPracticeCard(triggerAutoPlay = false) {
   const nextItem = state.deck[(state.cardIdx + 1) % state.deck.length];
   if (nextItem) { preloadAudio(nextItem.aw); if (nextItem.aex) preloadAudio(nextItem.aex); }
 
+  clearTimeout(foilTimer1);
+  clearTimeout(foilTimer2);
+  const srsStage = getSrsStage(item.id);
+  const srsCls = srsStage >= 5 ? " srs-crown" : srsStage >= 2 ? " srs-mid" : "";
   deckCounterEl.textContent = `${state.cardIdx + 1}/${state.deck.length}`;
-  studyCardEl.className = `study-card g-${item.g}`;
+  studyCardEl.className = `study-card g-${item.g}${srsCls}`;
+
+  const twinklesEl = document.getElementById("cardTwinkles");
+  if (twinklesEl) {
+    twinklesEl.querySelectorAll("i").forEach((star) => {
+      star.style.left = `${(8 + Math.random() * 84).toFixed(1)}%`;
+      star.style.top = `${(6 + Math.random() * 88).toFixed(1)}%`;
+      star.style.animationDelay = `${(-Math.random() * 2).toFixed(2)}s`;
+    });
+  }
+
+  if (animateEnter) {
+    const isGrand = state.inPackCeremony && (srsStage >= 2 || Boolean(state.progress.stars[item.id]));
+    void studyCardEl.offsetWidth;
+    if (isGrand) {
+      studyCardEl.classList.add("reveal-2", "foil");
+      foilTimer1 = setTimeout(() => studyCardEl.classList.add("dissolve"), 260);
+      foilTimer2 = setTimeout(() => studyCardEl.classList.remove("foil", "dissolve"), 1150);
+    } else {
+      studyCardEl.classList.add("reveal-1");
+    }
+  }
   cardLevelEl.textContent = `${item.lvl}${item.u ? ` · ${formatUnitLabel(item.u)}` : ""}`;
 
   const isVerb = getVerbMeta(item).isVerb;
@@ -2240,7 +2419,7 @@ function renderPracticeCard(triggerAutoPlay = false) {
   const gLbl = genderLabels[item.g] || "";
   cardGenderEl.textContent = gLbl;
   cardGenderEl.className = `gender-tag ${item.g}${gLbl ? "" : " hidden"}`;
-  cardSrsDotEl.textContent = SRS_ICONS[getSrsStage(item.id)];
+  cardSrsDotEl.textContent = SRS_ICONS[srsStage];
 
   const ret = getMemoryRetention(item.id);
   if (ret !== null) {
@@ -2266,6 +2445,7 @@ function renderPracticeCard(triggerAutoPlay = false) {
   blindHintEl.classList.toggle("hidden", !hideWord);
 
   cardAnswerEl.classList.toggle("hidden", !state.revealed);
+  cardAnswerEl.classList.toggle("slide-open", state.revealed);
   revealBtn.classList.toggle("hidden", state.revealed);
 
   if (triggerAutoPlay && state.autoPlay && !state.shadowRunning) {
@@ -2273,20 +2453,93 @@ function renderPracticeCard(triggerAutoPlay = false) {
   }
 }
 
-function stepCard(delta) {
+async function slideAndRun(dir, fn, startDx = 0, startDy = 0) {
+  if (!state.deck.length || cardAnimating) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || typeof studyCardEl.animate !== "function") {
+    fn();
+    return;
+  }
+  cardAnimating = true;
+  studyCardEl.classList.remove("tilting", "swiping", "dragging");
+  try {
+    const startAng = Math.max(-13, Math.min(13, startDx * 0.075));
+    const exitX = dir * (window.innerWidth * 0.55 + 160);
+    const anim = studyCardEl.animate(
+      [
+        { transform: `translate3d(${startDx.toFixed(1)}px, ${startDy.toFixed(1)}px, 0) rotate(${startAng.toFixed(2)}deg)`, opacity: 1 },
+        { transform: `translate3d(${exitX}px, 16px, 0) rotate(${dir * 13}deg)`, opacity: 0 },
+      ],
+      { duration: 220, easing: "cubic-bezier(0.18, 0.65, 0.37, 1)", fill: "forwards" }
+    );
+    try { await anim.finished; } catch (_) {}
+    anim.cancel();
+  } finally {
+    cardAnimating = false;
+  }
+  fn();
+}
+
+function stepCard(delta, animateEnter = false) {
   if (!state.deck.length) return;
   stopAutoShadow(); resetEchoState();
+  const wrappedForward = delta > 0 && state.deck.length > 1 && state.cardIdx + delta >= state.deck.length;
   state.cardIdx = (state.cardIdx + delta + state.deck.length) % state.deck.length;
   if (state.deck[state.cardIdx]) {
     state.deckLastCardId = state.deck[state.cardIdx].id;
     saveProgress();
   }
   state.revealed = false;
-  renderPracticeCard(true);
+  if (wrappedForward && state.packMode && state.activeTab === "practice" && !state.shadowRunning) {
+    state.packPending = true;
+    presentLesenPackIfPending();
+    return;
+  }
+  renderPracticeCard(true, animateEnter);
+}
+function advancePackCeremony(gradeKind = null) {
+  if (!state.deck.length) return;
+  stopAutoShadow(); resetEchoState();
+  const item = state.deck[state.cardIdx];
+  if (gradeKind === "again") {
+    state.progress.again[item.id] = true; delete state.progress.known[item.id];
+    updateSrs(item.id, false); playSfx("swipeAgain"); haptic(10);
+    recordDailyPractice(item.w, "🔁");
+  } else if (gradeKind === "known") {
+    state.progress.known[item.id] = true; delete state.progress.again[item.id];
+    updateSrs(item.id, true); playSfx("swipeGood"); haptic(14);
+    recordDailyPractice(item.w, "✅");
+  }
+
+  state.revealed = false;
+  if (state.packCardPos + 1 < state.packCardsList.length) {
+    state.packCardPos += 1;
+    state.cardIdx = state.packCardsList[state.packCardPos];
+    if (state.deck[state.cardIdx]) {
+      state.deckLastCardId = state.deck[state.cardIdx].id;
+      saveProgress();
+    }
+    syncLesenViewClasses();
+    renderPracticeCard(true, true);
+  } else {
+    const lastIdx = state.packCardsList[state.packCardsList.length - 1] ?? state.cardIdx;
+    state.cardIdx = (lastIdx + 1) % state.deck.length;
+    if (state.deck[state.cardIdx]) {
+      state.deckLastCardId = state.deck[state.cardIdx].id;
+      saveProgress();
+    }
+    state.inPackCeremony = false;
+    state.packPending = true;
+    presentLesenPackIfPending();
+  }
 }
 
-function markCard(kind) {
+function markCard(kind, animateEnter = false) {
   if (!state.deck.length) return;
+  if (state.inPackCeremony) {
+    advancePackCeremony(kind);
+    return;
+  }
   const item = state.deck[state.cardIdx];
   if (kind === "again") {
     state.progress.again[item.id] = true; delete state.progress.known[item.id];
@@ -2297,23 +2550,49 @@ function markCard(kind) {
     updateSrs(item.id, true); playSfx("swipeGood"); haptic(14);
     recordDailyPractice(item.w, "✅");
   }
-  stepCard(1);
+  stepCard(1, animateEnter);
 }
 
 let swipeStartX = 0, swipeStartY = 0, swipeActive = false, isSwiping = false, suppressCardTapUntil = 0;
 
 function resetSwipeVisual() {
-  studyCardEl.classList.remove("dragging");
+  studyCardEl.classList.remove("dragging", "swiping", "tilting");
   swipeActive = false;
   isSwiping = false;
   studyCardEl.style.transform = "";
   studyCardEl.style.opacity = "1";
+  studyCardEl.style.removeProperty("--swipe-x");
+  studyCardEl.style.removeProperty("--swipe-y");
+  studyCardEl.style.removeProperty("--swipe-angle");
   stampLeftEl.style.opacity = "0";
   stampRightEl.style.opacity = "0";
 }
 
+studyCardEl.addEventListener("pointermove", (e) => {
+  if (isSwiping || cardAnimating || !state.deck.length) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const b = studyCardEl.getBoundingClientRect();
+  if (!b.width || !b.height) return;
+  const x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
+  const y = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height));
+  studyCardEl.classList.add("tilting");
+  studyCardEl.style.setProperty("--ry", `${((x - 0.5) * 14).toFixed(2)}deg`);
+  studyCardEl.style.setProperty("--rx", `${((0.5 - y) * 10).toFixed(2)}deg`);
+  const glare = studyCardEl.querySelector(".foil-glare");
+  if (glare) {
+    glare.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
+    glare.style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+  }
+});
+
+studyCardEl.addEventListener("pointerleave", () => {
+  studyCardEl.classList.remove("tilting");
+  studyCardEl.style.removeProperty("--rx");
+  studyCardEl.style.removeProperty("--ry");
+});
+
 studyCardEl.addEventListener("touchstart", (e) => {
-  if (!state.deck.length || e.touches.length !== 1) return;
+  if (!state.deck.length || e.touches.length !== 1 || cardAnimating) return;
   swipeStartX = e.touches[0].clientX;
   swipeStartY = e.touches[0].clientY;
   swipeActive = true;
@@ -2325,10 +2604,14 @@ studyCardEl.addEventListener("touchmove", (e) => {
   const dx = e.touches[0].clientX - swipeStartX, dy = e.touches[0].clientY - swipeStartY;
   if (!isSwiping && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
     isSwiping = true;
-    studyCardEl.classList.add("dragging");
+    studyCardEl.classList.remove("tilting");
+    studyCardEl.classList.add("swiping");
   }
   if (!isSwiping) return;
-  studyCardEl.style.transform = `translateX(${dx}px) rotate(${dx * 0.055}deg)`;
+  const ang = Math.max(-13, Math.min(13, dx * 0.075));
+  studyCardEl.style.setProperty("--swipe-x", `${dx.toFixed(1)}px`);
+  studyCardEl.style.setProperty("--swipe-y", `${(dy * 0.25).toFixed(1)}px`);
+  studyCardEl.style.setProperty("--swipe-angle", `${ang.toFixed(2)}deg`);
   stampRightEl.style.opacity = String(Math.min(1, Math.max(0, (dx - 16) / 85)));
   stampLeftEl.style.opacity = String(Math.min(1, Math.max(0, (-dx - 16) / 85)));
 }, { passive: true });
@@ -2337,18 +2620,16 @@ studyCardEl.addEventListener("touchend", (e) => {
   if (!isSwiping) { swipeActive = false; return; }
   suppressCardTapUntil = Date.now() + 260;
   const dx = e.changedTouches[0].clientX - swipeStartX;
-  studyCardEl.classList.remove("dragging");
+  const dy = (e.changedTouches[0].clientY - swipeStartY) * 0.25;
   swipeActive = false;
   isSwiping = false;
 
-  if (dx > 80) {
-    studyCardEl.style.transform = "translateX(120%) rotate(15deg)"; studyCardEl.style.opacity = "0";
-    setTimeout(() => markCard("known"), 150);
-  } else if (dx < -80) {
-    studyCardEl.style.transform = "translateX(-120%) rotate(-15deg)"; studyCardEl.style.opacity = "0";
-    setTimeout(() => markCard("again"), 150);
+  if (dx > 70) {
+    slideAndRun(1, () => markCard("known", true), dx, dy);
+  } else if (dx < -70) {
+    slideAndRun(-1, () => markCard("again", true), dx, dy);
   } else {
-    studyCardEl.style.transform = ""; stampLeftEl.style.opacity = "0"; stampRightEl.style.opacity = "0";
+    resetSwipeVisual();
   }
 });
 
@@ -2357,6 +2638,17 @@ studyCardEl.addEventListener("touchcancel", resetSwipeVisual);
 studyCardEl.addEventListener("click", (e) => {
   if (Date.now() < suppressCardTapUntil) { e.stopPropagation(); e.preventDefault(); }
 }, true);
+
+const cardRevealAreaEl = document.getElementById("cardRevealArea");
+if (cardRevealAreaEl) {
+  cardRevealAreaEl.addEventListener("click", (e) => {
+    if (state.revealed || !state.deck.length || Date.now() < suppressCardTapUntil) return;
+    if (e.target.closest("button, a, .ex-sent-tap, #blindHint")) return;
+    playSfx("tap");
+    state.revealed = true;
+    renderPracticeCard(false, false);
+  });
+}
 
 function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -2670,6 +2962,10 @@ function switchTab(tab, opts = {}) {
   standMenuBtn.classList.toggle("active", tab === "stats");
   document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
 
+  if (tab !== "practice") {
+    if (window.LesenPack) window.LesenPack.hide();
+    if (lesenDimEl) lesenDimEl.style.opacity = "0";
+  }
   scrollActiveToTop();
   if (window.onGardenTabActiveChange) window.onGardenTabActiveChange(tab === "garden");
 
@@ -2679,6 +2975,7 @@ function switchTab(tab, opts = {}) {
     updateDueBadge();
     if (!state.deck.length) buildPracticeDeck(false);
     else renderPracticeCard(false);
+    presentLesenPackIfPending();
   } else if (tab === "games") {
     updateDueBadge();
     renderDailyQuests();
@@ -3169,14 +3466,14 @@ loadMoreBtn.addEventListener("click", () => { state.dictVisibleCount += PAGE_SIZ
 function openPracticeUnits() {
   return renderMultiUnitStrip(practiceUnitRow, state.deckFilters, state.deckUnits, (uKey) => {
     state.deckUnits = toggleChipValue(state.deckUnits, uKey, state.deckMulti);
-    saveProgress(); openPracticeUnits(); buildPracticeDeck(false);
+    saveProgress(); openPracticeUnits(); buildPracticeDeck(false, true);
   });
 }
 
 function openPracticePos() {
   renderMultiPosStrip(practicePosRow, state.deckPosList, (pos) => {
     state.deckPosList = toggleChipValue(state.deckPosList, pos, state.deckMulti);
-    saveProgress(); openPracticePos(); buildPracticeDeck(false);
+    saveProgress(); openPracticePos(); buildPracticeDeck(false, true);
   });
 }
 
@@ -3226,13 +3523,14 @@ document.querySelectorAll("#practiceFilterRow .chip[data-deck]").forEach((chip) 
     }
 
     applyRowChipClasses(rowEl, "deck", state.deckFilters, state.deckMulti, state.deckPosOpen, state.deckUnitOpen);
-    saveProgress(); buildPracticeDeck(false);
+    saveProgress(); buildPracticeDeck(false, true);
   });
 });
 
 function syncPracticeToggles() {
   autoPlayToggleBtn.classList.toggle("active", state.autoPlay);
   blindToggleBtn.classList.toggle("active", state.blindMode);
+  if (packModeToggleBtn) packModeToggleBtn.classList.toggle("active", state.packMode);
 }
 
 quickMixBtn.addEventListener("click", startQuickMix);
@@ -3241,8 +3539,62 @@ autoPlayToggleBtn.addEventListener("click", () => {
   showToast(state.autoPlay ? "⚡ Auto-Ton AN" : "⚡ Auto-Ton AUS");
 });
 blindToggleBtn.addEventListener("click", () => { playSfx("tap"); state.blindMode = !state.blindMode; syncPracticeToggles(); renderPracticeCard(false); });
-shuffleBtn.addEventListener("click", () => { playSfx("tap"); buildPracticeDeck(true); showToast("🔀 Karten gemischt!"); });
-autoShadowBtn.addEventListener("click", () => { if (state.shadowRunning) stopAutoShadow(); else startAutoShadow(); });
+shuffleBtn.addEventListener("click", () => { playSfx("tap"); buildPracticeDeck(true, true); showToast("🔀 Karten gemischt!"); });
+autoShadowBtn.addEventListener("click", () => {
+  if (state.shadowRunning) stopAutoShadow();
+  else {
+    state.packPending = false;
+    state.inPackCeremony = false;
+    if (window.LesenPack) window.LesenPack.hide();
+    syncLesenViewClasses();
+    if (lesenCardAreaEl) lesenCardAreaEl.classList.remove("hidden");
+    startAutoShadow();
+  }
+});
+if (packModeToggleBtn) {
+  packModeToggleBtn.addEventListener("click", () => {
+    playSfx("tap");
+    if (state.packMode) {
+      switchToSwipeMode();
+    } else {
+      state.packMode = true;
+      state.inPackCeremony = false;
+      state.packPending = true;
+      syncPracticeToggles();
+      saveProgress();
+      presentLesenPackIfPending();
+      showToast("🎁 3D Pack-Modus AN");
+    }
+  });
+}
+if (packSizeBtn) {
+  packSizeBtn.addEventListener("click", () => {
+    playSfx("tap");
+    state.packSize = (state.packSize % 5) + 1;
+    if (packSizePill) packSizePill.textContent = `×${state.packSize}`;
+    saveProgress();
+    if (window.LesenPack && window.LesenPack.isVisible()) {
+      window.LesenPack.updateMeta(getLesenPackMeta());
+    }
+  });
+}
+if (packToSwipeBtn) packToSwipeBtn.addEventListener("click", () => { playSfx("tap"); switchToSwipeMode(); });
+if (packSkipAllBtn) {
+  packSkipAllBtn.addEventListener("click", () => {
+    playSfx("tap");
+    const lastIdx = state.packCardsList[state.packCardsList.length - 1] ?? state.cardIdx;
+    if (state.deck.length) {
+      state.cardIdx = (lastIdx + 1) % state.deck.length;
+      if (state.deck[state.cardIdx]) state.deckLastCardId = state.deck[state.cardIdx].id;
+      saveProgress();
+    }
+    state.inPackCeremony = false;
+    state.packPending = true;
+    presentLesenPackIfPending();
+  });
+}
+if (packAgainBtn) packAgainBtn.addEventListener("click", () => slideAndRun(-1, () => advancePackCeremony("again")));
+if (packNextCtaBtn) packNextCtaBtn.addEventListener("click", () => slideAndRun(-1, () => advancePackCeremony("known")));
 
 cardPlayWordBtn.addEventListener("click", (e) => {
   if (!state.deck.length) return;
@@ -3267,10 +3619,10 @@ revealBtn.addEventListener("click", () => { playSfx("tap"); state.revealed = tru
 blindHintEl.addEventListener("click", () => { playSfx("tap"); state.revealed = true; renderPracticeCard(false); });
 cardStarBtn.addEventListener("click", () => { if (!state.deck.length) return; playSfx("tap"); toggleStar(state.deck[state.cardIdx].id); renderPracticeCard(false); });
 
-document.getElementById("prevCardBtn").addEventListener("click", () => { playSfx("tap"); stepCard(-1); });
-document.getElementById("nextCardBtn").addEventListener("click", () => { playSfx("tap"); stepCard(1); });
-document.getElementById("markAgainBtn").addEventListener("click", () => markCard("again"));
-document.getElementById("markKnownBtn").addEventListener("click", () => markCard("known"));
+document.getElementById("prevCardBtn").addEventListener("click", () => slideAndRun(1, () => { playSfx("tap"); stepCard(-1, true); }));
+document.getElementById("nextCardBtn").addEventListener("click", () => slideAndRun(-1, () => { playSfx("tap"); stepCard(1, true); }));
+document.getElementById("markAgainBtn").addEventListener("click", () => slideAndRun(-1, () => markCard("again", true)));
+document.getElementById("markKnownBtn").addEventListener("click", () => slideAndRun(1, () => markCard("known", true)));
 
 // Backup, Reload & Reset
 document.getElementById("exportProgressBtn").addEventListener("click", async () => {
