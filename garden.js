@@ -233,7 +233,7 @@
     syncGardenMusicBtn();
     if (!window.WB || !window.WB.state.gardenMusic) return;
     try {
-      const ctx = window.WB.ensureSfxContext();
+      const ctx = window.WB.ensureSfxContext(true);
       if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
     } catch (_) {}
     if (musicTimer !== null) return;
@@ -1235,6 +1235,12 @@
   if (gardenViewEl) {
     gardenViewEl.addEventListener("pointerdown", () => {
       lastGardenInteractMs = performance.now();
+      if (window.WB && window.WB.state.gardenMusic) {
+        try {
+          const ctx = window.WB.ensureSfxContext(true);
+          if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+        } catch (_) {}
+      }
     }, { passive: true });
   }
   window.addEventListener("blur", () => { activePointerId = null; isPanning = false; });

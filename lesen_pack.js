@@ -421,16 +421,18 @@
 
   // Synthesized Foil-Tear & Burst SFX using WB's shared AudioContext
   let noiseBuf = null;
+  let noiseBufCtx = null;
   let tearNodes = null;
 
   function getAudioCtx() {
     if (!window.WB || !window.WB.state.sfx) return null;
-    const ctx = window.WB.ensureSfxContext();
+    const ctx = window.WB.ensureSfxContext(true);
     if (!ctx) return null;
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    if (!noiseBuf) {
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (!noiseBuf || noiseBufCtx !== ctx) {
       const n = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
+      noiseBufCtx = ctx;
       const nd = noiseBuf.getChannelData(0);
       for (let i = 0; i < n; i++) nd[i] = Math.random() * 2 - 1;
     }
@@ -780,17 +782,17 @@
     const y = pr.y - box.y + pr.height * 0.125;
 
     if (glState.progress > 0) {
-      const shine = Math.min(1, glState.progress * 3) * (1 - burst * 0.5);
-      const rays = 11, span = Math.max(12, x1 - x0);
+      const shine = Math.min(1, glState.progress * 3) * (1 - burst * 0.45);
+      const rays = 14, span = Math.max(14, x1 - x0);
       for (let i = 0; i < rays; i++) {
         const f = (i + 0.5) / rays, bx = x0 + span * f, color = colors[i % colors.length];
-        const angle = -Math.PI / 2 + (f - 0.5) * (0.55 + eb * 1.4) + Math.sin(now * 0.0014 + i * 2.1) * 0.07;
-        const length = pr.height * (0.35 + 0.55 * glState.progress) * (1 + 0.22 * Math.sin(now * 0.003 + i * 1.7)) + eb * 340;
+        const angle = -Math.PI / 2 + (f - 0.5) * (0.62 + eb * 1.45) + Math.sin(now * 0.0016 + i * 2.1) * 0.08;
+        const length = pr.height * (0.68 + 0.95 * glState.progress) * (1 + 0.25 * Math.sin(now * 0.0034 + i * 1.7)) + eb * 440;
         const dx = Math.cos(angle), dy = Math.sin(angle);
-        const near = (span / rays) * 0.6, far = near + length * (0.07 + eb * 0.05);
+        const near = (span / rays) * 0.68, far = near + length * (0.095 + eb * 0.065);
         const g = ctx.createLinearGradient(bx, y, bx + dx * length, y + dy * length);
-        g.addColorStop(0, rgba(color, 0.65 * shine));
-        g.addColorStop(0.35, rgba(color, 0.3 * shine));
+        g.addColorStop(0, rgba(color, 0.78 * shine));
+        g.addColorStop(0.4, rgba(color, 0.36 * shine));
         g.addColorStop(1, rgba(color, 0));
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -801,22 +803,22 @@
         ctx.closePath();
         ctx.fill();
       }
-      let spawn = dt * (30 + 90 * glState.progress);
+      let spawn = dt * (42 + 115 * glState.progress);
       if (glState.flyStart && moteBurst !== glState.flyStart) {
         moteBurst = glState.flyStart;
-        spawn += 75;
+        spawn += 85;
       }
       for (let n = Math.floor(spawn) + (Math.random() < spawn % 1 ? 1 : 0); n > 0; n--) {
         const fast = Boolean(glState.flyStart);
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * (fast ? 2.1 : 1);
-        const v = (fast ? 240 : 70) + Math.random() * (fast ? 520 : 160);
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * (fast ? 2.1 : 1.05);
+        const v = (fast ? 280 : 120) + Math.random() * (fast ? 560 : 240);
         motes.push({
           x: x0 + Math.random() * span, y,
           vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-          age: 0, life: 0.45 + Math.random() * 0.85,
-          size: 1.2 + Math.random() * 3.2,
+          age: 0, life: 0.65 + Math.random() * 1.05,
+          size: 1.3 + Math.random() * 3.4,
           color: colors[Math.floor(Math.random() * colors.length)],
-          star: Math.random() < 0.25,
+          star: Math.random() < 0.32,
         });
       }
     }
