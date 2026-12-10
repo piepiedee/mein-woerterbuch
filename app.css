@@ -293,8 +293,8 @@ body.safari-doc-scroll .tab-scroll {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--top-pad);
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding: 5px 11px;
+  padding-top: max(5px, env(safe-area-inset-top));
   background-color: var(--accent);
   background: var(--header-grad);
   color: #ffffff;
@@ -302,29 +302,29 @@ body.safari-doc-scroll .tab-scroll {
 }
 [data-theme="night"] .top-bar { border-bottom: 1px solid var(--border); }
 
-.brand { display: flex; align-items: center; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 7px; }
 .brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   background: linear-gradient(180deg, #222 0% 33%, #d63638 33% 66%, #f4c430 66% 100%);
   display: grid;
   place-items: center;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 900;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
-.brand-text { display: flex; flex-direction: column; line-height: 1.12; }
-.brand-title { font-weight: 800; font-size: 0.96rem; }
-.brand-sub { font-size: 0.7rem; opacity: 0.85; font-weight: 600; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.08; }
+.brand-title { font-weight: 800; font-size: 0.9rem; }
+.brand-sub { font-size: 0.66rem; opacity: 0.85; font-weight: 600; }
 
-.top-actions { display: flex; align-items: center; gap: 7px; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
 
 .icon-circle-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.32);
   background: rgba(255, 255, 255, 0.14);
@@ -631,7 +631,7 @@ html[data-hand="left"] .filter-dock { align-items: flex-start; }
   position: fixed;
   bottom: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, calc(var(--kb-lift, 0px) * -1), 0);
   width: 100%;
   max-width: 660px;
   padding: 4px 6px;
@@ -639,7 +639,10 @@ html[data-hand="left"] .filter-dock { align-items: flex-start; }
   background: transparent;
   pointer-events: none;
   z-index: 44;
+  transition: transform 0.14s ease-out;
 }
+body.kb-open .bottom-nav { padding-bottom: 6px; }
+body.kb-open .filter-dock { opacity: 0; pointer-events: none; }
 
 .bottom-nav-row {
   display: flex;
@@ -1083,13 +1086,13 @@ html[data-hand="left"] .practice-dock-row { flex-direction: row-reverse; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   position: relative;
   z-index: 8;
   width: 100%;
 }
 .lesen-hero-title {
-  font-size: clamp(1.85rem, 7vw, 2.3rem);
+  font-size: clamp(1.7rem, 6.4vw, 2.12rem);
   font-weight: 900;
   letter-spacing: -0.028em;
   line-height: 1.04;
@@ -1207,11 +1210,14 @@ html[data-hand="left"] .practice-dock-row { flex-direction: row-reverse; }
 
 #lesenRibbons {
   position: absolute;
-  inset: -26px -14px 0;
+  top: -210px;
+  left: -14px;
+  right: -14px;
+  bottom: 0;
   width: calc(100% + 28px);
-  height: calc(100% + 26px);
+  height: calc(100% + 210px);
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
 }
 
 .lesen-pack-wrap {

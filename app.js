@@ -113,7 +113,7 @@ const state = {
   spotlightItem: null,
 
   deckFilters: ["ALL"], deckUnits: ["ALL"], deckPosList: ["ALL"], deckMulti: false, deckUnitOpen: false, deckPosOpen: false,
-  deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: false, slowMode: false,
+  deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: true, slowMode: false,
   packMode: true, packSize: 5, packPending: true, inPackCeremony: false, packCardsList: [], packCardPos: 0,
 
   gameFilters: ["ALL"], gameUnits: ["ALL"], gamePosList: ["ALL"], gameMulti: false,
@@ -436,6 +436,7 @@ bulletinBar.addEventListener("click", () => {
    2. RACE-SAFE iOS PWA AUDIO UNLOCK + TACTILE MICRO-SFX
    ========================================================= */
 let sfxCtx = null;
+let sfxResumeStuck = false;
 
 function setAudioSessionType(type) {
   try {
@@ -445,10 +446,21 @@ function setAudioSessionType(type) {
   } catch (_) {}
 }
 
-function ensureSfxContext() {
+function ensureSfxContext(fromGesture = false) {
+  if (sfxCtx && (sfxCtx.state === "closed" || (fromGesture && (sfxCtx.state === "interrupted" || sfxResumeStuck)))) {
+    try { sfxCtx.close(); } catch (_) {}
+    sfxCtx = null;
+    sfxResumeStuck = false;
+  }
   if (!sfxCtx) {
+    setAudioSessionType("playback");
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) sfxCtx = new Ctx();
+    if (Ctx) {
+      sfxCtx = new Ctx();
+      sfxCtx.onstatechange = () => {
+        if (sfxCtx && sfxCtx.state === "running") sfxResumeStuck = false;
+      };
+    }
   }
   return sfxCtx;
 }
@@ -477,11 +489,18 @@ function primeSilentMedia(el) {
 
 function unlockAudioSession(fromGesture = false) {
   try {
-    const ctx = ensureSfxContext();
-    if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+    if (fromGesture) setAudioSessionType("playback");
+    const ctx = ensureSfxContext(fromGesture);
+    if (ctx && ctx.state !== "running") {
+      ctx.resume().then(() => { sfxResumeStuck = false; }).catch(() => { sfxResumeStuck = true; });
+      if (fromGesture && ctx.state === "interrupted") {
+        setTimeout(() => {
+          if (sfxCtx && sfxCtx.state !== "running") sfxResumeStuck = true;
+        }, 180);
+      }
+    }
     if (fromGesture && !audioSessionPrimed) {
       audioSessionPrimed = true;
-      setAudioSessionType("playback");
       primeSilentMedia(audioPlayer);
       primeSilentMedia(podcastPlayer);
     }
@@ -517,13 +536,19 @@ function checkMidnightRollover() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     audioSessionPrimed = false;
-    if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+    if (sfxCtx && sfxCtx.state !== "running") {
+      if (sfxCtx.state === "interrupted") sfxResumeStuck = true;
+      sfxCtx.resume().catch(() => { sfxResumeStuck = true; });
+    }
     checkMidnightRollover();
   }
 });
 window.addEventListener("pageshow", () => {
   audioSessionPrimed = false;
-  if (sfxCtx && sfxCtx.state !== "running") sfxCtx.resume().catch(() => {});
+  if (sfxCtx && sfxCtx.state !== "running") {
+    if (sfxCtx.state === "interrupted") sfxResumeStuck = true;
+    sfxCtx.resume().catch(() => { sfxResumeStuck = true; });
+  }
   checkMidnightRollover();
 });
 
@@ -534,7 +559,7 @@ function haptic(pattern = 12) {
 function playSfx(type) {
   if (!state.sfx) return;
   try {
-    const ctx = ensureSfxContext();
+    const ctx = ensureSfxContext(true);
     if (!ctx) return;
 
     const trigger = () => {
@@ -3377,6 +3402,29 @@ if (expandSearchHistBtn) {
   });
 }
 
+function syncSearchKeyboardBar() {
+  const vv = window.visualViewport;
+  const focused = document.activeElement === searchInput;
+  if (!vv || !focused) {
+    document.documentElement.style.setProperty("--kb-lift", "0px");
+    document.body.classList.remove("kb-open");
+    return;
+  }
+  const kbH = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+  if (kbH > 80) {
+    document.documentElement.style.setProperty("--kb-lift", `${kbH}px`);
+    document.body.classList.add("kb-open");
+  } else {
+    document.documentElement.style.setProperty("--kb-lift", "0px");
+    document.body.classList.remove("kb-open");
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncSearchKeyboardBar);
+  window.visualViewport.addEventListener("scroll", syncSearchKeyboardBar);
+}
+
 searchInput.addEventListener("focus", () => {
   if (state.activeTab !== "dict") switchTab("dict", { keepSearch: true });
   collapseAllFilterDocks();
@@ -3385,11 +3433,15 @@ searchInput.addEventListener("focus", () => {
   scrollActiveToTop();
   searchHistoryExpanded = false;
   if (!searchInput.value.trim()) renderSearchHistoryDropdown();
+  syncSearchKeyboardBar();
+  setTimeout(syncSearchKeyboardBar, 120);
+  setTimeout(syncSearchKeyboardBar, 320);
 });
 
 searchInput.addEventListener("blur", () => {
   if (searchInput.value.trim().length >= 2) addSearchHistory(searchInput.value);
   if (!interactingWithHistory) hideSearchHistory();
+  setTimeout(syncSearchKeyboardBar, 60);
 });
 
 searchInput.addEventListener("input", () => {
