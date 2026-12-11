@@ -715,10 +715,10 @@
     const target = glState.grip || glState.progress > 0 || glState.opening ? 1 : 0;
     glState.face += (target - glState.face) * (eco ? 1 : 1 - Math.exp(-dt * 11));
     glState.spin *= eco ? 0 : Math.exp(-dt * 3.4);
-    if (glState.spin < 0.001) glState.spin = 0;
+    if (Math.abs(glState.spin) < 0.001) glState.spin = 0;
 
     const loose = 1 - glState.face;
-    const yaw = (eco ? 0 : 0.44 * Math.sin(t * 0.85)) * loose - 6.2 * glState.spin * glState.spin;
+    const yaw = (eco ? 0 : 0.44 * Math.sin(t * 0.85)) * loose - 6.2 * glState.spin * Math.abs(glState.spin);
     const pitch = (eco ? 0 : 0.09 * Math.sin(t * 0.6 + 1) - 0.05) * loose;
     const roll = -0.07 * loose;
 
@@ -738,7 +738,7 @@
     gl.uniform1f(u.uAspect, c.width / c.height);
     gl.uniform1f(u.uTear, glState.progress);
     gl.uniform1f(u.uKappa, 0.55 + 1.25 * glState.progress);
-    gl.uniform1f(u.uScale, 1 - 0.4 * glState.spin);
+    gl.uniform1f(u.uScale, 1 - 0.4 * Math.abs(glState.spin));
     gl.uniform1f(u.uYShift, 0.16);
     gl.uniform1f(u.uTime, t);
     gl.uniform1f(u.uSpin, currentMeta.themeKey === "ALL" ? -99.0 : -2000.0);
@@ -1062,14 +1062,16 @@
       cancelTearFrame();
       const rect = els.pouch.getBoundingClientRect();
       const relX = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      const relY = clamp((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
       grip = {
         id: e.pointerId, x: e.clientX, y: e.clientY,
         rectLeft: rect.left, rectWidth: Math.max(120, rect.width),
-        startRelX: relX, start: glState.progress, active: false,
+        startRelX: relX, startRelY: relY, start: glState.progress,
+        active: false, mode: null,
       };
       try { els.pouch.setPointerCapture(e.pointerId); } catch (_) {}
       els.packWrap.classList.add("gripped");
-      glState.grip = true;
+      if (relY < 0.28) glState.grip = true;
       wakePack();
     });
 
@@ -1077,10 +1079,22 @@
       if (!grip || grip.id !== e.pointerId || glState.opening) return;
       const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
       if (!grip.active) {
-        if (Math.abs(dx) < 5 || Math.abs(dx) < Math.abs(dy) * 0.58) return;
-        if (dx < 0 && grip.start === 0) return;
-        grip.active = true;
-        tearAudioStart();
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 0.58) return;
+        if (grip.startRelY < 0.28 && dx > 0) {
+          grip.mode = "tear";
+          grip.active = true;
+          glState.grip = true;
+          tearAudioStart();
+        } else {
+          grip.mode = "swipe";
+          grip.active = true;
+          glState.grip = false;
+        }
+      }
+      if (grip.mode === "swipe") {
+        const ang = clamp(dx * 0.04, -8, 8);
+        els.packWrap.style.transform = `translate3d(${(dx * 0.42).toFixed(1)}px, 0, 0) rotate(${ang.toFixed(2)}deg)`;
+        return;
       }
       const cursorFrac = (e.clientX - grip.rectLeft) / grip.rectWidth;
       const travelFrac = grip.start + dx / (grip.rectWidth * 0.85);
@@ -1099,14 +1113,27 @@
 
     els.pouch.addEventListener("pointerup", (e) => {
       if (!grip || grip.id !== e.pointerId) return;
-      const wasTap = !grip.active && Math.hypot(e.clientX - grip.x, e.clientY - grip.y) < 10;
+      const dx = e.clientX - grip.x;
+      const mode = grip.mode;
+      const wasTap = !grip.active && Math.hypot(dx, e.clientY - grip.y) < 10;
       clearGrip();
+      els.packWrap.style.transform = "";
+      if (mode === "swipe") {
+        if (Math.abs(dx) > 42 && typeof onSwitchCb === "function") {
+          onSwitchCb(dx < 0 ? 1 : -1);
+        }
+        return;
+      }
       if (glState.progress >= 1) finishPack();
       else if (wasTap) animateAutoTear();
       else springBack();
     });
 
-    els.pouch.addEventListener("pointercancel", () => { clearGrip(); springBack(); });
+    els.pouch.addEventListener("pointercancel", () => {
+      clearGrip();
+      els.packWrap.style.transform = "";
+      springBack();
+    });
 
     if (els.skipBtn) {
       els.skipBtn.addEventListener("click", () => {
@@ -1123,18 +1150,21 @@
   }
 
   let onSkipCb = null;
+  let onSwitchCb = null;
 
-  function updateMeta(meta) {
+  function updateMeta(meta, spinDir = 0) {
     if (!queryEls()) return;
     currentMeta = meta || currentMeta;
     const st = PACK_STYLES[currentMeta.themeKey] || PACK_STYLES.ALL;
     glState.glow = st.glow;
     glState.rayColors = st.rays;
+    if (spinDir) glState.spin = 0.72 * spinDir;
     if (els.pileCount) els.pileCount.textContent = `×${currentMeta.count || 0}`;
     updatePackTextures(currentMeta);
+    wakePack();
   }
 
-  function show(meta, onOpened, onSkip) {
+  function show(meta, onOpened, onSkip, onSwitch) {
     if (!queryEls()) {
       if (typeof onOpened === "function") onOpened();
       return;
@@ -1155,10 +1185,14 @@
     moteBurst = 0;
     onOpenedCb = onOpened || null;
     onSkipCb = onSkip || null;
+    onSwitchCb = onSwitch || null;
 
     if (els.dim) els.dim.style.opacity = "0";
     if (els.pileCount) els.pileCount.textContent = `×${currentMeta.count || 0}`;
-    if (els.packWrap) els.packWrap.classList.remove("torn", "gripped");
+    if (els.packWrap) {
+      els.packWrap.style.transform = "";
+      els.packWrap.classList.remove("torn", "gripped");
+    }
     updatePackTextures(currentMeta);
 
     els.stage.classList.remove("hidden");
@@ -1180,6 +1214,7 @@
     }
     if (els) {
       if (els.dim) els.dim.style.opacity = "0";
+      if (els.packWrap) els.packWrap.style.transform = "";
       if (els.ribbons) {
         const rCtx = els.ribbons.getContext("2d");
         if (rCtx) rCtx.clearRect(0, 0, els.ribbons.width, els.ribbons.height);
@@ -1188,6 +1223,7 @@
     }
     onOpenedCb = null;
     onSkipCb = null;
+    onSwitchCb = null;
   }
 
   function isVisible() {

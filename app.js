@@ -113,7 +113,7 @@ const state = {
   spotlightItem: null,
 
   deckFilters: ["ALL"], deckUnits: ["ALL"], deckPosList: ["ALL"], deckMulti: false, deckUnitOpen: false, deckPosOpen: false,
-  deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: true, slowMode: false,
+  deck: [], cardIdx: 0, deckLastCardId: "", revealed: false, blindMode: false, autoPlay: true, slowMode: false, excludeKnown: false,
   packMode: true, packSize: 5, packPending: true, inPackCeremony: false, packCardsList: [], packCardPos: 0,
 
   gameFilters: ["ALL"], gameUnits: ["ALL"], gamePosList: ["ALL"], gameMulti: false,
@@ -271,7 +271,9 @@ const lesenStatusCount = document.getElementById("lesenStatusCount");
 const lesenDailyNum = document.getElementById("lesenDailyNum");
 const lesenLevelBar = document.getElementById("lesenLevelBar");
 const lesenStreakBadge = document.getElementById("lesenStreakBadge");
-const lesenTrayWrap = document.getElementById("lesenTrayWrap");
+const lesenPackDots = document.getElementById("lesenPackDots");
+const packPrevBtn = document.getElementById("packPrevBtn");
+const packNextBtn = document.getElementById("packNextBtn");
 const packSizeBtn = document.getElementById("packSizeBtn");
 const packSizePill = document.getElementById("packSizePill");
 const packResultBar = document.getElementById("packResultBar");
@@ -279,13 +281,20 @@ const packToSwipeBtn = document.getElementById("packToSwipeBtn");
 const packResultProg = document.getElementById("packResultProg");
 const packSkipAllBtn = document.getElementById("packSkipAllBtn");
 const packCtaRow = document.getElementById("packCtaRow");
-const packAgainBtn = document.getElementById("packAgainBtn");
+const packAutoPlayBtn = document.getElementById("packAutoPlayBtn");
 const packNextCtaBtn = document.getElementById("packNextCtaBtn");
 const packNextCtaLabel = document.getElementById("packNextCtaLabel");
+const cardTimelineBox = document.getElementById("cardTimelineBox");
+const tlStageVal = document.getElementById("tlStageVal");
+const tlMemVal = document.getElementById("tlMemVal");
+const tlNextVal = document.getElementById("tlNextVal");
+const tlDot = document.getElementById("tlDot");
 const cardStageEl = document.getElementById("cardStage");
 const cardStackEl = document.getElementById("cardStack");
 const studyCardEl = document.getElementById("studyCard");
 let cardAnimating = false;
+let packAutoRunning = false;
+let packAutoRunId = 0;
 let foilTimer1 = null;
 let foilTimer2 = null;
 const stampLeftEl = document.getElementById("stampLeft");
@@ -309,9 +318,13 @@ const cardAnswerEl = document.getElementById("cardAnswer");
 const cardZhEl = document.getElementById("cardZh");
 const cardExEl = document.getElementById("cardEx");
 const revealBtn = document.getElementById("revealBtn");
+const practiceToolsBar = document.getElementById("practiceToolsBar");
+const practiceToolsMore = document.getElementById("practiceToolsMore");
+const practiceToolsExpandBtn = document.getElementById("practiceToolsExpandBtn");
 const autoPlayToggleBtn = document.getElementById("autoPlayToggle");
 const blindToggleBtn = document.getElementById("blindToggle");
 const shuffleBtn = document.getElementById("shuffleBtn");
+const excludeKnownToggleBtn = document.getElementById("excludeKnownToggle");
 const autoShadowBtn = document.getElementById("autoShadowBtn");
 
 // Tab 3 & View 5 Elements
@@ -731,6 +744,7 @@ function loadProgress() {
       if (typeof p.slowMode === "boolean") state.slowMode = p.slowMode;
       if (typeof p.packMode === "boolean") state.packMode = p.packMode;
       if (typeof p.packSize === "number") state.packSize = Math.max(1, Math.min(5, Math.round(p.packSize)));
+      if (typeof p.excludeKnown === "boolean") state.excludeKnown = p.excludeKnown;
 
       if (p.hand === "left" || p.hand === "right") state.hand = p.hand;
       if (p.fsWord) state.fsWord = p.fsWord;
@@ -789,6 +803,7 @@ function saveProgress() {
         slowMode: state.slowMode,
         packMode: state.packMode,
         packSize: state.packSize,
+        excludeKnown: state.excludeKnown,
         hand: state.hand,
         fsWord: state.fsWord,
         fsArt: state.fsArt,
@@ -2307,7 +2322,19 @@ function syncLesenViewClasses() {
   }
 }
 
+function stopPackAutoPlay() {
+  if (!packAutoRunning) return;
+  packAutoRunning = false;
+  packAutoRunId++;
+  if (packAutoPlayBtn) {
+    packAutoPlayBtn.classList.remove("running");
+    packAutoPlayBtn.textContent = "▶️";
+  }
+  stopAudio();
+}
+
 function switchToSwipeMode() {
+  stopPackAutoPlay();
   state.packMode = false;
   state.packPending = false;
   state.inPackCeremony = false;
@@ -2321,43 +2348,109 @@ function switchToSwipeMode() {
   showToast("🃏 Karten-Modus AN (Wischen)");
 }
 
-function renderLesenHeroAndTray() {
-  const meta = getLesenPackMeta();
-  const dueN = state.vocab.filter((v) => isWordDue(v.id) || state.progress.again[v.id]).length;
-  if (lesenHeroLeft) lesenHeroLeft.textContent = state.vocab.length ? state.vocab.length.toLocaleString("de-DE") : "0";
-  if (lesenHeroRight) lesenHeroRight.textContent = "Wörter";
-  if (lesenHeroSub) lesenHeroSub.textContent = `Pack: ${meta.title} · Zieh das Siegel auf!`;
-  if (lesenStatusLabel) lesenStatusLabel.textContent = dueN > 0 ? "Fällig · Deck" : "Aktives Deck";
-  if (lesenStatusCount) lesenStatusCount.textContent = dueN > 0 ? `${dueN} / ${state.deck.length}` : String(state.deck.length);
-  updateDailyUI();
-
-  if (!lesenTrayWrap || !window.LesenPack || !window.LesenPack.packThumb) return;
-  const trayDefs = [
-    { key: "mix", title: "5-Min-Mix", badge: "⚡", count: Math.min(15, state.vocab.length) },
+function getAvailablePackThemes() {
+  return [
+    { key: "mix", title: "5-Min-Mix", badge: "⚡ Mix", count: Math.min(15, state.vocab.length) },
     { key: "ALL", title: "Wörterbuch", badge: "Alle", count: state.vocab.length },
     { key: "A1", title: "Niveau A1", badge: "A1", count: state.vocab.filter((v) => v.lvl === "A1").length },
     { key: "A2", title: "Niveau A2", badge: "A2", count: state.vocab.filter((v) => v.lvl === "A2").length },
     { key: "B1", title: "Niveau B1", badge: "B1", count: state.vocab.filter((v) => v.lvl === "B1").length },
     { key: "STAR", title: "Merkliste", badge: "⭐", count: Object.keys(state.progress.stars).length },
     { key: "AGAIN", title: "Noch mal", badge: "🔁", count: Object.keys(state.progress.again).length },
-  ].filter((d) => d.key !== meta.themeKey && d.count > 0);
+  ].filter((d) => d.count > 0);
+}
 
-  if (!trayDefs.length) {
-    lesenTrayWrap.classList.add("hidden");
-    lesenTrayWrap.innerHTML = "";
-    return;
+function selectLesenPackTheme(theme, spinDir = 0) {
+  playSfx("tap");
+  if (theme === "mix") {
+    const chosen = [], used = new Set();
+    const addFrom = (list, maxCount) => {
+      for (const item of shuffleList(list)) {
+        if (chosen.length >= 15 || maxCount <= 0) break;
+        if (used.has(item.id)) continue;
+        used.add(item.id); chosen.push(item); maxCount--;
+      }
+    };
+    addFrom(state.vocab.filter((v) => isWordDue(v.id)), 7);
+    addFrom(state.vocab.filter((v) => state.progress.again[v.id]), 4);
+    addFrom(state.vocab.filter((v) => state.progress.stars[v.id]), 3);
+    addFrom(state.vocab.filter((v) => !state.progress.known[v.id] && v.lvl === "B1"), 5);
+    addFrom(state.vocab.filter((v) => !state.progress.known[v.id]), 15);
+    addFrom(state.vocab, 15);
+    state.deck = shuffleList(chosen); state.cardIdx = 0; state.revealed = false;
+    document.querySelectorAll("#practiceFilterRow .chip[data-deck]").forEach((c) => c.classList.remove("active"));
+    if (quickMixBtn) quickMixBtn.classList.add("active");
+    if (practiceFilterLabel) practiceFilterLabel.textContent = "⚡ Mix";
+    if (practiceFilterToggle) practiceFilterToggle.classList.add("filtered");
+  } else {
+    if (quickMixBtn) quickMixBtn.classList.remove("active");
+    state.deckMulti = false;
+    state.deckFilters = [theme];
+    state.deckUnits = ["ALL"];
+    state.deckPosList = ["ALL"];
+    state.deckUnitOpen = false;
+    state.deckPosOpen = false;
+    practiceUnitRow.classList.add("hidden");
+    practicePosRow.classList.add("hidden");
+    applyRowChipClasses(document.getElementById("practiceFilterRow"), "deck", state.deckFilters, state.deckMulti, false, false);
+    let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
+    if (state.excludeKnown) list = list.filter((item) => !state.progress.known[item.id]);
+    state.deck = list;
+    let resumeIdx = 0;
+    if (state.deckLastCardId) {
+      const foundIdx = list.findIndex((item) => item.id === state.deckLastCardId);
+      if (foundIdx >= 0) resumeIdx = foundIdx;
+    }
+    state.cardIdx = resumeIdx;
+    if (state.deck[resumeIdx]) state.deckLastCardId = state.deck[resumeIdx].id;
+    state.revealed = false;
+    updateAllFilterLabels();
+    saveProgress();
   }
-  lesenTrayWrap.classList.remove("hidden");
-  const btnsHtml = trayDefs.map((d, idx) => {
-    const src = window.LesenPack.packThumb(d.key, d.title, Math.min(state.packSize, d.count), idx);
-    return `<button type="button" class="lesen-tray-pack" data-tray-theme="${d.key}" title="${escapeHtml(d.title)}"><img class="lesen-tray-thumb" alt="" src="${src}"><b class="lesen-tray-count">${d.badge}</b></button>`;
-  }).join("");
-  lesenTrayWrap.innerHTML = `<div class="lesen-tray-shell">${btnsHtml}</div>`;
+  if (window.LesenPack && window.LesenPack.isVisible()) {
+    window.LesenPack.updateMeta(getLesenPackMeta(), spinDir);
+    renderLesenHeroAndTray();
+  } else {
+    state.packPending = true;
+    presentLesenPackIfPending();
+  }
+}
+
+function switchLesenPackByDir(dir) {
+  const themes = getAvailablePackThemes();
+  if (themes.length <= 1) return;
+  const curKey = getLesenPackMeta().themeKey;
+  const idx = themes.findIndex((t) => t.key === curKey);
+  const nextIdx = ((idx < 0 ? 0 : idx) + dir + themes.length) % themes.length;
+  selectLesenPackTheme(themes[nextIdx].key, dir);
+}
+
+function renderLesenHeroAndTray() {
+  const meta = getLesenPackMeta();
+  const dueN = state.vocab.filter((v) => isWordDue(v.id) || state.progress.again[v.id]).length;
+  if (lesenHeroLeft) lesenHeroLeft.textContent = state.vocab.length ? state.vocab.length.toLocaleString("de-DE") : "0";
+  if (lesenHeroRight) lesenHeroRight.textContent = "Wörter";
+  if (lesenHeroSub) lesenHeroSub.textContent = `Pack: ${meta.title} · Siegel aufziehen oder wischen`;
+  if (lesenStatusLabel) lesenStatusLabel.textContent = dueN > 0 ? "Fällig · Deck" : "Aktives Deck";
+  if (lesenStatusCount) lesenStatusCount.textContent = dueN > 0 ? `${dueN} / ${state.deck.length}` : String(state.deck.length);
+  updateDailyUI();
+
+  const themes = getAvailablePackThemes();
+  const showArrows = themes.length > 1;
+  if (packPrevBtn) packPrevBtn.classList.toggle("hidden", !showArrows);
+  if (packNextBtn) packNextBtn.classList.toggle("hidden", !showArrows);
+
+  if (lesenPackDots) {
+    lesenPackDots.innerHTML = themes.map((d) =>
+      `<button type="button" class="lesen-pack-dot ${d.key === meta.themeKey ? "active" : ""}" data-pack-dot="${d.key}">${d.badge}</button>`
+    ).join("");
+  }
 }
 
 function presentLesenPackIfPending() {
   if (!lesenCardAreaEl) return;
   if (state.packMode && state.packPending && state.deck.length > 0 && window.LesenPack && state.activeTab === "practice" && !state.shadowRunning) {
+    stopPackAutoPlay();
     state.inPackCeremony = false;
     syncLesenViewClasses();
     lesenCardAreaEl.classList.add("hidden");
@@ -2379,7 +2472,8 @@ function presentLesenPackIfPending() {
         renderPracticeCard(true, true);
         if (lesenDimEl) setTimeout(() => { lesenDimEl.style.opacity = "0"; }, 220);
       },
-      switchToSwipeMode
+      switchToSwipeMode,
+      (dir) => switchLesenPackByDir(dir)
     );
   } else {
     if (window.LesenPack) window.LesenPack.hide();
@@ -2390,9 +2484,11 @@ function presentLesenPackIfPending() {
 }
 
 function buildPracticeDeck(shouldShuffle = false, triggerPack = false) {
+  stopPackAutoPlay();
   stopAutoShadow(); resetEchoState();
   if (quickMixBtn) quickMixBtn.classList.remove("active");
   let list = state.vocab.filter((item) => matchesMultiScope(item, state.deckFilters, state.deckUnits, state.deckPosList));
+  if (state.excludeKnown) list = list.filter((item) => !state.progress.known[item.id]);
   if (shouldShuffle) list = shuffleList(list);
   state.deck = list;
   let resumeIdx = 0;
@@ -2510,6 +2606,9 @@ function renderPracticeCard(triggerAutoPlay = false, animateEnter = false) {
   cardStarBtn.classList.toggle("starred", isStar);
 
   const cardDef = getWordDefText(item);
+  const { head: cardHeadText } = parseGermanWord(item);
+  cardWordEl.classList.toggle("long-w", cardHeadText.length >= 14 && cardHeadText.length < 21);
+  cardWordEl.classList.toggle("xlong-w", cardHeadText.length >= 21);
   cardWordEl.innerHTML = renderGermanWordHtml(item);
   cardZhEl.textContent = cardDef;
   cardZhEl.classList.toggle("hidden", !cardDef);
@@ -2520,6 +2619,23 @@ function renderPracticeCard(triggerAutoPlay = false, animateEnter = false) {
   cardWordEl.classList.toggle("hidden", hideWord);
   cardAnatomyEl.innerHTML = hideWord ? "" : (renderAnatomyHtml(item) || renderVerbMetaHtml(item));
   blindHintEl.classList.toggle("hidden", !hideWord);
+
+  if (cardTimelineBox) {
+    const showTl = !hideWord;
+    cardTimelineBox.classList.toggle("hidden", !showTl);
+    if (showTl) {
+      const stageNames = ["Neu", "1 T.", "3 T.", "7 T.", "14 T.", "30 T."];
+      const stPct = Math.round(8 + (srsStage / 5) * 84);
+      if (tlStageVal) tlStageVal.textContent = `${SRS_ICONS[srsStage]} ${stageNames[srsStage] || "Neu"}`;
+      if (tlMemVal) tlMemVal.textContent = ret !== null ? `${ret}%` : "Neu";
+      if (tlNextVal) {
+        tlNextVal.textContent = state.progress.again[item.id] ? "🔁 Üben"
+          : isWordDue(item.id) ? "⏰ Fällig"
+          : srsStage > 0 ? `✅ ${stageNames[srsStage]}` : "🌱 Bereit";
+      }
+      if (tlDot) tlDot.style.left = `${stPct}%`;
+    }
+  }
 
   cardAnswerEl.classList.toggle("hidden", !state.revealed);
   cardAnswerEl.classList.toggle("slide-open", state.revealed);
@@ -2559,7 +2675,15 @@ async function slideAndRun(dir, fn, startDx = 0, startDy = 0) {
 
 function stepCard(delta, animateEnter = false) {
   if (!state.deck.length) return;
-  stopAutoShadow(); resetEchoState();
+  const keepShadow = state.shadowRunning;
+  if (keepShadow) {
+    state.shadowRunId++;
+    stopAudio();
+    resetEchoState();
+  } else {
+    stopAutoShadow();
+    resetEchoState();
+  }
   const wrappedForward = delta > 0 && state.deck.length > 1 && state.cardIdx + delta >= state.deck.length;
   state.cardIdx = (state.cardIdx + delta + state.deck.length) % state.deck.length;
   if (state.deck[state.cardIdx]) {
@@ -2567,16 +2691,71 @@ function stepCard(delta, animateEnter = false) {
     saveProgress();
   }
   state.revealed = false;
-  if (wrappedForward && state.packMode && state.activeTab === "practice" && !state.shadowRunning) {
+  if (wrappedForward && state.packMode && state.activeTab === "practice" && !keepShadow) {
     state.packPending = true;
     presentLesenPackIfPending();
     return;
   }
+  if (keepShadow) {
+    renderPracticeCard(false, animateEnter);
+    startAutoShadow();
+    return;
+  }
   renderPracticeCard(true, animateEnter);
 }
-function advancePackCeremony(gradeKind = null) {
+async function startPackAutoPlay() {
+  if (!state.inPackCeremony || !state.deck.length) return;
+  pausePodcastIfRunning(); resetEchoState();
+  packAutoRunning = true;
+  const myRun = ++packAutoRunId;
+  if (packAutoPlayBtn) {
+    packAutoPlayBtn.classList.add("running");
+    packAutoPlayBtn.textContent = "⏹️";
+  }
+
+  while (packAutoRunning && myRun === packAutoRunId && state.inPackCeremony) {
+    const item = state.deck[state.cardIdx];
+    if (!item) break;
+    state.revealed = false;
+    renderPracticeCard(false, false);
+    await playAudioFile(item.aw, item.w, cardPlayWordBtn);
+    if (!packAutoRunning || myRun !== packAutoRunId) break;
+    await wait(1600);
+    if (!packAutoRunning || myRun !== packAutoRunId) break;
+
+    state.revealed = true;
+    renderPracticeCard(false, false);
+    if (item.ex) {
+      await playAudioFile(item.aex, item.ex, cardPlayExBtn);
+      if (!packAutoRunning || myRun !== packAutoRunId) break;
+      await wait(2400);
+    } else {
+      await wait(1400);
+    }
+    if (!packAutoRunning || myRun !== packAutoRunId) break;
+
+    if (state.packCardPos + 1 < state.packCardsList.length) {
+      await slideAndRun(-1, () => advancePackCeremony("known", true));
+    } else {
+      stopPackAutoPlay();
+      await slideAndRun(-1, () => advancePackCeremony("known"));
+      break;
+    }
+  }
+}
+
+function advancePackCeremony(gradeKind = null, keepPackAuto = false) {
   if (!state.deck.length) return;
-  stopAutoShadow(); resetEchoState();
+  const resumePackAuto = keepPackAuto || packAutoRunning;
+  if (resumePackAuto) {
+    packAutoRunId++;
+    stopAudio();
+    resetEchoState();
+  } else {
+    stopPackAutoPlay();
+    stopAutoShadow();
+    resetEchoState();
+  }
   const item = state.deck[state.cardIdx];
   if (gradeKind === "again") {
     state.progress.again[item.id] = true; delete state.progress.known[item.id];
@@ -2597,8 +2776,14 @@ function advancePackCeremony(gradeKind = null) {
       saveProgress();
     }
     syncLesenViewClasses();
-    renderPracticeCard(true, true);
+    if (resumePackAuto && packAutoRunning) {
+      renderPracticeCard(false, true);
+      startPackAutoPlay();
+    } else {
+      renderPracticeCard(true, true);
+    }
   } else {
+    stopPackAutoPlay();
     const lastIdx = state.packCardsList[state.packCardsList.length - 1] ?? state.cardIdx;
     state.cardIdx = (lastIdx + 1) % state.deck.length;
     if (state.deck[state.cardIdx]) {
@@ -3040,6 +3225,7 @@ function switchTab(tab, opts = {}) {
   document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
 
   if (tab !== "practice") {
+    stopPackAutoPlay();
     if (window.LesenPack) window.LesenPack.hide();
     if (lesenDimEl) lesenDimEl.style.opacity = "0";
   }
@@ -3635,6 +3821,27 @@ function syncPracticeToggles() {
   autoPlayToggleBtn.classList.toggle("active", state.autoPlay);
   blindToggleBtn.classList.toggle("active", state.blindMode);
   if (packModeToggleBtn) packModeToggleBtn.classList.toggle("active", state.packMode);
+  if (excludeKnownToggleBtn) excludeKnownToggleBtn.classList.toggle("active", state.excludeKnown);
+}
+
+if (practiceToolsExpandBtn && practiceToolsMore && practiceToolsBar) {
+  practiceToolsExpandBtn.addEventListener("click", () => {
+    playSfx("tap");
+    const open = practiceToolsMore.classList.toggle("hidden") === false;
+    practiceToolsBar.classList.toggle("expanded", open);
+    practiceToolsExpandBtn.textContent = open ? "⬅️" : "➡️";
+  });
+}
+
+if (excludeKnownToggleBtn) {
+  excludeKnownToggleBtn.addEventListener("click", () => {
+    playSfx("tap");
+    state.excludeKnown = !state.excludeKnown;
+    syncPracticeToggles();
+    saveProgress();
+    buildPracticeDeck(false, false);
+    showToast(state.excludeKnown ? "🙈 Gekonnte ausgeblendet" : "👀 Alle Wörter im Deck");
+  });
 }
 
 quickMixBtn.addEventListener("click", startQuickMix);
@@ -3683,33 +3890,25 @@ if (packSizeBtn) {
     }
   });
 }
-if (lesenTrayWrap) {
-  lesenTrayWrap.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-tray-theme]");
+if (packPrevBtn) packPrevBtn.addEventListener("click", () => switchLesenPackByDir(-1));
+if (packNextBtn) packNextBtn.addEventListener("click", () => switchLesenPackByDir(1));
+if (lesenPackDots) {
+  lesenPackDots.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pack-dot]");
     if (!btn) return;
-    const theme = btn.dataset.trayTheme;
-    playSfx("tap");
-    if (theme === "mix") {
-      startQuickMix();
-      return;
-    }
-    state.deckMulti = false;
-    state.deckFilters = [theme];
-    state.deckUnits = ["ALL"];
-    state.deckPosList = ["ALL"];
-    state.deckUnitOpen = false;
-    state.deckPosOpen = false;
-    practiceUnitRow.classList.add("hidden");
-    practicePosRow.classList.add("hidden");
-    applyRowChipClasses(document.getElementById("practiceFilterRow"), "deck", state.deckFilters, state.deckMulti, false, false);
-    saveProgress();
-    buildPracticeDeck(false, true);
+    const targetKey = btn.dataset.packDot;
+    const themes = getAvailablePackThemes();
+    const curIdx = themes.findIndex((t) => t.key === getLesenPackMeta().themeKey);
+    const nextIdx = themes.findIndex((t) => t.key === targetKey);
+    if (nextIdx < 0 || nextIdx === curIdx) return;
+    selectLesenPackTheme(targetKey, nextIdx > curIdx ? 1 : -1);
   });
 }
 if (packToSwipeBtn) packToSwipeBtn.addEventListener("click", () => { playSfx("tap"); switchToSwipeMode(); });
 if (packSkipAllBtn) {
   packSkipAllBtn.addEventListener("click", () => {
     playSfx("tap");
+    stopPackAutoPlay();
     const lastIdx = state.packCardsList[state.packCardsList.length - 1] ?? state.cardIdx;
     if (state.deck.length) {
       state.cardIdx = (lastIdx + 1) % state.deck.length;
@@ -3721,8 +3920,14 @@ if (packSkipAllBtn) {
     presentLesenPackIfPending();
   });
 }
-if (packAgainBtn) packAgainBtn.addEventListener("click", () => slideAndRun(-1, () => advancePackCeremony("again")));
-if (packNextCtaBtn) packNextCtaBtn.addEventListener("click", () => slideAndRun(-1, () => advancePackCeremony("known")));
+if (packAutoPlayBtn) {
+  packAutoPlayBtn.addEventListener("click", () => {
+    playSfx("tap");
+    if (packAutoRunning) stopPackAutoPlay();
+    else startPackAutoPlay();
+  });
+}
+if (packNextCtaBtn) packNextCtaBtn.addEventListener("click", () => slideAndRun(-1, () => advancePackCeremony("known", packAutoRunning)));
 
 cardPlayWordBtn.addEventListener("click", (e) => {
   if (!state.deck.length) return;
