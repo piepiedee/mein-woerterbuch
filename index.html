@@ -125,13 +125,11 @@
       <section class="tab-view" id="view-practice">
         <div class="tab-scroll">
           <div class="daily-strip compact">
-            <div class="daily-strip-top">
-              <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
-              <span class="streak-pill" id="streakBadge">🔥 0</span>
-            </div>
+            <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
             <div class="daily-track">
               <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
             </div>
+            <span class="streak-pill" id="streakBadge">🔥 0</span>
           </div>
 
           <!-- 3D WebGL Booster Pack Landing Stage (1-in-10,000 Layout Blend) -->
@@ -155,11 +153,13 @@
 
             <div class="lesen-stage-area">
               <canvas id="lesenRibbons" aria-hidden="true"></canvas>
+              <button type="button" class="lesen-pack-arrow prev" id="packPrevBtn" aria-label="Vorheriges Pack">⬅️</button>
               <div class="lesen-pack-wrap" id="lesenPackWrap">
                 <canvas id="lesenPack3d" aria-hidden="true"></canvas>
                 <button type="button" class="lesen-pouch" id="lesenPouch" aria-label="Nach rechts ziehen oder tippen zum Öffnen"></button>
                 <b class="lesen-pile-count" id="lesenPileCount">×5</b>
               </div>
+              <button type="button" class="lesen-pack-arrow next" id="packNextBtn" aria-label="Nächstes Pack">➡️</button>
               <div class="lesen-pack-shadow"></div>
             </div>
 
@@ -168,7 +168,7 @@
                 <button type="button" class="lesen-pack-skip" id="lesenPackSkipBtn">🃏 Swipe-Modus</button>
                 <button type="button" class="lesen-pack-size-btn" id="packSizeBtn">Karten <span class="x-pill" id="packSizePill">×5</span></button>
               </div>
-              <div class="lesen-tray-wrap" id="lesenTrayWrap"></div>
+              <div class="lesen-pack-dots" id="lesenPackDots"></div>
             </div>
           </div>
 
@@ -216,6 +216,15 @@
                         <div id="cardAnatomy"></div>
                         <p class="blind-hint hidden" id="blindHint">🎧</p>
 
+                        <div class="card-timeline-box hidden" id="cardTimelineBox">
+                          <div class="timeline-cols">
+                            <div><small>Stufe</small><strong id="tlStageVal">🌱 Neu</strong></div>
+                            <div><small>Gedächtnis</small><strong id="tlMemVal">100%</strong></div>
+                            <div><small>Intervall</small><strong id="tlNextVal">Heute</strong></div>
+                          </div>
+                          <div class="timeline-bar"><span class="timeline-dot" id="tlDot" style="left:8%"></span></div>
+                        </div>
+
                         <div class="card-audio-row compact-icons">
                           <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Wort hören">
                             <span class="wave-bars"><i></i><i></i><i></i></span>
@@ -247,7 +256,7 @@
             </div>
 
             <div class="pack-cta-row hidden" id="packCtaRow">
-              <button type="button" class="pack-again-pill" id="packAgainBtn" aria-label="Noch mal">🔁</button>
+              <button type="button" class="pack-again-pill pack-auto-btn" id="packAutoPlayBtn" aria-label="Alle automatisch abspielen" title="Alle Karten abspielen">▶️</button>
               <button type="button" class="next-pack-cta" id="packNextCtaBtn">
                 <span>✨</span>
                 <span id="packNextCtaLabel">Nächste Karte</span>
@@ -291,13 +300,17 @@
           </div>
           <div class="practice-dock-row">
             <div class="kb-switch-group">
-              <div class="practice-tools icon-bar">
-                <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Ton">⚡</button>
-                <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus">🎧</button>
-                <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen">🔀</button>
-                <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen">▶️</button>
+              <div class="practice-tools icon-bar" id="practiceToolsBar">
+                <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Lautlesen" title="Auto-Lautlesen">▶️</button>
                 <button class="tool-ico-btn active" id="packModeToggle" aria-label="Pack-Modus" title="3D Pack-Ritual an/aus">🎁</button>
                 <span class="deck-counter-inline" id="deckCounter">0/0</span>
+                <div class="practice-tools-more hidden" id="practiceToolsMore">
+                  <button class="tool-ico-btn active" id="autoPlayToggle" aria-label="Auto-Ton" title="Auto-Ton">⚡</button>
+                  <button class="tool-ico-btn" id="blindToggle" aria-label="Hör-Modus" title="Hör-Modus">🎧</button>
+                  <button class="tool-ico-btn" id="shuffleBtn" aria-label="Mischen" title="Mischen">🔀</button>
+                  <button class="tool-ico-btn" id="excludeKnownToggle" aria-label="Ohne Gekonnte" title="„Kann ich“-Wörter ausblenden">🙈</button>
+                </div>
+                <button class="tool-ico-btn expand-tools-btn" id="practiceToolsExpandBtn" aria-label="Mehr Optionen" title="Mehr Werkzeuge">➡️</button>
               </div>
               <button class="info-dot-btn mini-dock-info" data-info="practice" aria-label="Info">ℹ️</button>
             </div>
