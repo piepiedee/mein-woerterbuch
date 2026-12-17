@@ -1,0 +1,15 @@
+# 测试产物（不入库）
+screenshots/
+tests/reports/
+tests/.edge-profiles/
+
+# 依赖（本项目零依赖，但以防万一）
+node_modules/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时备份（bk* 是旧备份，不入库）
+bk*/

@@ -4081,3 +4081,80 @@ async function init() {
 }
 
 init();
+
+/* =========================================================
+   TEST HOOK — #smoke (added 2026-12-18, TEST_PLAN.md §7)
+   Open the page with #smoke in the URL to run a quick self-check.
+   Results are written into a #smokeResult element (JSON) and a
+   data-smoke attribute on <html>, so headless --dump-dom can read them.
+   Does nothing in normal use (guard: location.hash === "#smoke").
+   ========================================================= */
+(function smokeHook() {
+  if (location.hash !== "#smoke") return;
+
+  // Track uncaught errors from this point on (the CDP sweep captures everything).
+  window.__smokeErrors = [];
+  window.addEventListener("error", function (e) {
+    window.__smokeErrors.push(String((e && e.message) || (e && e.error) || "unknown error"));
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    window.__smokeErrors.push("rejection: " + String(e && e.reason));
+  });
+
+  var CORE_IDS = ["wordList", "totalCount", "searchInput", "bottomNav", "standMenuBtn",
+    "qsOpenStatsBtn", "gameModal", "infoModal", "podcastModal", "catRosterModal",
+    "auditModal", "secretCheatDrawer", "heatmapGrid", "exportProgressBtn", "importProgressBtn"];
+  var MODAL_IDS = ["gameModal", "infoModal", "podcastModal", "catRosterModal", "auditModal"];
+
+  var checks = [];
+  function pass(name, ok, detail) { checks.push({ name: name, ok: !!ok, detail: String(detail) }); }
+
+  function finish(vocabLoaded) {
+    // 1) vocab.json actually loaded into memory
+    var n = (typeof state !== "undefined" && Array.isArray(state.vocab)) ? state.vocab.length : 0;
+    pass("vocab.json loaded", vocabLoaded && n > 0, n + " words");
+
+    // 2) core DOM elements all present
+    var missing = CORE_IDS.filter(function (id) { return !document.getElementById(id); });
+    pass("core DOM present", missing.length === 0, missing.length ? "missing: " + missing.join(", ") : "all 15 present");
+
+    // 3) bottom nav has its 4 items (search pill + 3 tabs)
+    var navCount = document.querySelectorAll("#bottomNavRow > *").length;
+    var tabCount = document.querySelectorAll('#bottomNavRow [data-tab]').length;
+    pass("bottom nav 4 items", navCount >= 4 && tabCount === 3, navCount + " children, " + tabCount + " data-tab");
+
+    // 4) all pop-up sheets start closed
+    var openModals = MODAL_IDS.filter(function (id) {
+      var el = document.getElementById(id);
+      return el && !el.classList.contains("hidden");
+    });
+    pass("modals closed by default", openModals.length === 0, openModals.length ? "open: " + openModals.join(", ") : "all 5 hidden");
+
+    // 5) header word-count shows a real number (not the error placeholder)
+    var tc = document.getElementById("totalCount");
+    var tcText = tc ? tc.textContent.trim() : "";
+    pass("word count rendered", /^\d+\s+Wörter$/.test(tcText), tcText || "(empty)");
+
+    // 6) no uncaught JS errors so far
+    var errs = window.__smokeErrors || [];
+    pass("no uncaught errors", errs.length === 0, errs.length ? errs.join(" | ") : "clean");
+
+    var allPass = checks.every(function (c) { return c.ok; });
+
+    // Write results to #smokeResult (create it if absent) + a data attribute for easy grep.
+    var el = document.getElementById("smokeResult");
+    if (!el) { el = document.createElement("div"); el.id = "smokeResult"; document.body.appendChild(el); }
+    el.textContent = JSON.stringify({ allPass: allPass, checks: checks });
+    document.documentElement.setAttribute("data-smoke", allPass ? "pass" : "fail");
+  }
+
+  // Wait for init()'s async vocab fetch to land (poll up to ~10s), then run checks.
+  var started = Date.now();
+  var timer = setInterval(function () {
+    var loaded = (typeof state !== "undefined" && Array.isArray(state.vocab) && state.vocab.length > 0);
+    if (loaded || Date.now() - started > 10000) {
+      clearInterval(timer);
+      finish(loaded);
+    }
+  }, 100);
+})();

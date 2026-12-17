@@ -1983,6 +1983,14 @@
   if (closeGameModalBtn) {
     closeGameModalBtn.addEventListener("click", closeModalCleanly);
   }
+  // Backdrop click also closes the game modal (consistency with the other 4 sheets).
+  // Only fires when the click lands on the modal backdrop itself (e.target === gameModal),
+  // never on the game sheet inside — so tapping the quiz content can't dismiss it.
+  if (gameModal) {
+    gameModal.addEventListener("click", (e) => {
+      if (e.target === gameModal) closeModalCleanly();
+    });
+  }
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", stopKbEcho);
   });
