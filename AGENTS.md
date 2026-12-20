@@ -1,4 +1,4 @@
-# AGENT.md — Mein Wörterbuch (A1–B1) Project Rules
+# AGENTS.md — Mein Wörterbuch (A1–B1) Project Rules
 
 > Adapted from the 饼饼 (bingji) AGENT.md on 2026-12-16. Project-specific facts below reflect THIS repo.
 
@@ -70,7 +70,7 @@
 
 ## Context Watchdog & Housekeeper
 16. Estimate context size proactively (each file read/edit/screenshot/long explanation ≈ +2–6k tokens). At ~50k: remind the user to update the handoff soon. At ~70k or after a big task: propose updating `PROJECT_HANDOFF.md`, then suggest a new chat.
-17. **Housekeeping duty**: frequently-loaded files (`AGENT.md`, `PROJECT_HANDOFF.md`) must stay efficient and current — not a full workbook. At milestones or when context grows: strip completed items and history, dedupe, keep only current state + durable decisions; move history into `CHANGELOG.md` (one-line summary per section). No commit hashes or implementation details in the handoff.
+17. **Housekeeping duty**: frequently-loaded files (`AGENTS.md`, `PROJECT_HANDOFF.md`) must stay efficient and current — not a full workbook. At milestones or when context grows: strip completed items and history, dedupe, keep only current state + durable decisions; move history into `CHANGELOG.md` (one-line summary per section). No commit hashes or implementation details in the handoff.
 18. **User command `handoff`**: when the user sends "handoff", do a full handoff refresh immediately — update `PROJECT_HANDOFF.md` (status, decisions, pending), trim stale/done content, sync `CHANGELOG.md`, then commit + push.
 
 ## Safety Guardrails
